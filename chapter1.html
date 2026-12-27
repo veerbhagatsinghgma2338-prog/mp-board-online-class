@@ -182,43 +182,107 @@ UTR जमा करने मात्र से कोर्स अपने �
 <p>कक्षा 10वीं | गणित</p>
 </footer>
 
-<script>
-function openPayment(section){
- document.getElementById("paymentBox").style.display="block";
- document.getElementById("selectedSection").innerText=section;
- document.getElementById("paymentBox").scrollIntoView({
-  behavior:"smooth",
-  block:"start"
- });
-}
 
-function copyUPI(){
- const upi="9630537702-2@ybl";
- if(navigator.clipboard && window.isSecureContext){
-  navigator.clipboard.writeText(upi)
-  .then(()=>alert("UPI ID कॉपी हो गई।"))
-  .catch(()=>alert("UPI ID: "+upi));
- }else{
-  alert("UPI ID: "+upi);
- }
-}
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
-function submitUTR(){
- const utr=document.getElementById("utrNumber").value.trim();
+import {
+  getAuth,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
- if(!utr){
-  alert("कृपया UTR नंबर लिखें।");
-  return;
- }
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
- if(utr.length<8){
-  alert("कृपया सही UTR नंबर लिखें।");
-  return;
- }
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
 
- alert("UTR दर्ज हुआ। अभी यह केवल स्क्रीन पर जाँच है; सर्वर पर सेव नहीं हुआ है। Admin से भुगतान की पुष्टि करवाएँ।");
-}
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const authReady = new Promise(resolve => {
+  onAuthStateChanged(auth, resolve);
+});
+
+window.openPayment = function(section) {
+  document.getElementById("paymentBox").style.display = "block";
+  document.getElementById("selectedSection").innerText = section;
+  document.getElementById("paymentBox").scrollIntoView({
+    behavior: "smooth"
+  });
+};
+
+window.copyUPI = async function() {
+  try {
+    await navigator.clipboard.writeText("9630537702-2@ybl");
+    alert("UPI ID कॉपी हो गई।");
+  } catch {
+    alert("UPI ID: 9630537702-2@ybl");
+  }
+};
+
+window.submitUTR = async function() {
+  const user = await authReady;
+
+  if (!user) {
+    alert("पहले Login करें।");
+    window.location.href = "index.html";
+    return;
+  }
+
+  const utr = document.getElementById("utrNumber").value.trim();
+  const sectionName = document.getElementById("selectedSection").innerText;
+
+  const sectionMap = {
+    "वस्तुनिष्ठ प्रश्न": "objective",
+    "महत्वपूर्ण प्रश्न": "important",
+    "महत्वपूर्ण प्रश्न एवं हल": "solutions"
+  };
+
+  const section = sectionMap[sectionName];
+
+  if (!section) {
+    alert("पहले खरीदने वाला भाग चुनें।");
+    return;
+  }
+
+  if (!/^[A-Za-z0-9]{8,30}$/.test(utr)) {
+    alert("कृपया सही UTR नंबर लिखें।");
+    return;
+  }
+
+  try {
+    await addDoc(collection(db, "payment_requests"), {
+      studentId: user.uid,
+      section: section,
+      amount: 2,
+      utr: utr,
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+
+    alert("आपकी Payment Request Firebase में जमा हो गई है। Admin भुगतान की जाँच करेगा।");
+    document.getElementById("utrNumber").value = "";
+
+  } catch (error) {
+    console.error(error);
+    alert("Request जमा नहीं हुई: " + error.message);
+  }
+};
 </script>
+
 
 </body>
 </html>
