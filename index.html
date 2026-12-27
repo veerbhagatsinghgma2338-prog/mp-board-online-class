@@ -1,98 +1,138 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MP Board Online Class</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f2f6ff;color:#172554}
-header{background:#123c83;color:white;padding:25px 15px;text-align:center}
-nav{background:#09295f;color:white;padding:13px;text-align:center}
-main{padding:18px;max-width:750px;margin:auto}
-.card{background:white;padding:18px;margin:15px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
-h2{color:#16458e}
-.subjects{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.subject{background:#e8f0ff;padding:15px;border-radius:9px;text-align:center;font-weight:bold}
-input{width:100%;padding:13px;margin:8px 0;border:1px solid #bbc9df;border-radius:8px;font-size:16px}
-button{background:#1455ad;color:white;border:0;padding:13px;border-radius:8px;width:100%;font-size:16px;margin-top:8px}
-.switch{background:#087443}
-#message{overflow-wrap:anywhere;font-size:14px}
-footer{background:#09295f;color:white;text-align:center;padding:18px}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#eef3ff;
+ color:#172554;
+}
+header{
+ background:#123c83;
+ color:white;
+ text-align:center;
+ padding:25px 10px;
+}
+header h1{margin:0;font-size:25px}
+header p{margin:8px 0 0}
+.card{
+ background:white;
+ width:92%;
+ max-width:420px;
+ margin:35px auto;
+ padding:25px;
+ border-radius:14px;
+ box-shadow:0 4px 18px #0002;
+}
+h2{text-align:center;margin-top:0}
+input,select{
+ width:100%;
+ padding:13px;
+ margin:9px 0;
+ border:1px solid #ccd5e5;
+ border-radius:8px;
+ font-size:16px;
+}
+button{
+ width:100%;
+ padding:13px;
+ margin-top:12px;
+ border:0;
+ border-radius:8px;
+ background:#1456a0;
+ color:white;
+ font-size:16px;
+ cursor:pointer;
+}
+.switch{
+ background:#e8efff;
+ color:#123c83;
+}
+#message{
+ text-align:center;
+ font-size:14px;
+ overflow-wrap:anywhere;
+}
+footer{
+ text-align:center;
+ padding:20px;
+ color:#64748b;
+}
 </style>
 </head>
+
 <body>
 
 <header>
 <h1>MP BOARD ONLINE CLASS</h1>
-<p>कक्षा 10वीं | मध्य प्रदेश बोर्ड</p>
+<p>कक्षा 9वीं एवं 10वीं की ऑनलाइन तैयारी</p>
 <p>शिक्षक: Rohit Yadav</p>
 </header>
 
-<nav>होम | विषय | पढ़ाई | लॉगिन</nav>
-
-<main>
 <div class="card">
-<h2>आपका स्वागत है!</h2>
-<p>कक्षा 10वीं MP Board की तैयारी अब ऑनलाइन करें।</p>
-<p>महत्वपूर्ण प्रश्न, हल, नोट्स और अभ्यास टेस्ट।</p>
-</div>
 
-<div class="card">
-<h2>हमारे विषय</h2>
-<div class="subjects">
-<div class="subject">हिंदी</div>
-<div class="subject">अंग्रेजी</div>
-<div class="subject">गणित</div>
-<div class="subject">विज्ञान</div>
-<div class="subject">सामाजिक विज्ञान</div>
-<div class="subject">संस्कृत</div>
-</div>
-</div>
-
-<div class="card" id="authBox">
 <h2 id="formTitle">विद्यार्थी Login</h2>
 
 <div id="registerFields" style="display:none">
 
- <input id="name" type="text"
- placeholder="विद्यार्थी का पूरा नाम">
+<input id="name" type="text" placeholder="विद्यार्थी का पूरा नाम">
 
- <input id="mobile" type="tel"
- placeholder="10 अंकों का मोबाइल नंबर"
- maxlength="10" required>
+<input id="mobile" type="tel" maxlength="10"
+placeholder="10 अंकों का मोबाइल नंबर">
 
- <select id="studentClass">
-  <option value="">कक्षा चुनें</option>
-  <option value="9">कक्षा 9वीं</option>
-  <option value="10">कक्षा 10वीं</option>
- </select>
+<select id="studentClass">
+<option value="">अपनी कक्षा चुनें</option>
+<option value="9">कक्षा 9वीं</option>
+<option value="10">कक्षा 10वीं</option>
+</select>
 
 </div>
 
-<input id="email" type="email" placeholder="ईमेल एड्रेस">
-<input id="password" type="password" placeholder="पासवर्ड">
+<input id="email" type="email" placeholder="Email Address">
+
+<input id="password" type="password" placeholder="Password">
 
 <button id="submitBtn">Login करें</button>
-<button class="switch" id="switchBtn">नया Registration करें</button>
+
+<button class="switch" id="switchBtn">
+नया Registration करें
+</button>
+
 <p id="message"></p>
+
 </div>
-</main>
 
 <footer>
-<p>MP Board Online Class</p>
-<p>शिक्षक: Rohit Yadav</p>
+© 2026 MP Board Online Class
 </footer>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+ initializeApp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
 import {
  getAuth,
  createUserWithEmailAndPassword,
  signInWithEmailAndPassword,
- onAuthStateChanged
+ onAuthStateChanged,
+ signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ getFirestore,
+ doc,
+ setDoc,
+ serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
@@ -106,69 +146,119 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 
 let isRegister = false;
+let registrationInProgress = false;
 
 const message = document.getElementById("message");
 const submitBtn = document.getElementById("submitBtn");
 const switchBtn = document.getElementById("switchBtn");
+const registerFields = document.getElementById("registerFields");
 
 switchBtn.addEventListener("click", () => {
+
  isRegister = !isRegister;
 
- document.getElementById("formTitle").textContent =
-  isRegister ? "विद्यार्थी Registration" : "विद्यार्थी Login";
+ registerFields.style.display =
+ isRegister ? "block" : "none";
 
- document.getElementById("registerFields").style.display =
-  isRegister ? "block" : "none";
+ document.getElementById("formTitle").innerText =
+ isRegister ? "विद्यार्थी Registration" : "विद्यार्थी Login";
 
- submitBtn.textContent =
-  isRegister ? "Registration करें" : "Login करें";
+ submitBtn.innerText =
+ isRegister ? "Registration करें" : "Login करें";
 
- switchBtn.textContent =
-  isRegister ? "पहले से अकाउंट है? Login करें" : "नया Registration करें";
+ switchBtn.innerText =
+ isRegister ? "पहले से खाता है? Login करें" :
+ "नया Registration करें";
 
- message.textContent = "";
+ message.innerText = "";
 });
 
 submitBtn.addEventListener("click", async () => {
+
  const email = document.getElementById("email").value.trim();
  const password = document.getElementById("password").value;
- const name = document.getElementById("name").value.trim();
 
- if (!email || !password || (isRegister && !name)) {
-  message.textContent = "कृपया सभी जानकारी भरें।";
+ if (!email || !password) {
+  message.innerText = "Email और Password भरें।";
   return;
  }
 
  if (password.length < 6) {
-  message.textContent = "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।";
+  message.innerText = "Password कम से कम 6 अक्षर का होना चाहिए।";
   return;
  }
 
  submitBtn.disabled = true;
- message.textContent = "कृपया प्रतीक्षा करें...";
+ message.innerText = "कृपया प्रतीक्षा करें...";
 
  try {
+
   if (isRegister) {
-   await createUserWithEmailAndPassword(auth, email, password);
-   message.textContent = "Registration सफल!";
+
+   const name = document.getElementById("name").value.trim();
+   const mobile = document.getElementById("mobile").value.trim();
+   const studentClass = document.getElementById("studentClass").value;
+
+   if (!name || !mobile || !studentClass) {
+    throw new Error("सभी जानकारी भरें।");
+   }
+
+   if (!/^[0-9]{10}$/.test(mobile)) {
+    throw new Error("सही 10 अंकों का मोबाइल नंबर भरें।");
+   }
+
+   registrationInProgress = true;
+
+   const result = await createUserWithEmailAndPassword(
+    auth, email, password
+   );
+
+   await setDoc(doc(db, "users", result.user.uid), {
+    name: name,
+    mobile: mobile,
+    studentClass: studentClass,
+    email: email,
+    createdAt: serverTimestamp()
+   });
+
+   message.innerText = "Registration सफल!";
+
+   window.location.replace("student.html");
+
   } else {
+
    await signInWithEmailAndPassword(auth, email, password);
-   message.textContent = "Login सफल!";
+
+   message.innerText = "Login सफल!";
+
+   window.location.replace("student.html");
   }
 
  } catch (error) {
-  message.textContent = "समस्या: " + error.message;
+
+  registrationInProgress = false;
+
+  if (auth.currentUser) {
+   await signOut(auth);
+  }
+
+  message.innerText = "त्रुटि: " + error.message;
   submitBtn.disabled = false;
  }
+
 });
 
-onAuthStateChanged(auth, user => {
- if (user) {
+onAuthStateChanged(auth, (user) => {
+
+ if (user && !registrationInProgress) {
   window.location.replace("student.html");
  }
+
 });
+
 </script>
 
 </body>
