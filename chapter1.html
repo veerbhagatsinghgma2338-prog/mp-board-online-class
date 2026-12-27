@@ -151,7 +151,7 @@ LCM = 2⁴ × 3 × 13 = 624<br><br>
 <div class="locked">
 🔒 <b>यह भाग अभी बंद है।</b>
 <p class="small">खरीदने पर सभी वस्तुनिष्ठ प्रश्न खुलेंगे।</p>
-<button class="buy" onclick="buyMessage('वस्तुनिष्ठ प्रश्न')">
+<button class="buy" onclick="openPayment('वस्तुनिष्ठ प्रश्न')">
 ₹2 में खरीदें
 </button>
 </div>
@@ -170,7 +170,7 @@ LCM = 2⁴ × 3 × 13 = 624<br><br>
 <div class="locked">
 🔒 <b>यह भाग अभी बंद है।</b>
 <p class="small">खरीदने पर महत्वपूर्ण प्रश्न दिखाई देंगे।</p>
-<button class="buy" onclick="buyMessage('महत्वपूर्ण प्रश्न')">
+<button class="buy" onclick="openPayment('महत्वपूर्ण प्रश्न')">
 ₹2 में खरीदें
 </button>
 </div>
@@ -190,7 +190,7 @@ LCM = 2⁴ × 3 × 13 = 624<br><br>
 <div class="locked">
 🔒 <b>यह भाग अभी बंद है।</b>
 <p class="small">खरीदने पर प्रश्न और उनके हल खुलेंगे।</p>
-<button class="buy" onclick="buyMessage('महत्वपूर्ण प्रश्न एवं हल')">
+<button class="buy" onclick="openPayment('महत्वपूर्ण प्रश्न एवं हल')">
 ₹2 में खरीदें
 </button>
 </div>
@@ -224,7 +224,7 @@ LCM = सभी अभाज्य गुणनखंडों की बड़�
 <div id="paymentBox" style="display:none;text-align:center;padding:20px;background:#fff;border:1px solid #ddd;border-radius:12px;margin:15px;">
   <h2>MP BOARD TAIYARI 2026-27</h2>
   <h3>भुगतान राशि: ₹2</h3>
-
+<p id="selectedSection"></p>
   <img src="payment-qr.png" alt="UPI QR Code"
        style="width:220px;max-width:100%;">
 
@@ -257,12 +257,14 @@ function submitUTR() {
 </footer>
 
 <script>
-function buyMessage(section){
- alert(
- section + " की कीमत ₹2 है।\n\n" +
- "ऑनलाइन भुगतान और Admin की अनुमति वाली सुविधा अभी तैयार नहीं है।\n" +
- "भुगतान सुविधा शुरू होने पर ही खरीद और कंटेंट खुलेगा।"
- );
+function openPayment(section) {
+  document.getElementById("paymentBox").style.display = "block";
+  document.getElementById("selectedSection").innerText =
+    "आप खरीद रहे हैं: " + section;
+
+  document.getElementById("paymentBox").scrollIntoView({
+    behavior: "smooth"
+  });
 }
 </script>
 
