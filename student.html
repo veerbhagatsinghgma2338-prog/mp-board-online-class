@@ -4,88 +4,79 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Student Dashboard</title>
+<title>MP Board Online Class - Student Panel</title>
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f1f5ff;color:#172554}
-header{background:#123c83;color:white;padding:22px 15px;text-align:center}
-main{max-width:800px;margin:auto;padding:15px}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
+header{background:#123c83;color:white;padding:18px 12px;text-align:center}
+header h1{margin:0;font-size:23px}
+nav{
+ background:white;display:flex;gap:8px;padding:10px;
+ overflow-x:auto;position:sticky;top:0;z-index:10;
+ box-shadow:0 2px 8px #0002;
+}
+nav a{
+ white-space:nowrap;text-decoration:none;
+ background:#e8f0ff;color:#16458e;
+ padding:11px 14px;border-radius:8px;font-weight:bold;
+}
+nav a:hover{background:#123c83;color:white}
+main{max-width:850px;margin:auto;padding:12px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:13px;box-shadow:0 2px 8px #ccd5e5}
 h2{color:#16458e;margin-top:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .item{background:#e8f0ff;padding:20px 8px;text-align:center;border-radius:10px;font-weight:bold}
 .item a{color:#16458e;text-decoration:none}
-.notice{background:#fff5d9;padding:12px;border-radius:8px}
-footer{background:#09295f;color:white;text-align:center;padding:18px}
 .profile-row{padding:12px 0;border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere}
 .profile-row strong{display:block;color:#64748b;font-size:13px;margin-bottom:5px}
-.student-id{font-size:18px;color:#1456a0;font-weight:bold;overflow-wrap:anywhere}
-button{background:#d62828;color:white;border:0;padding:12px 20px;border-radius:8px;font-size:15px;cursor:pointer}
+.student-id{font-size:15px;color:#1456a0;font-weight:bold;overflow-wrap:anywhere}
+.notice{background:#fff5d9;padding:12px;border-radius:8px}
+button{border:0;padding:12px 18px;border-radius:8px;background:#1456a0;color:white;font-size:15px;cursor:pointer}
+.logout{background:#d62828}
+.share{background:#16834a}
+input{width:100%;padding:12px;border:1px solid #ccd5e5;border-radius:8px;margin:8px 0}
+section{scroll-margin-top:75px}
+footer{background:#09295f;color:white;text-align:center;padding:18px}
 #loading{text-align:center;padding:30px}
-@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}}
+@media(max-width:450px){
+ header h1{font-size:20px}
+ .grid{grid-template-columns:1fr 1fr}
+ nav a{font-size:13px;padding:10px}
+}
 </style>
 </head>
 
 <body>
 
 <header>
-<h1>STUDENT DASHBOARD</h1>
-<p>MP Board Online Class</p>
-<p>कक्षा 10वीं | शिक्षक: Rohit Yadav</p>
+<h1>MP BOARD ONLINE CLASS</h1>
+<p>विद्यार्थी डैशबोर्ड | कक्षा 10वीं</p>
+<p>शिक्षक: Rohit Yadav</p>
 </header>
 
-<main>
+<nav>
+<a href="#home">🏠 Home</a>
+<a href="#courses">📚 My Courses</a>
+<a href="#profile">👤 My Profile</a>
+<a href="#payments">💳 Payment History</a>
+<a href="#referral">🎁 Share & Discount</a>
+<a href="#help">☎ Help</a>
+<a href="#" id="navLogout">Logout</a>
+</nav>
 
 <div id="loading">कृपया प्रतीक्षा करें...</div>
 
-<div id="dashboard" style="display:none">
+<main id="dashboard" style="display:none">
 
-<div class="card">
-<h2>स्वागत है विद्यार्थी!</h2>
-<p id="welcomeText">आपकी ऑनलाइन पढ़ाई का नया साथी।</p>
+<section id="home" class="card">
+<h2>नमस्कार, <span id="homeName">विद्यार्थी</span>!</h2>
+<p>आपकी ऑनलाइन पढ़ाई का नया साथी।</p>
 <p>अपनी पढ़ाई शुरू करें और नियमित अभ्यास करें।</p>
-</div>
+</section>
 
-<div class="card">
-<h2>👤 मेरी प्रोफाइल</h2>
-
-<div class="profile-row">
-<strong>विद्यार्थी का नाम</strong>
-<span id="profileName">लोड हो रहा है</span>
-</div>
-
-<div class="profile-row">
-<strong>Unique Student ID</strong>
-<span class="student-id" id="studentId">लोड हो रहा है</span>
-</div>
-
-<div class="profile-row">
-<strong>ईमेल</strong>
-<span id="profileEmail"></span>
-</div>
-
-<div class="profile-row">
-<strong>मोबाइल नंबर</strong>
-<span id="profileMobile"></span>
-</div>
-
-<div class="profile-row">
-<strong>कक्षा</strong>
-<span id="profileClass">10वीं</span>
-</div>
-
-<div class="profile-row">
-<strong>Registration की तारीख</strong>
-<span id="profileDate"></span>
-</div>
-
-<br>
-<button id="logoutBtn">Logout करें</button>
-</div>
-
-<div class="card">
-<h2>📚 मेरे विषय</h2>
+<section id="courses" class="card">
+<h2>📚 My Courses - मेरे विषय</h2>
 <div class="grid">
 <div class="item">📖 हिंदी</div>
 <div class="item">📖 अंग्रेजी</div>
@@ -94,32 +85,70 @@ button{background:#d62828;color:white;border:0;padding:12px 20px;border-radius:8
 <div class="item">🌍 सामाजिक विज्ञान</div>
 <div class="item">📝 संस्कृत</div>
 </div>
+</section>
+
+<section id="profile" class="card">
+<h2>👤 मेरी प्रोफाइल</h2>
+<div class="profile-row">
+<strong>विद्यार्थी का नाम</strong>
+<span id="profileName"></span>
+</div>
+<div class="profile-row">
+<strong>Unique Student ID</strong>
+<span class="student-id" id="studentId"></span>
+</div>
+<div class="profile-row">
+<strong>ईमेल</strong>
+<span id="profileEmail"></span>
+</div>
+<div class="profile-row">
+<strong>मोबाइल नंबर</strong>
+<span id="profileMobile"></span>
+</div>
+<div class="profile-row">
+<strong>कक्षा</strong>
+<span id="profileClass">10वीं</span>
+</div>
+<div class="profile-row">
+<strong>Registration तारीख</strong>
+<span id="profileDate"></span>
+</div>
+</section>
+
+<section id="payments" class="card">
+<h2>💳 Payment History</h2>
+<p>आपके भुगतान और खरीदी गई सामग्री का विवरण यहाँ दिखेगा।</p>
+<p id="paymentInfo">भुगतान विवरण अभी उपलब्ध नहीं है।</p>
+</section>
+
+<section id="referral" class="card">
+<h2>🎁 Share & Get Discount</h2>
+<p>अपने मित्रों को MP Board Online Class शेयर करें।</p>
+<p><strong>आप अधिकतम 2 अलग-अलग मित्रों को Refer कर सकते हैं।</strong></p>
+<p>हर सफल Referral पर ₹1 Reward मिलेगा। अधिकतम Reward ₹2 होगा।</p>
+
+<div class="profile-row">
+<strong>आपका Referral Code</strong>
+<span id="referralCode" class="student-id"></span>
 </div>
 
-<div class="card">
-<h2>🎓 पढ़ाई की सुविधाएँ</h2>
-<div class="grid">
-<div class="item">महत्वपूर्ण प्रश्न</div>
-<div class="item">हल सहित उत्तर</div>
-<div class="item">PDF नोट्स</div>
-<div class="item">वीडियो क्लास</div>
-<div class="item">ऑनलाइन टेस्ट</div>
-<div class="item">अध्यायवार पढ़ाई</div>
-</div>
-</div>
-
-<div class="card">
-<h2>💳 फीस और भुगतान</h2>
-<p>कोर्स की फीस और भुगतान की स्थिति यहाँ दिखाई जाएगी।</p>
-</div>
-
-<div class="card">
+<button class="share" id="shareBtn">मित्र को शेयर करें</button>
+<p id="shareMessage"></p>
 <div class="notice">
-<strong>सूचना:</strong> पढ़ाई की सामग्री जल्द उपलब्ध होगी।
+ध्यान दें: Reward केवल मित्र की पहली सफल खरीदारी के बाद मिलेगा। Referral की गिनती और Reward की सुरक्षित व्यवस्था अभी तैयार की जा रही है।
 </div>
-</div>
+</section>
 
-</div>
+<section id="help" class="card">
+<h2>☎ Help & Support</h2>
+<p>पढ़ाई या भुगतान से संबंधित सहायता के लिए संपर्क करें।</p>
+<p>शिक्षक: Rohit Yadav</p>
+</section>
+
+<section class="card">
+<button class="logout" id="logoutBtn">Logout करें</button>
+</section>
+
 </main>
 
 <footer>
@@ -158,8 +187,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const loading = document.getElementById("loading");
-const dashboard = document.getElementById("dashboard");
+let currentUser = null;
 
 onAuthStateChanged(auth, async (user) => {
 
@@ -168,13 +196,16 @@ onAuthStateChanged(auth, async (user) => {
   return;
  }
 
+ currentUser = user;
+
  try {
 
   const userRef = doc(db, "users", user.uid);
   const userSnap = await getDoc(userRef);
 
   if (!userSnap.exists()) {
-   loading.innerText = "प्रोफाइल नहीं मिली। कृपया Admin से संपर्क करें।";
+   document.getElementById("loading").innerText =
+    "प्रोफाइल नहीं मिली। कृपया Admin से संपर्क करें।";
    return;
   }
 
@@ -183,11 +214,14 @@ onAuthStateChanged(auth, async (user) => {
   document.getElementById("profileName").innerText =
    data.name || "उपलब्ध नहीं";
 
-  document.getElementById("welcomeText").innerText =
-   "स्वागत है, " + (data.name || "विद्यार्थी") + "!";
+  document.getElementById("homeName").innerText =
+   data.name || "विद्यार्थी";
 
   document.getElementById("studentId").innerText =
    "MPB-" + user.uid.toUpperCase();
+
+  document.getElementById("referralCode").innerText =
+   "MPB-" + user.uid.substring(0,8).toUpperCase();
 
   document.getElementById("profileEmail").innerText =
    data.email || user.email || "उपलब्ध नहीं";
@@ -196,8 +230,7 @@ onAuthStateChanged(auth, async (user) => {
    data.mobile || "उपलब्ध नहीं";
 
   document.getElementById("profileClass").innerText =
-   data.studentClass === "10" ? "10वीं" :
-   (data.studentClass || "10वीं");
+   data.studentClass || "10वीं";
 
   if (data.createdAt && data.createdAt.toDate) {
    document.getElementById("profileDate").innerText =
@@ -207,25 +240,65 @@ onAuthStateChanged(auth, async (user) => {
     "उपलब्ध नहीं";
   }
 
-  loading.style.display = "none";
-  dashboard.style.display = "block";
+  document.getElementById("loading").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
 
  } catch (error) {
 
-  loading.innerText =
+  document.getElementById("loading").innerText =
    "जानकारी लोड नहीं हुई: " + error.message;
 
  }
 
 });
 
-document.getElementById("logoutBtn").addEventListener("click", async () => {
-
+async function logout() {
  try {
   await signOut(auth);
   window.location.replace("index.html");
- } catch (error) {
+ } catch(error) {
   alert("Logout नहीं हुआ: " + error.message);
+ }
+}
+
+document.getElementById("logoutBtn").addEventListener("click", logout);
+document.getElementById("navLogout").addEventListener("click", (event) => {
+ event.preventDefault();
+ logout();
+});
+
+document.getElementById("shareBtn").addEventListener("click", async () => {
+
+ if (!currentUser) return;
+
+ const referralCode =
+  "MPB-" + currentUser.uid.substring(0,8).toUpperCase();
+
+ const shareLink =
+  "https://veerbhagatsinghgma2338-prog.github.io/mp-board-online-class/?ref=" +
+  encodeURIComponent(referralCode);
+
+ const shareText =
+  "MP Board Online Class पर कक्षा 10वीं की तैयारी करें। मेरा Referral Code: " +
+  referralCode + "\n" + shareLink;
+
+ try {
+
+  if (navigator.share) {
+   await navigator.share({
+    title: "MP Board Online Class",
+    text: shareText,
+    url: shareLink
+   });
+  } else {
+   await navigator.clipboard.writeText(shareText);
+   document.getElementById("shareMessage").innerText =
+    "शेयर लिंक कॉपी हो गया है।";
+  }
+
+ } catch(error) {
+  document.getElementById("shareMessage").innerText =
+   "शेयर नहीं हो पाया। दोबारा कोशिश करें।";
  }
 
 });
