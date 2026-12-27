@@ -54,8 +54,19 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 <h2 id="formTitle">विद्यार्थी Login</h2>
 
 <div id="registerFields" style="display:none">
-<input id="name" type="text" placeholder="विद्यार्थी का नाम">
-</div>
+
+ <input id="name" type="text"
+ placeholder="विद्यार्थी का पूरा नाम">
+
+ <input id="mobile" type="tel"
+ placeholder="10 अंकों का मोबाइल नंबर"
+ maxlength="10" required>
+
+ <select id="studentClass">
+  <option value="">कक्षा चुनें</option>
+  <option value="9">कक्षा 9वीं</option>
+  <option value="10">कक्षा 10वीं</option>
+ </select>
 
 <input id="email" type="email" placeholder="ईमेल एड्रेस">
 <input id="password" type="password" placeholder="पासवर्ड">
