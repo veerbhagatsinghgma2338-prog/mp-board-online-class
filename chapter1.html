@@ -219,6 +219,41 @@ LCM = सभी अभाज्य गुणनखंडों की बड़�
 <b>MP BOARD ONLINE CLASS</b>
 <p>शिक्षक: Rohit Yadav</p>
 <p>कक्षा 10वीं | गणित</p>
+
+ <!-- Payment Section -->
+<div id="paymentBox" style="display:none;text-align:center;padding:20px;background:#fff;border:1px solid #ddd;border-radius:12px;margin:15px;">
+  <h2>MP BOARD TAIYARI 2026-27</h2>
+  <h3>भुगतान राशि: ₹2</h3>
+
+  <img src="payment-qr.png" alt="UPI QR Code"
+       style="width:220px;max-width:100%;">
+
+  <p>UPI ID: 9630537702-2@ybl</p>
+
+  <input id="utrNumber" type="text"
+         placeholder="12 अंकों का UTR नंबर लिखें"
+         style="padding:12px;width:90%;">
+
+  <button onclick="submitUTR()"
+          style="padding:12px;background:#1557a0;color:white;">
+    UTR जमा करें
+  </button>
+</div>
+
+<script>
+function openPayment() {
+  document.getElementById("paymentBox").style.display = "block";
+}
+
+function submitUTR() {
+  const utr = document.getElementById("utrNumber").value.trim();
+  if (!utr) {
+    alert("कृपया UTR नंबर लिखें");
+    return;
+  }
+  alert("UTR नंबर दर्ज हुआ। भुगतान की पुष्टि एडमिन द्वारा की जाएगी।");
+}
+</script>
 </footer>
 
 <script>
