@@ -1,0 +1,267 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payment Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5ff;color:#172554}
+header{background:#123c83;color:white;text-align:center;padding:18px}
+main{max-width:850px;margin:auto;padding:14px}
+.card{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #ccd5e5}
+button{border:0;border-radius:7px;padding:11px;color:white;font-size:15px;cursor:pointer}
+.approve{background:#15803d}
+.reject{background:#dc2626}
+.refresh{background:#1d4ed8;width:100%}
+.status{font-weight:bold}
+.muted{color:#64748b;font-size:13px}
+.actions{display:flex;gap:10px;margin-top:12px}
+.actions button{flex:1}
+.hidden{display:none}
+input{width:100%;padding:12px;margin:7px 0;border:1px solid #94a3b8;border-radius:7px}
+</style>
+</head>
+<body>
+
+<header>
+<h2>💳 PAYMENT MANAGEMENT</h2>
+<p>MP Board Online Class</p>
+<p>Admin: Rohit Yadav</p>
+</header>
+
+<main>
+
+<div class="card" id="loginBox">
+<h3>Admin Login</h3>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button class="refresh" id="loginBtn">Login करें</button>
+<p id="message"></p>
+</div>
+
+<div id="panel" class="hidden">
+<div class="card">
+<h3>भुगतान अनुरोध</h3>
+<p>कुल अनुरोध: <b id="total">0</b></p>
+<p>Pending: <b id="pending">0</b></p>
+<p>Approved: <b id="approved">0</b></p>
+<p>Rejected: <b id="rejected">0</b></p>
+<button class="refresh" id="refreshBtn">🔄 सूची Refresh करें</button>
+</div>
+
+<div id="paymentList"></div>
+</div>
+
+</main>
+
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+ getAuth,signInWithEmailAndPassword,
+ onAuthStateChanged,signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ getFirestore,collection,getDocs,doc,getDoc,
+ updateDoc,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+ authDomain:"mp-board-online-class.firebaseapp.com",
+ projectId:"mp-board-online-class",
+ storageBucket:"mp-board-online-class.firebasestorage.app",
+ messagingSenderId:"385417987427",
+ appId:"1:385417987:web:d8e5196797b3868970bf56",
+ measurementId:"G-8D1V76HH4M"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const ADMIN_UID="y5WCru0qSlRS4edT1OfnIdIRUJi1";
+
+const loginBox=document.getElementById("loginBox");
+const panel=document.getElementById("panel");
+const list=document.getElementById("paymentList");
+const message=document.getElementById("message");
+
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+onAuthStateChanged(auth,async user=>{
+ if(user && user.uid===ADMIN_UID){
+  loginBox.classList.add("hidden");
+  panel.classList.remove("hidden");
+  await loadPayments();
+ }else{
+  panel.classList.add("hidden");
+  loginBox.classList.remove("hidden");
+  if(user) await signOut(auth);
+ }
+});
+
+document.getElementById("loginBtn").onclick=async()=>{
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ if(!email||!password){
+  message.textContent="Email और Password भरें।";
+  return;
+ }
+
+ message.textContent="Login हो रहा है...";
+ try{
+  const result=await signInWithEmailAndPassword(auth,email,password);
+  if(result.user.uid!==ADMIN_UID){
+   await signOut(auth);
+   message.textContent="Admin अनुमति नहीं है।";
+  }
+ }catch(e){
+  message.textContent="Login Error: "+e.message;
+ }
+};
+
+document.getElementById("refreshBtn").onclick=loadPayments;
+
+async function loadPayments(){
+ list.innerHTML="<div class='card'>भुगतान सूची लोड हो रही है...</div>";
+
+ try{
+  const snap=await getDocs(collection(db,"payment_requests"));
+  const usersSnap=await getDocs(collection(db,"users"));
+
+  const users={};
+  usersSnap.forEach(u=>{
+   users[u.id]=u.data();
+  });
+
+  const payments=[];
+  snap.forEach(d=>{
+   payments.push({id:d.id,...d.data()});
+  });
+
+  payments.sort((a,b)=>{
+   const ta=a.createdAt?.toMillis?.()||0;
+   const tb=b.createdAt?.toMillis?.()||0;
+   return tb-ta;
+  });
+
+  document.getElementById("total").textContent=payments.length;
+  document.getElementById("pending").textContent=
+   payments.filter(p=>p.status==="pending").length;
+  document.getElementById("approved").textContent=
+   payments.filter(p=>p.status==="approved").length;
+  document.getElementById("rejected").textContent=
+   payments.filter(p=>p.status==="rejected").length;
+
+  if(payments.length===0){
+   list.innerHTML="<div class='card'>अभी कोई Payment Request नहीं है।</div>";
+   return;
+  }
+
+  list.innerHTML="";
+
+  payments.forEach(p=>{
+   const student=users[p.studentId]||{};
+   const sectionNames={
+    objective:"वस्तुनिष्ठ प्रश्न",
+    important:"महत्वपूर्ण प्रश्न",
+    solutions:"महत्वपूर्ण प्रश्न एवं हल"
+   };
+
+   const date=p.createdAt?.toDate
+    ?p.createdAt.toDate().toLocaleString("hi-IN")
+    :"तिथि उपलब्ध नहीं";
+
+   const statusNames={
+    pending:"जाँच बाकी",
+    approved:"स्वीकृत",
+    rejected:"अस्वीकृत"
+   };
+
+   const card=document.createElement("div");
+   card.className="card";
+
+   card.innerHTML=`
+    <h3>भुगतान अनुरोध</h3>
+    <p><b>विद्यार्थी:</b> ${safe(student.name||"नाम उपलब्ध नहीं")}</p>
+    <p><b>मोबाइल:</b> ${safe(student.mobile||"उपलब्ध नहीं")}</p>
+    <p><b>Student ID:</b> ${safe(student.studentCode||"अभी जारी नहीं")}</p>
+    <p><b>Student UID:</b> ${safe(p.studentId)}</p>
+    <p><b>भाग:</b> ${safe(sectionNames[p.section]||p.section)}</p>
+    <p><b>राशि:</b> ₹${safe(p.amount)}</p>
+    <p><b>UTR:</b> <strong>${safe(p.utr)}</strong></p>
+    <p><b>तिथि:</b> ${safe(date)}</p>
+    <p class="status">स्थिति: ${safe(statusNames[p.status]||p.status)}</p>
+    <p class="muted">Request ID: ${safe(p.id)}</p>
+    ${p.status==="pending"?`
+     <div class="actions">
+      <button class="approve">Approve</button>
+      <button class="reject">Reject</button>
+     </div>`:""}
+   `;
+
+   if(p.status==="pending"){
+    card.querySelector(".approve").onclick=
+     ()=>changeStatus(p.id,"approved");
+
+    card.querySelector(".reject").onclick=
+     ()=>changeStatus(p.id,"rejected");
+   }
+
+   list.appendChild(card);
+  });
+
+ }catch(e){
+  console.error(e);
+  list.innerHTML="<div class='card'>डेटा लोड नहीं हुआ: "+
+   safe(e.message)+"</div>";
+ }
+}
+
+async function changeStatus(id,status){
+ if(!confirm(
+  status==="approved"
+  ?"क्या UTR का मिलान करके भुगतान स्वीकृत करना चाहते हैं?"
+  :"क्या इस भुगतान अनुरोध को अस्वीकृत करना चाहते हैं?"
+ ))return;
+
+ try{
+  const ref=doc(db,"payment_requests",id);
+  const snap=await getDoc(ref);
+
+  if(!snap.exists()||snap.data().status!=="pending"){
+   alert("यह अनुरोध पहले ही बदल चुका है। सूची Refresh करें।");
+   await loadPayments();
+   return;
+  }
+
+  await updateDoc(ref,{
+   status:status,
+   reviewedAt:serverTimestamp(),
+   reviewedBy:auth.currentUser.uid
+  });
+
+  alert(status==="approved"
+   ?"भुगतान स्वीकृत हो गया।"
+   :"भुगतान अस्वीकृत हो गया।");
+
+  await loadPayments();
+
+ }catch(e){
+  console.error(e);
+  alert("स्थिति अपडेट नहीं हुई: "+e.message);
+ }
+}
+</script>
+</body>
+</html>
