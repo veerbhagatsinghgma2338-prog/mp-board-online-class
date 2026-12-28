@@ -3,21 +3,20 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin Dashboard | MP Board Online Class</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Dashboard</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f1f5ff;color:#172554}
-header{background:#123c83;color:white;padding:18px;text-align:center}
-main{max-width:850px;margin:auto;padding:12px}
-.card{background:white;padding:16px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
-input{width:100%;padding:12px;margin:8px 0;border:1px solid #bbb;border-radius:8px}
-button{background:#1455ad;color:white;border:0;padding:11px;border-radius:8px;margin:5px 0;cursor:pointer}
+header{background:#123c83;color:white;text-align:center;padding:20px}
+main{max-width:850px;margin:auto;padding:15px}
+.card{background:white;padding:18px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{display:block;background:#e8f0ff;padding:20px 8px;border-radius:10px;text-align:center;font-weight:bold;color:#123c83;text-decoration:none}
+.tile:active{background:#cbdcff}
+button{background:#1455ad;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-size:16px}
 .logout{background:#c62828}
 .hidden{display:none}
-.student{border:1px solid #d5dfef;padding:12px;border-radius:9px;margin:10px 0;background:#f9fbff}
-.student p{margin:7px 0;overflow-wrap:anywhere}
-small{color:#64748b}
 footer{text-align:center;padding:20px;color:#52627d}
 </style>
 </head>
@@ -30,39 +29,38 @@ footer{text-align:center;padding:20px;color:#52627d}
 </header>
 
 <main>
-
 <div class="card" id="loginBox">
 <h3>Admin Login</h3>
-<input type="email" id="email" placeholder="Admin Email">
-<input type="password" id="password" placeholder="Password">
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password"
+style="width:100%;padding:12px;margin:8px 0">
 <button id="loginBtn">Login करें</button>
-<p id="loginMessage"></p>
+<p id="message"></p>
 </div>
 
 <div id="dashboard" class="hidden">
 
 <div class="card">
 <h3>स्वागत है, Main Admin!</h3>
-<p>Admin Email: <span id="adminEmail"></span></p>
+<p>Email: <span id="adminEmail"></span></p>
 <button class="logout" id="logoutBtn">Logout</button>
 </div>
 
 <div class="card">
-<h3>👨‍🎓 विद्यार्थी प्रबंधन</h3>
-<p>कुल विद्यार्थी: <b id="studentCount">0</b></p>
-<input id="searchStudent" placeholder="नाम, मोबाइल या ईमेल से खोजें">
-<button id="refreshBtn">विद्यार्थी सूची Refresh करें</button>
-<div id="studentList">विद्यार्थी सूची लोड हो रही है...</div>
+<h3>मुख्य प्रबंधन</h3>
+<div class="grid">
+<a class="tile" href="students.html">👨‍🎓<br>विद्यार्थी प्रबंधन</a>
+<a class="tile" href="#" data-soon>👨‍🏫<br>शिक्षक प्रबंधन</a>
+<a class="tile" href="#" data-soon>📚<br>कोर्स प्रबंधन</a>
+<a class="tile" href="#" data-soon>💰<br>फीस प्रबंधन</a>
+<a class="tile" href="#" data-soon>💳<br>भुगतान जाँच</a>
+<a class="tile" href="#" data-soon>📝<br>परीक्षा प्रबंधन</a>
+<a class="tile" href="#" data-soon>📊<br>रिपोर्ट</a>
+<a class="tile" href="#" data-soon>⚙️<br>सेटिंग</a>
+<a class="tile" href="#" data-soon>👥<br>Admin प्रबंधन</a>
+<a class="tile" href="#" data-soon>👤<br>Profile</a>
 </div>
-
-<div class="card">
-<h3>अन्य सुविधाएँ</h3>
-<p>👨‍🏫 शिक्षक प्रबंधन — जल्द उपलब्ध</p>
-<p>📚 कोर्स प्रबंधन — जल्द उपलब्ध</p>
-<p>💳 भुगतान जाँच — जल्द उपलब्ध</p>
-<p>👥 Admin Management — जल्द उपलब्ध</p>
 </div>
-
 </div>
 </main>
 
@@ -75,13 +73,7 @@ from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
  getAuth,signInWithEmailAndPassword,
  onAuthStateChanged,signOut
-}
-from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-
-import {
- getFirestore,collection,getDocs
-}
-from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
@@ -95,125 +87,51 @@ const firebaseConfig = {
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
-const db=getFirestore(app);
-
-const MAIN_ADMIN_UID="y5WCru0qSlRS4edT1OfnIdIRUJi1";
-let adminReady=false;
-let students=[];
+const ADMIN_UID="y5WCru0qSlRS4edT1OfnIdIRUJi1";
 
 const loginBox=document.getElementById("loginBox");
 const dashboard=document.getElementById("dashboard");
-const message=document.getElementById("loginMessage");
-const list=document.getElementById("studentList");
+const message=document.getElementById("message");
 
 onAuthStateChanged(auth,user=>{
- if(user && user.uid===MAIN_ADMIN_UID){
-  adminReady=true;
+ if(user && user.uid===ADMIN_UID){
   loginBox.classList.add("hidden");
   dashboard.classList.remove("hidden");
   document.getElementById("adminEmail").textContent=user.email||"";
-  loadStudents();
  }else{
-  adminReady=false;
   dashboard.classList.add("hidden");
   loginBox.classList.remove("hidden");
-  if(user){
-   message.textContent="इस अकाउंट को Admin अनुमति नहीं है।";
-   signOut(auth);
-  }
+  if(user) signOut(auth);
  }
 });
 
 document.getElementById("loginBtn").onclick=async()=>{
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
-
  if(!email||!password){
   message.textContent="Email और Password भरें।";
   return;
  }
-
  message.textContent="Login हो रहा है...";
  try{
   const result=await signInWithEmailAndPassword(auth,email,password);
-  if(result.user.uid!==MAIN_ADMIN_UID){
+  if(result.user.uid!==ADMIN_UID){
    await signOut(auth);
    message.textContent="Admin अनुमति नहीं है।";
   }
- }catch(error){
-  message.textContent="Login Error: "+error.message;
+ }catch(e){
+  message.textContent="Login Error: "+e.message;
  }
 };
 
-document.getElementById("logoutBtn").onclick=()=>{
- signOut(auth);
-};
+document.getElementById("logoutBtn").onclick=()=>signOut(auth);
 
-document.getElementById("refreshBtn").onclick=loadStudents;
-
-async function loadStudents(){
- if(!adminReady)return;
-
- list.textContent="विद्यार्थी सूची लोड हो रही है...";
- try{
-  const snap=await getDocs(collection(db,"users"));
-  students=snap.docs.map(item=>({
-   id:item.id,
-   ...item.data()
-  }));
-
-  document.getElementById("studentCount").textContent=students.length;
-  showStudents();
- }catch(error){
-  list.textContent="Error: "+error.message;
- }
-}
-
-function showStudents(){
- if(!adminReady)return;
-
- const search=document.getElementById("searchStudent").value
-  .trim().toLowerCase();
-
- const filtered=students.filter(s=>
-  String(s.name||"").toLowerCase().includes(search)||
-  String(s.mobile||"").toLowerCase().includes(search)||
-  String(s.email||"").toLowerCase().includes(search)
- );
-
- list.replaceChildren();
-
- if(filtered.length===0){
-  list.textContent="कोई विद्यार्थी नहीं मिला।";
-  return;
- }
-
- filtered.forEach(s=>{
-  const card=document.createElement("div");
-  card.className="student";
-
-  const heading=document.createElement("h3");
-  heading.textContent=s.name||"नाम उपलब्ध नहीं";
-  card.appendChild(heading);
-
-  [
-   "मोबाइल: "+(s.mobile||"-"),
-   "कक्षा: "+(s.studentClass||"-"),
-   "ईमेल: "+(s.email||"-"),
-   "विद्यार्थी ID: "+s.id
-  ].forEach(value=>{
-   const p=document.createElement("p");
-   p.textContent=value;
-   card.appendChild(p);
-  });
-
-  list.appendChild(card);
+document.querySelectorAll("[data-soon]").forEach(link=>{
+ link.addEventListener("click",e=>{
+  e.preventDefault();
+  alert("यह प्रबंधन पेज अभी तैयार किया जा रहा है।");
  });
-}
-
-document.getElementById("searchStudent").addEventListener(
- "input",showStudents
-);
+});
 </script>
 </body>
 </html>
