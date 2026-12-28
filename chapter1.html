@@ -228,7 +228,7 @@ function updateSectionAccess(approvedSections, pendingSections) {
     const heading = card.querySelector("h2");
     if (!heading) return;
 
-    const title = heading.innerText.trim();
+    const title = heading.innerText.trim().replace(/^\d+\.\s*/, "");
 
     const section = Object.keys(sectionMap).find(
       key => sectionMap[key] === title
