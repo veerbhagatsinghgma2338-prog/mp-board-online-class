@@ -8,23 +8,23 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f1f5ff;color:#172554}
-header{background:#123c83;color:white;padding:20px;text-align:center}
-main{max-width:850px;margin:auto;padding:15px}
-.card{background:white;padding:18px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
-input{width:100%;padding:13px;margin:8px 0;border:1px solid #bbb;border-radius:8px}
-button{background:#1455ad;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-size:16px;margin-top:8px}
+header{background:#123c83;color:white;padding:18px;text-align:center}
+main{max-width:850px;margin:auto;padding:12px}
+.card{background:white;padding:16px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
+input{width:100%;padding:12px;margin:8px 0;border:1px solid #bbb;border-radius:8px}
+button{background:#1455ad;color:white;border:0;padding:11px;border-radius:8px;margin:5px 0;cursor:pointer}
 .logout{background:#c62828}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.item{background:#e8f0ff;padding:20px 8px;border-radius:10px;text-align:center;font-weight:bold}
-h2{color:#16458e}
 .hidden{display:none}
+.student{border:1px solid #d5dfef;padding:12px;border-radius:9px;margin:10px 0;background:#f9fbff}
+.student p{margin:7px 0;overflow-wrap:anywhere}
+small{color:#64748b}
 footer{text-align:center;padding:20px;color:#52627d}
 </style>
 </head>
 <body>
 
 <header>
-<h1>ADMIN DASHBOARD</h1>
+<h2>ADMIN DASHBOARD</h2>
 <p>MP Board Online Class</p>
 <p>शिक्षक: Rohit Yadav</p>
 </header>
@@ -32,8 +32,7 @@ footer{text-align:center;padding:20px;color:#52627d}
 <main>
 
 <div class="card" id="loginBox">
-<h2>Admin Login</h2>
-<p>केवल अधिकृत Admin प्रवेश कर सकते हैं।</p>
+<h3>Admin Login</h3>
 <input type="email" id="email" placeholder="Admin Email">
 <input type="password" id="password" placeholder="Password">
 <button id="loginBtn">Login करें</button>
@@ -43,38 +42,25 @@ footer{text-align:center;padding:20px;color:#52627d}
 <div id="dashboard" class="hidden">
 
 <div class="card">
-<h2>स्वागत है, Main Admin!</h2>
-<p>आपका Admin Login सफल है।</p>
-</div>
-
-<div class="card">
-<h2>👤 Admin Profile</h2>
-<p><b>भूमिका:</b> Main Admin</p>
-<p><b>Email:</b> <span id="adminEmail"></span></p>
-<p><b>Admin UID:</b></p>
-<small id="adminUid"></small>
+<h3>स्वागत है, Main Admin!</h3>
+<p>Admin Email: <span id="adminEmail"></span></p>
 <button class="logout" id="logoutBtn">Logout</button>
 </div>
 
 <div class="card">
-<h2>मुख्य सुविधाएँ</h2>
-<div class="grid">
-<div class="item">👨‍🎓 विद्यार्थी प्रबंधन</div>
-<div class="item">👨‍🏫 शिक्षक प्रबंधन</div>
-<div class="item">📚 कोर्स प्रबंधन</div>
-<div class="item">💰 फीस रिकॉर्ड</div>
-<div class="item">💳 भुगतान जाँच</div>
-<div class="item">📝 परीक्षा प्रबंधन</div>
-<div class="item">📊 रिपोर्ट</div>
-<div class="item">⚙️ सेटिंग</div>
-<div class="item">👥 Admin Management</div>
-<div class="item">🔐 Account Control</div>
-</div>
+<h3>👨‍🎓 विद्यार्थी प्रबंधन</h3>
+<p>कुल विद्यार्थी: <b id="studentCount">0</b></p>
+<input id="searchStudent" placeholder="नाम, मोबाइल या ईमेल से खोजें">
+<button id="refreshBtn">विद्यार्थी सूची Refresh करें</button>
+<div id="studentList">विद्यार्थी सूची लोड हो रही है...</div>
 </div>
 
 <div class="card">
-<h2>जरूरी सूचना</h2>
-<p>यह Dashboard अभी शुरुआती चरण में है। भुगतान, Admin जोड़ना/हटाना और अकाउंट Block/Unblock की सुविधाएँ अगले चरणों में सुरक्षित Firebase व्यवस्था से जोड़ी जाएँगी।</p>
+<h3>अन्य सुविधाएँ</h3>
+<p>👨‍🏫 शिक्षक प्रबंधन — जल्द उपलब्ध</p>
+<p>📚 कोर्स प्रबंधन — जल्द उपलब्ध</p>
+<p>💳 भुगतान जाँच — जल्द उपलब्ध</p>
+<p>👥 Admin Management — जल्द उपलब्ध</p>
 </div>
 
 </div>
@@ -87,12 +73,15 @@ import {initializeApp}
 from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
 import {
- getAuth,
- signInWithEmailAndPassword,
- onAuthStateChanged,
- signOut
+ getAuth,signInWithEmailAndPassword,
+ onAuthStateChanged,signOut
 }
 from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ getFirestore,collection,getDocs
+}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
@@ -106,20 +95,26 @@ const firebaseConfig = {
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
+const db=getFirestore(app);
 
 const MAIN_ADMIN_UID="y5WCru0qSlRS4edT1OfnIdIRUJi1";
+let adminReady=false;
+let students=[];
 
 const loginBox=document.getElementById("loginBox");
 const dashboard=document.getElementById("dashboard");
 const message=document.getElementById("loginMessage");
+const list=document.getElementById("studentList");
 
 onAuthStateChanged(auth,user=>{
  if(user && user.uid===MAIN_ADMIN_UID){
+  adminReady=true;
   loginBox.classList.add("hidden");
   dashboard.classList.remove("hidden");
   document.getElementById("adminEmail").textContent=user.email||"";
-  document.getElementById("adminUid").textContent=user.uid;
+  loadStudents();
  }else{
+  adminReady=false;
   dashboard.classList.add("hidden");
   loginBox.classList.remove("hidden");
   if(user){
@@ -139,22 +134,86 @@ document.getElementById("loginBtn").onclick=async()=>{
  }
 
  message.textContent="Login हो रहा है...";
-
  try{
   const result=await signInWithEmailAndPassword(auth,email,password);
   if(result.user.uid!==MAIN_ADMIN_UID){
    await signOut(auth);
-   message.textContent="आपको Admin अनुमति नहीं है।";
+   message.textContent="Admin अनुमति नहीं है।";
   }
  }catch(error){
   message.textContent="Login Error: "+error.message;
  }
 };
 
-document.getElementById("logoutBtn").onclick=async()=>{
- await signOut(auth);
- message.textContent="Logout सफल हुआ।";
+document.getElementById("logoutBtn").onclick=()=>{
+ signOut(auth);
 };
+
+document.getElementById("refreshBtn").onclick=loadStudents;
+
+async function loadStudents(){
+ if(!adminReady)return;
+
+ list.textContent="विद्यार्थी सूची लोड हो रही है...";
+ try{
+  const snap=await getDocs(collection(db,"users"));
+  students=snap.docs.map(item=>({
+   id:item.id,
+   ...item.data()
+  }));
+
+  document.getElementById("studentCount").textContent=students.length;
+  showStudents();
+ }catch(error){
+  list.textContent="Error: "+error.message;
+ }
+}
+
+function showStudents(){
+ if(!adminReady)return;
+
+ const search=document.getElementById("searchStudent").value
+  .trim().toLowerCase();
+
+ const filtered=students.filter(s=>
+  String(s.name||"").toLowerCase().includes(search)||
+  String(s.mobile||"").toLowerCase().includes(search)||
+  String(s.email||"").toLowerCase().includes(search)
+ );
+
+ list.replaceChildren();
+
+ if(filtered.length===0){
+  list.textContent="कोई विद्यार्थी नहीं मिला।";
+  return;
+ }
+
+ filtered.forEach(s=>{
+  const card=document.createElement("div");
+  card.className="student";
+
+  const heading=document.createElement("h3");
+  heading.textContent=s.name||"नाम उपलब्ध नहीं";
+  card.appendChild(heading);
+
+  [
+   "मोबाइल: "+(s.mobile||"-"),
+   "कक्षा: "+(s.studentClass||"-"),
+   "ईमेल: "+(s.email||"-"),
+   "विद्यार्थी ID: "+s.id
+  ].forEach(value=>{
+   const p=document.createElement("p");
+   p.textContent=value;
+   card.appendChild(p);
+  });
+
+  list.appendChild(card);
+ });
+}
+
+document.getElementById("searchStudent").addEventListener(
+ "input",showStudents
+);
 </script>
 </body>
 </html>
