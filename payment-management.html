@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -268,11 +267,9 @@ async function approvePayment(id,studentUtr,adminUtr){
 
  try{
   const paymentRef=doc(db,"payment_requests",id);
-  const claimRef=doc(db,"utr_claims",entered);
 
   await runTransaction(db,async(transaction)=>{
    const paymentSnap=await transaction.get(paymentRef);
-   const claimSnap=await transaction.get(claimRef);
 
    if(!paymentSnap.exists()){
     throw new Error("भुगतान अनुरोध नहीं मिला।");
@@ -288,8 +285,31 @@ async function approvePayment(id,studentUtr,adminUtr){
     throw new Error("विद्यार्थी का UTR बदल गया है। Refresh करें।");
    }
 
+   if(!["objective","important","solutions"].includes(payment.section)){
+    throw new Error("भुगतान का भाग सही नहीं है।");
+   }
+
+   if(payment.amount!==2){
+    throw new Error("भुगतान की राशि सही नहीं है।");
+   }
+
+   if(!payment.studentId){
+    throw new Error("विद्यार्थी की जानकारी नहीं मिली।");
+   }
+
+   const claimRef=doc(db,"utr_claims",entered);
+   const accessId=payment.studentId+"_"+payment.section;
+   const accessRef=doc(db,"course_access",accessId);
+
+   const claimSnap=await transaction.get(claimRef);
+   const accessSnap=await transaction.get(accessRef);
+
    if(claimSnap.exists()){
     throw new Error("यह UTR पहले किसी भुगतान में इस्तेमाल हो चुका है।");
+   }
+
+   if(accessSnap.exists()){
+    throw new Error("इस भाग की अनुमति पहले से मौजूद है।");
    }
 
    transaction.set(claimRef,{
@@ -305,9 +325,20 @@ async function approvePayment(id,studentUtr,adminUtr){
     reviewedAt:serverTimestamp(),
     reviewedBy:auth.currentUser.uid
    });
+
+   transaction.set(accessRef,{
+    studentId:payment.studentId,
+    section:payment.section,
+    amount:payment.amount,
+    paymentRequestId:id,
+    verifiedUtr:entered,
+    status:"active",
+    grantedBy:auth.currentUser.uid,
+    grantedAt:serverTimestamp()
+   });
   });
 
-  alert("✅ UTR मैच हुआ और भुगतान Approve हो गया।");
+  alert("✅ भुगतान Approve हुआ और Course Access रिकॉर्ड बनाया गया।");
   await loadPayments();
 
  }catch(e){
