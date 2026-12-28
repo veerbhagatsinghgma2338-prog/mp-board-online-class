@@ -21,6 +21,7 @@ button{border:0;border-radius:7px;padding:11px;color:white;font-size:15px;cursor
 .actions button{flex:1}
 .hidden{display:none}
 input{width:100%;padding:12px;margin:7px 0;border:1px solid #94a3b8;border-radius:7px}
+.utrbox{background:#eff6ff;padding:12px;border-radius:8px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -50,7 +51,6 @@ input{width:100%;padding:12px;margin:7px 0;border:1px solid #94a3b8;border-radiu
 <p>Rejected: <b id="rejected">0</b></p>
 <button class="refresh" id="refreshBtn">🔄 सूची Refresh करें</button>
 </div>
-
 <div id="paymentList"></div>
 </div>
 
@@ -67,7 +67,7 @@ import {
 
 import {
  getFirestore,collection,getDocs,doc,getDoc,
- updateDoc,serverTimestamp
+ updateDoc,serverTimestamp,runTransaction
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig={
@@ -140,14 +140,10 @@ async function loadPayments(){
   const usersSnap=await getDocs(collection(db,"users"));
 
   const users={};
-  usersSnap.forEach(u=>{
-   users[u.id]=u.data();
-  });
+  usersSnap.forEach(u=>users[u.id]=u.data());
 
   const payments=[];
-  snap.forEach(d=>{
-   payments.push({id:d.id,...d.data()});
-  });
+  snap.forEach(d=>payments.push({id:d.id,...d.data()}));
 
   payments.sort((a,b)=>{
    const ta=a.createdAt?.toMillis?.()||0;
@@ -163,7 +159,7 @@ async function loadPayments(){
   document.getElementById("rejected").textContent=
    payments.filter(p=>p.status==="rejected").length;
 
-  if(payments.length===0){
+  if(!payments.length){
    list.innerHTML="<div class='card'>अभी कोई Payment Request नहीं है।</div>";
    return;
   }
@@ -172,21 +168,22 @@ async function loadPayments(){
 
   payments.forEach(p=>{
    const student=users[p.studentId]||{};
+
    const sectionNames={
     objective:"वस्तुनिष्ठ प्रश्न",
     important:"महत्वपूर्ण प्रश्न",
     solutions:"महत्वपूर्ण प्रश्न एवं हल"
    };
 
-   const date=p.createdAt?.toDate
-    ?p.createdAt.toDate().toLocaleString("hi-IN")
-    :"तिथि उपलब्ध नहीं";
-
    const statusNames={
     pending:"जाँच बाकी",
     approved:"स्वीकृत",
     rejected:"अस्वीकृत"
    };
+
+   const date=p.createdAt?.toDate
+    ?p.createdAt.toDate().toLocaleString("hi-IN")
+    :"तिथि उपलब्ध नहीं";
 
    const card=document.createElement("div");
    card.className="card";
@@ -199,23 +196,43 @@ async function loadPayments(){
     <p><b>Student UID:</b> ${safe(p.studentId)}</p>
     <p><b>भाग:</b> ${safe(sectionNames[p.section]||p.section)}</p>
     <p><b>राशि:</b> ₹${safe(p.amount)}</p>
-    <p><b>UTR:</b> <strong>${safe(p.utr)}</strong></p>
+    <p><b>विद्यार्थी द्वारा दिया UTR:</b>
+      <strong>${safe(p.utr)}</strong></p>
     <p><b>तिथि:</b> ${safe(date)}</p>
     <p class="status">स्थिति: ${safe(statusNames[p.status]||p.status)}</p>
+    ${p.verifiedUtr?`
+      <p><b>Admin द्वारा मिलाया UTR:</b>
+      ${safe(p.verifiedUtr)}</p>`:""}
     <p class="muted">Request ID: ${safe(p.id)}</p>
+
     ${p.status==="pending"?`
-     <div class="actions">
-      <button class="approve">Approve</button>
-      <button class="reject">Reject</button>
-     </div>`:""}
+      <div class="utrbox">
+       <b>बैंक/UPI रिकॉर्ड से UTR दर्ज करें:</b>
+       <input class="adminUtr"
+        type="text"
+        maxlength="30"
+        placeholder="बैंक में मिला UTR नंबर">
+       <p class="muted">
+        विद्यार्थी और Admin का UTR समान होना जरूरी है।
+       </p>
+      </div>
+      <div class="actions">
+       <button class="approve">Approve</button>
+       <button class="reject">Reject</button>
+      </div>
+    `:""}
    `;
 
    if(p.status==="pending"){
-    card.querySelector(".approve").onclick=
-     ()=>changeStatus(p.id,"approved");
+    const input=card.querySelector(".adminUtr");
 
-    card.querySelector(".reject").onclick=
-     ()=>changeStatus(p.id,"rejected");
+    card.querySelector(".approve").onclick=()=>{
+     approvePayment(p.id,p.utr,input.value);
+    };
+
+    card.querySelector(".reject").onclick=()=>{
+     rejectPayment(p.id);
+    };
    }
 
    list.appendChild(card);
@@ -228,38 +245,103 @@ async function loadPayments(){
  }
 }
 
-async function changeStatus(id,status){
- if(!confirm(
-  status==="approved"
-  ?"क्या UTR का मिलान करके भुगतान स्वीकृत करना चाहते हैं?"
-  :"क्या इस भुगतान अनुरोध को अस्वीकृत करना चाहते हैं?"
- ))return;
+async function approvePayment(id,studentUtr,adminUtr){
+ if(!adminUtr.trim()){
+  alert("पहले बैंक/UPI वाला UTR दर्ज करें।");
+  return;
+ }
+
+ const entered=adminUtr.trim().toUpperCase();
+ const student=String(studentUtr||"").trim().toUpperCase();
+
+ if(entered!==student){
+  alert("❌ UTR मैच नहीं हुआ। भुगतान Approve नहीं होगा।");
+  return;
+ }
+
+ if(!/^[A-Z0-9]{8,30}$/.test(entered)){
+  alert("UTR का प्रारूप सही नहीं है।");
+  return;
+ }
+
+ if(!confirm("दोनों UTR समान हैं। क्या भुगतान Approve करें?"))return;
+
+ try{
+  const paymentRef=doc(db,"payment_requests",id);
+  const claimRef=doc(db,"utr_claims",entered);
+
+  await runTransaction(db,async(transaction)=>{
+   const paymentSnap=await transaction.get(paymentRef);
+   const claimSnap=await transaction.get(claimRef);
+
+   if(!paymentSnap.exists()){
+    throw new Error("भुगतान अनुरोध नहीं मिला।");
+   }
+
+   const payment=paymentSnap.data();
+
+   if(payment.status!=="pending"){
+    throw new Error("यह अनुरोध पहले ही जाँचा जा चुका है।");
+   }
+
+   if(String(payment.utr||"").trim().toUpperCase()!==entered){
+    throw new Error("विद्यार्थी का UTR बदल गया है। Refresh करें।");
+   }
+
+   if(claimSnap.exists()){
+    throw new Error("यह UTR पहले किसी भुगतान में इस्तेमाल हो चुका है।");
+   }
+
+   transaction.set(claimRef,{
+    utr:entered,
+    paymentRequestId:id,
+    reviewedBy:auth.currentUser.uid,
+    createdAt:serverTimestamp()
+   });
+
+   transaction.update(paymentRef,{
+    status:"approved",
+    verifiedUtr:entered,
+    reviewedAt:serverTimestamp(),
+    reviewedBy:auth.currentUser.uid
+   });
+  });
+
+  alert("✅ UTR मैच हुआ और भुगतान Approve हो गया।");
+  await loadPayments();
+
+ }catch(e){
+  console.error(e);
+  alert("भुगतान Approve नहीं हुआ: "+e.message);
+  await loadPayments();
+ }
+}
+
+async function rejectPayment(id){
+ if(!confirm("क्या इस भुगतान अनुरोध को Reject करना चाहते हैं?"))return;
 
  try{
   const ref=doc(db,"payment_requests",id);
   const snap=await getDoc(ref);
 
   if(!snap.exists()||snap.data().status!=="pending"){
-   alert("यह अनुरोध पहले ही बदल चुका है। सूची Refresh करें।");
+   alert("यह अनुरोध पहले ही बदल चुका है।");
    await loadPayments();
    return;
   }
 
   await updateDoc(ref,{
-   status:status,
+   status:"rejected",
    reviewedAt:serverTimestamp(),
    reviewedBy:auth.currentUser.uid
   });
 
-  alert(status==="approved"
-   ?"भुगतान स्वीकृत हो गया।"
-   :"भुगतान अस्वीकृत हो गया।");
-
+  alert("भुगतान अनुरोध Reject हो गया।");
   await loadPayments();
 
  }catch(e){
   console.error(e);
-  alert("स्थिति अपडेट नहीं हुई: "+e.message);
+  alert("Reject नहीं हुआ: "+e.message);
  }
 }
 </script>
