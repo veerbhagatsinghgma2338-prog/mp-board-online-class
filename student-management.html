@@ -9,18 +9,18 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
 header{background:#123c83;color:white;padding:18px;text-align:center}
-nav{background:white;padding:12px;position:sticky;top:0;box-shadow:0 2px 8px #0002}
+nav{background:white;padding:12px;position:sticky;top:0;box-shadow:0 2px 8px #0002;z-index:2}
 nav a{color:#16458e;text-decoration:none;font-weight:bold}
 main{max-width:900px;margin:auto;padding:12px}
 .card{background:white;padding:16px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
 h2{color:#16458e;margin-top:0}
-input{width:100%;padding:13px;border:1px solid #ccd5e5;border-radius:8px;font-size:16px}
+input{width:100%;padding:12px;border:1px solid #ccd5e5;border-radius:8px;font-size:16px;margin:5px 0}
+button{padding:11px 15px;border:0;border-radius:7px;background:#1456a0;color:white;margin:5px 4px 5px 0}
+.download{background:#087443}
 .student{padding:14px;border:1px solid #dbe4f0;border-radius:9px;margin:10px 0}
-.student strong{font-size:17px}
 .small{color:#64748b;font-size:13px;overflow-wrap:anywhere}
-button{padding:11px 15px;border:0;border-radius:7px;background:#1456a0;color:white;margin-top:10px}
-#loading{text-align:center;padding:25px}
 #message{overflow-wrap:anywhere}
+.idbox{background:#eff6ff;padding:10px;border-radius:8px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -32,23 +32,25 @@ button{padding:11px 15px;border:0;border-radius:7px;background:#1456a0;color:whi
 <nav><a href="admin.html">← Admin Dashboard</a></nav>
 
 <main>
-<div id="loading">कृपया प्रतीक्षा करें...</div>
+<div id="loading" class="card">कृपया प्रतीक्षा करें...</div>
 
 <div id="panel" style="display:none">
+
 <div class="card">
 <h2>विद्यार्थियों की सूची</h2>
-<input id="search" placeholder="नाम, मोबाइल या ईमेल से खोजें">
 <p id="count"></p>
+<button class="download" id="downloadBtn">Excel में डाउनलोड करें</button>
+<input id="search" placeholder="नाम, मोबाइल, ईमेल या ID से खोजें">
 <div id="studentList"></div>
 </div>
 
 <div class="card" id="profile" style="display:none">
 <h2>विद्यार्थी की Profile</h2>
-<p id="profileDetails"></p>
-<button onclick="document.getElementById('profile').style.display='none'">बंद करें</button>
-</div>
+<div id="profileDetails"></div>
+<button id="closeProfile">बंद करें</button>
 </div>
 
+</div>
 <p id="message"></p>
 </main>
 
@@ -59,8 +61,9 @@ from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {getAuth,onAuthStateChanged}
 from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
-import {getFirestore,collection,getDocs}
-from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import {
+ getFirestore,collection,getDocs,doc,updateDoc
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
@@ -77,6 +80,7 @@ const auth=getAuth(app);
 const db=getFirestore(app);
 
 const MAIN_ADMIN_UID="y5WCru0qSlRS4edT1OfnIdIRUJi1";
+
 let students=[];
 
 const loading=document.getElementById("loading");
@@ -85,6 +89,7 @@ const list=document.getElementById("studentList");
 const message=document.getElementById("message");
 
 onAuthStateChanged(auth,async user=>{
+
  if(!user){
   location.replace("index.html");
   return;
@@ -96,22 +101,47 @@ onAuthStateChanged(auth,async user=>{
  }
 
  try{
-  const snapshot=await getDocs(collection(db,"users"));
-  students=snapshot.docs.map(d=>({
-   id:d.id,
-   ...d.data()
-  }));
-
+  await loadStudents();
   loading.style.display="none";
   panel.style.display="block";
   showStudents(students);
  }catch(error){
   loading.innerText="जानकारी नहीं मिली: "+error.message;
  }
+
 });
 
+async function loadStudents(){
+
+ const snapshot=await getDocs(collection(db,"users"));
+
+ students=snapshot.docs.map(d=>({
+  id:d.id,
+  ...d.data()
+ }));
+
+}
+
+function nextStudentCode(){
+
+ let highest=0;
+
+ students.forEach(s=>{
+  const match=String(s.studentCode||"").match(/^MPB-2027-(\d{4})$/);
+
+  if(match){
+   highest=Math.max(highest,Number(match[1]));
+  }
+ });
+
+ return "MPB-2027-"+String(highest+1).padStart(4,"0");
+
+}
+
 function showStudents(data){
+
  list.innerHTML="";
+
  document.getElementById("count").innerText=
  "कुल विद्यार्थी: "+data.length;
 
@@ -121,6 +151,7 @@ function showStudents(data){
  }
 
  data.forEach(s=>{
+
   const card=document.createElement("div");
   card.className="student";
 
@@ -137,22 +168,100 @@ function showStudents(data){
   cls.className="small";
   cls.textContent="कक्षा: "+(s.studentClass||"उपलब्ध नहीं");
 
-  const btn=document.createElement("button");
-  btn.textContent="पूरी Profile देखें";
-  btn.addEventListener("click",()=>showProfile(s));
+  const idbox=document.createElement("div");
+  idbox.className="idbox";
 
-  card.append(name,details,cls,btn);
+  const current=document.createElement("p");
+  current.textContent="Student ID: "+(s.studentCode||"अभी जारी नहीं हुई");
+
+  const idInput=document.createElement("input");
+  idInput.placeholder="MPB-2027-0001";
+  idInput.value=s.studentCode||nextStudentCode();
+
+  const save=document.createElement("button");
+  save.textContent="ID सेव करें";
+
+  save.addEventListener("click",async()=>{
+
+   const code=idInput.value.trim().toUpperCase();
+
+   if(!/^MPB-2027-\d{4}$/.test(code)){
+    alert("ID का प्रारूप MPB-2027-0001 जैसा होना चाहिए।");
+    return;
+   }
+
+   const duplicate=students.some(other=>
+    other.id!==s.id &&
+    String(other.studentCode||"").toUpperCase()===code
+   );
+
+   if(duplicate){
+    alert("यह ID किसी दूसरे विद्यार्थी को दी जा चुकी है।");
+    return;
+   }
+
+   if(s.studentCode===code){
+    alert("यह ID पहले से सेव है।");
+    return;
+   }
+
+   if(!confirm("क्या इस विद्यार्थी की ID "+code+" सेव करें?")){
+    return;
+   }
+
+   try{
+
+    save.disabled=true;
+    save.textContent="सेव हो रहा है...";
+
+    await updateDoc(doc(db,"users",s.id),{
+     studentCode:code
+    });
+
+    s.studentCode=code;
+    current.textContent="Student ID: "+code;
+
+    alert("विद्यार्थी की ID सफलतापूर्वक सेव हो गई।");
+
+    showStudents(
+     students.filter(x=>{
+      const q=document.getElementById("search").value.trim().toLowerCase();
+      return [x.name,x.mobile,x.email,x.id,x.studentCode]
+       .some(v=>String(v||"").toLowerCase().includes(q));
+     })
+    );
+
+   }catch(error){
+    alert("ID सेव नहीं हुई: "+error.message);
+   }finally{
+    save.disabled=false;
+    save.textContent="ID सेव करें";
+   }
+
+  });
+
+  const profileBtn=document.createElement("button");
+  profileBtn.textContent="पूरी Profile देखें";
+  profileBtn.addEventListener("click",()=>showProfile(s));
+
+  idbox.append(current,idInput,save);
+  card.append(name,details,cls,idbox,profileBtn);
   list.appendChild(card);
+
  });
+
 }
 
 function showProfile(s){
+
  const box=document.getElementById("profile");
  const details=document.getElementById("profileDetails");
+
  details.innerHTML="";
 
  const fields=[
   ["नाम",s.name],
+  ["Student ID",s.studentCode],
   ["Student UID",s.id],
   ["ईमेल",s.email],
   ["मोबाइल",s.mobile],
@@ -162,25 +271,84 @@ function showProfile(s){
  ];
 
  fields.forEach(([label,value])=>{
+
   const p=document.createElement("p");
   const strong=document.createElement("strong");
+
   strong.textContent=label+": ";
   p.append(strong,document.createTextNode(value||"उपलब्ध नहीं"));
+
   details.appendChild(p);
+
  });
 
  box.style.display="block";
  box.scrollIntoView({behavior:"smooth"});
+
 }
 
+document.getElementById("closeProfile").addEventListener("click",()=>{
+ document.getElementById("profile").style.display="none";
+});
+
 document.getElementById("search").addEventListener("input",e=>{
+
  const q=e.target.value.trim().toLowerCase();
+
  const filtered=students.filter(s=>
-  [s.name,s.mobile,s.email,s.id]
+  [s.name,s.mobile,s.email,s.id,s.studentCode]
    .some(v=>String(v||"").toLowerCase().includes(q))
  );
+
  showStudents(filtered);
+
 });
+
+document.getElementById("downloadBtn").addEventListener("click",()=>{
+
+ const rows=[
+  ["Student ID","नाम","मोबाइल","ईमेल","कक्षा","Student UID","Registration तारीख"]
+ ];
+
+ students.forEach(s=>{
+
+  const date=s.createdAt?.toDate?.().toLocaleDateString("hi-IN")||"";
+
+  rows.push([
+   s.studentCode||"",
+   s.name||"",
+   s.mobile||"",
+   s.email||"",
+   s.studentClass||"",
+   s.id||"",
+   date
+  ]);
+
+ });
+
+ function csvCell(value){
+  return '"'+String(value??"").replace(/"/g,'""')+'"';
+ }
+
+ const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
+
+ const blob=new Blob([csv],{
+  type:"text/csv;charset=utf-8;"
+ });
+
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+
+ link.href=url;
+ link.download="MPB-Students-2027.csv";
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+
+ URL.revokeObjectURL(url);
+
+});
+
 </script>
 </body>
 </html>
