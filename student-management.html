@@ -15,12 +15,16 @@ main{max-width:900px;margin:auto;padding:12px}
 .card{background:white;padding:16px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
 h2{color:#16458e;margin-top:0}
 input{width:100%;padding:12px;border:1px solid #ccd5e5;border-radius:8px;font-size:16px;margin:5px 0}
-button{padding:11px 15px;border:0;border-radius:7px;background:#1456a0;color:white;margin:5px 4px 5px 0}
+button{padding:11px 15px;border:0;border-radius:7px;background:#1456a0;color:white;margin:5px 4px 5px 0;cursor:pointer}
+button:disabled{opacity:.6}
 .download{background:#087443}
+.block{background:#b91c1c}
+.unblock{background:#087443}
 .student{padding:14px;border:1px solid #dbe4f0;border-radius:9px;margin:10px 0}
 .small{color:#64748b;font-size:13px;overflow-wrap:anywhere}
 #message{overflow-wrap:anywhere}
 .idbox{background:#eff6ff;padding:10px;border-radius:8px;margin:8px 0}
+.status{font-weight:bold}
 </style>
 </head>
 <body>
@@ -35,7 +39,6 @@ button{padding:11px 15px;border:0;border-radius:7px;background:#1456a0;color:whi
 <div id="loading" class="card">कृपया प्रतीक्षा करें...</div>
 
 <div id="panel" style="display:none">
-
 <div class="card">
 <h2>विद्यार्थियों की सूची</h2>
 <p id="count"></p>
@@ -49,7 +52,6 @@ button{padding:11px 15px;border:0;border-radius:7px;background:#1456a0;color:whi
 <div id="profileDetails"></div>
 <button id="closeProfile">बंद करें</button>
 </div>
-
 </div>
 <p id="message"></p>
 </main>
@@ -78,7 +80,6 @@ const firebaseConfig = {
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
-
 const MAIN_ADMIN_UID="y5WCru0qSlRS4edT1OfnIdIRUJi1";
 
 let students=[];
@@ -86,20 +87,16 @@ let students=[];
 const loading=document.getElementById("loading");
 const panel=document.getElementById("panel");
 const list=document.getElementById("studentList");
-const message=document.getElementById("message");
 
 onAuthStateChanged(auth,async user=>{
-
  if(!user){
   location.replace("index.html");
   return;
  }
-
  if(user.uid!==MAIN_ADMIN_UID){
   loading.innerText="आपको यह पेज खोलने की अनुमति नहीं है।";
   return;
  }
-
  try{
   await loadStudents();
   loading.style.display="none";
@@ -108,42 +105,25 @@ onAuthStateChanged(auth,async user=>{
  }catch(error){
   loading.innerText="जानकारी नहीं मिली: "+error.message;
  }
-
 });
 
 async function loadStudents(){
-
  const snapshot=await getDocs(collection(db,"users"));
-
- students=snapshot.docs.map(d=>({
-  id:d.id,
-  ...d.data()
- }));
-
+ students=snapshot.docs.map(d=>({id:d.id,...d.data()}));
 }
 
 function nextStudentCode(){
-
  let highest=0;
-
  students.forEach(s=>{
   const match=String(s.studentCode||"").match(/^MPB-2027-(\d{4})$/);
-
-  if(match){
-   highest=Math.max(highest,Number(match[1]));
-  }
+  if(match)highest=Math.max(highest,Number(match[1]));
  });
-
  return "MPB-2027-"+String(highest+1).padStart(4,"0");
-
 }
 
 function showStudents(data){
-
  list.innerHTML="";
-
- document.getElementById("count").innerText=
- "कुल विद्यार्थी: "+data.length;
+ document.getElementById("count").innerText="कुल विद्यार्थी: "+data.length;
 
  if(data.length===0){
   list.innerText="कोई विद्यार्थी नहीं मिला।";
@@ -151,7 +131,6 @@ function showStudents(data){
  }
 
  data.forEach(s=>{
-
   const card=document.createElement("div");
   card.className="student";
 
@@ -160,9 +139,7 @@ function showStudents(data){
 
   const details=document.createElement("p");
   details.className="small";
-  details.textContent=
-   "मोबाइल: "+(s.mobile||"नहीं दिया")+
-   " | ईमेल: "+(s.email||"नहीं दिया");
+  details.textContent="मोबाइल: "+(s.mobile||"नहीं दिया")+" | ईमेल: "+(s.email||"नहीं दिया");
 
   const cls=document.createElement("p");
   cls.className="small";
@@ -170,6 +147,76 @@ function showStudents(data){
 
   const idbox=document.createElement("div");
   idbox.className="idbox";
+
+  const status=document.createElement("p");
+  status.className="status";
+  status.textContent=s.loginBlocked===true
+   ?"लॉगिन स्थिति: बंद 🔒"
+   :"लॉगिन स्थिति: चालू ✅";
+
+  const blockBtn=document.createElement("button");
+  blockBtn.textContent=s.loginBlocked===true
+   ?"Login चालू करें":"Login बंद करें";
+  blockBtn.className=s.loginBlocked===true?"unblock":"block";
+
+  blockBtn.addEventListener("click",async()=>{
+   const blocked=s.loginBlocked!==true;
+   let reason="";
+
+   if(blocked){
+    reason=prompt("लॉगिन बंद करने का कारण लिखें:");
+    if(reason===null)return;
+    reason=reason.trim();
+    if(!reason){
+     alert("कारण लिखना जरूरी है।");
+     return;
+    }
+   }
+
+   if(!confirm(blocked
+    ?"क्या इस विद्यार्थी का Login बंद करें?"
+    :"क्या इस विद्यार्थी का Login फिर चालू करें?"))return;
+
+   try{
+    blockBtn.disabled=true;
+    blockBtn.textContent="सेव हो रहा है...";
+
+    const changes=blocked
+     ?{
+       loginBlocked:true,
+       blockReason:reason,
+       loginBlockedAt:serverTimestamp()
+      }
+     :{
+       loginBlocked:false,
+       blockReason:"",
+       unblockAt:serverTimestamp()
+      };
+
+    await updateDoc(doc(db,"users",s.id),changes);
+
+    s.loginBlocked=blocked;
+    s.blockReason=blocked?reason:"";
+
+    if(blocked){
+     s.loginBlockedAt=new Date();
+    }else{
+     s.unblockAt=new Date();
+    }
+
+    alert(blocked
+     ?"विद्यार्थी का Login बंद कर दिया गया।"
+     :"विद्यार्थी का Login चालू कर दिया गया।");
+
+    showStudents(getFilteredStudents());
+
+   }catch(error){
+    alert("बदलाव सेव नहीं हुआ: "+error.message);
+    blockBtn.disabled=false;
+    blockBtn.textContent=s.loginBlocked===true
+     ?"Login चालू करें":"Login बंद करें";
+   }
+  });
 
   const current=document.createElement("p");
   current.textContent="Student ID: "+(s.studentCode||"अभी जारी नहीं हुई");
@@ -182,7 +229,6 @@ function showStudents(data){
   save.textContent="ID सेव करें";
 
   save.addEventListener("click",async()=>{
-
    const code=idInput.value.trim().toUpperCase();
 
    if(!/^MPB-2027-\d{4}$/.test(code)){
@@ -205,31 +251,17 @@ function showStudents(data){
     return;
    }
 
-   if(!confirm("क्या इस विद्यार्थी की ID "+code+" सेव करें?")){
-    return;
-   }
+   if(!confirm("क्या इस विद्यार्थी की ID "+code+" सेव करें?"))return;
 
    try{
-
     save.disabled=true;
     save.textContent="सेव हो रहा है...";
 
-    await updateDoc(doc(db,"users",s.id),{
-     studentCode:code
-    });
-
+    await updateDoc(doc(db,"users",s.id),{studentCode:code});
     s.studentCode=code;
     current.textContent="Student ID: "+code;
-
     alert("विद्यार्थी की ID सफलतापूर्वक सेव हो गई।");
-
-    showStudents(
-     students.filter(x=>{
-      const q=document.getElementById("search").value.trim().toLowerCase();
-      return [x.name,x.mobile,x.email,x.id,x.studentCode]
-       .some(v=>String(v||"").toLowerCase().includes(q));
-     })
-    );
+    showStudents(getFilteredStudents());
 
    }catch(error){
     alert("ID सेव नहीं हुई: "+error.message);
@@ -237,26 +269,29 @@ function showStudents(data){
     save.disabled=false;
     save.textContent="ID सेव करें";
    }
-
   });
 
   const profileBtn=document.createElement("button");
   profileBtn.textContent="पूरी Profile देखें";
   profileBtn.addEventListener("click",()=>showProfile(s));
 
-  idbox.append(current,idInput,save);
+  idbox.append(status,blockBtn,current,idInput,save);
   card.append(name,details,cls,idbox,profileBtn);
   list.appendChild(card);
-
  });
+}
 
+function getFilteredStudents(){
+ const q=document.getElementById("search").value.trim().toLowerCase();
+ return students.filter(s=>
+  [s.name,s.mobile,s.email,s.id,s.studentCode]
+   .some(v=>String(v||"").toLowerCase().includes(q))
+ );
 }
 
 function showProfile(s){
-
  const box=document.getElementById("profile");
  const details=document.getElementById("profileDetails");
-
  details.innerHTML="";
 
  const fields=[
@@ -266,54 +301,38 @@ function showProfile(s){
   ["ईमेल",s.email],
   ["मोबाइल",s.mobile],
   ["कक्षा",s.studentClass],
-  ["Registration तारीख",
-   s.createdAt?.toDate?.().toLocaleDateString("hi-IN")||"उपलब्ध नहीं"]
+  ["Login स्थिति",s.loginBlocked===true?"बंद":"चालू"],
+  ["Login बंद करने का कारण",s.blockReason],
+  ["Registration तारीख",s.createdAt?.toDate?.().toLocaleDateString("hi-IN")||"उपलब्ध नहीं"]
  ];
 
  fields.forEach(([label,value])=>{
-
   const p=document.createElement("p");
   const strong=document.createElement("strong");
-
   strong.textContent=label+": ";
   p.append(strong,document.createTextNode(value||"उपलब्ध नहीं"));
-
   details.appendChild(p);
-
  });
 
  box.style.display="block";
  box.scrollIntoView({behavior:"smooth"});
-
 }
 
 document.getElementById("closeProfile").addEventListener("click",()=>{
  document.getElementById("profile").style.display="none";
 });
 
-document.getElementById("search").addEventListener("input",e=>{
-
- const q=e.target.value.trim().toLowerCase();
-
- const filtered=students.filter(s=>
-  [s.name,s.mobile,s.email,s.id,s.studentCode]
-   .some(v=>String(v||"").toLowerCase().includes(q))
- );
-
- showStudents(filtered);
-
+document.getElementById("search").addEventListener("input",()=>{
+ showStudents(getFilteredStudents());
 });
 
 document.getElementById("downloadBtn").addEventListener("click",()=>{
-
  const rows=[
-  ["Student ID","नाम","मोबाइल","ईमेल","कक्षा","Student UID","Registration तारीख"]
+  ["Student ID","नाम","मोबाइल","ईमेल","कक्षा","Student UID","Login स्थिति","Registration तारीख"]
  ];
 
  students.forEach(s=>{
-
   const date=s.createdAt?.toDate?.().toLocaleDateString("hi-IN")||"";
-
   rows.push([
    s.studentCode||"",
    s.name||"",
@@ -321,9 +340,9 @@ document.getElementById("downloadBtn").addEventListener("click",()=>{
    s.email||"",
    s.studentClass||"",
    s.id||"",
+   s.loginBlocked===true?"बंद":"चालू",
    date
   ]);
-
  });
 
  function csvCell(value){
@@ -331,24 +350,16 @@ document.getElementById("downloadBtn").addEventListener("click",()=>{
  }
 
  const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
-
- const blob=new Blob([csv],{
-  type:"text/csv;charset=utf-8;"
- });
-
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
  const url=URL.createObjectURL(blob);
  const link=document.createElement("a");
-
  link.href=url;
  link.download="MPB-Students-2027.csv";
  document.body.appendChild(link);
  link.click();
  link.remove();
-
  URL.revokeObjectURL(url);
-
 });
-
 </script>
 </body>
 </html>
