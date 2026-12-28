@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>विद्यार्थी प्रबंधन | MP Board Online Class</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
+header{background:#123c83;color:white;padding:18px;text-align:center}
+nav{background:white;padding:12px;position:sticky;top:0;box-shadow:0 2px 8px #0002}
+nav a{color:#16458e;text-decoration:none;font-weight:bold}
+main{max-width:900px;margin:auto;padding:12px}
+.card{background:white;padding:16px;margin:14px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
+h2{color:#16458e;margin-top:0}
+input{width:100%;padding:13px;border:1px solid #ccd5e5;border-radius:8px;font-size:16px}
+.student{padding:14px;border:1px solid #dbe4f0;border-radius:9px;margin:10px 0}
+.student strong{font-size:17px}
+.small{color:#64748b;font-size:13px;overflow-wrap:anywhere}
+button{padding:11px 15px;border:0;border-radius:7px;background:#1456a0;color:white;margin-top:10px}
+#loading{text-align:center;padding:25px}
+#message{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+<h1>विद्यार्थी प्रबंधन</h1>
+<p>MP Board Online Class | Admin Panel</p>
+</header>
+
+<nav><a href="admin.html">← Admin Dashboard</a></nav>
+
+<main>
+<div id="loading">कृपया प्रतीक्षा करें...</div>
+
+<div id="panel" style="display:none">
+<div class="card">
+<h2>विद्यार्थियों की सूची</h2>
+<input id="search" placeholder="नाम, मोबाइल या ईमेल से खोजें">
+<p id="count"></p>
+<div id="studentList"></div>
+</div>
+
+<div class="card" id="profile" style="display:none">
+<h2>विद्यार्थी की Profile</h2>
+<p id="profileDetails"></p>
+<button onclick="document.getElementById('profile').style.display='none'">बंद करें</button>
+</div>
+</div>
+
+<p id="message"></p>
+</main>
+
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {getAuth,onAuthStateChanged}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {getFirestore,collection,getDocs}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+ authDomain: "mp-board-online-class.firebaseapp.com",
+ projectId: "mp-board-online-class",
+ storageBucket: "mp-board-online-class.firebasestorage.app",
+ messagingSenderId: "385417987427",
+ appId: "1:385417987:web:d8e5196797b3868970bf56",
+ measurementId: "G-8D1V76HH4M"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const MAIN_ADMIN_UID="y5WCru0qSlRS4edT1OfnIdIRUJi1";
+let students=[];
+
+const loading=document.getElementById("loading");
+const panel=document.getElementById("panel");
+const list=document.getElementById("studentList");
+const message=document.getElementById("message");
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){
+  location.replace("index.html");
+  return;
+ }
+
+ if(user.uid!==MAIN_ADMIN_UID){
+  loading.innerText="आपको यह पेज खोलने की अनुमति नहीं है।";
+  return;
+ }
+
+ try{
+  const snapshot=await getDocs(collection(db,"users"));
+  students=snapshot.docs.map(d=>({
+   id:d.id,
+   ...d.data()
+  }));
+
+  loading.style.display="none";
+  panel.style.display="block";
+  showStudents(students);
+ }catch(error){
+  loading.innerText="जानकारी नहीं मिली: "+error.message;
+ }
+});
+
+function showStudents(data){
+ list.innerHTML="";
+ document.getElementById("count").innerText=
+ "कुल विद्यार्थी: "+data.length;
+
+ if(data.length===0){
+  list.innerText="कोई विद्यार्थी नहीं मिला।";
+  return;
+ }
+
+ data.forEach(s=>{
+  const card=document.createElement("div");
+  card.className="student";
+
+  const name=document.createElement("strong");
+  name.textContent=s.name||"नाम उपलब्ध नहीं";
+
+  const details=document.createElement("p");
+  details.className="small";
+  details.textContent=
+   "मोबाइल: "+(s.mobile||"नहीं दिया")+
+   " | ईमेल: "+(s.email||"नहीं दिया");
+
+  const cls=document.createElement("p");
+  cls.className="small";
+  cls.textContent="कक्षा: "+(s.studentClass||"उपलब्ध नहीं");
+
+  const btn=document.createElement("button");
+  btn.textContent="पूरी Profile देखें";
+  btn.addEventListener("click",()=>showProfile(s));
+
+  card.append(name,details,cls,btn);
+  list.appendChild(card);
+ });
+}
+
+function showProfile(s){
+ const box=document.getElementById("profile");
+ const details=document.getElementById("profileDetails");
+ details.innerHTML="";
+
+ const fields=[
+  ["नाम",s.name],
+  ["Student UID",s.id],
+  ["ईमेल",s.email],
+  ["मोबाइल",s.mobile],
+  ["कक्षा",s.studentClass],
+  ["Registration तारीख",
+   s.createdAt?.toDate?.().toLocaleDateString("hi-IN")||"उपलब्ध नहीं"]
+ ];
+
+ fields.forEach(([label,value])=>{
+  const p=document.createElement("p");
+  const strong=document.createElement("strong");
+  strong.textContent=label+": ";
+  p.append(strong,document.createTextNode(value||"उपलब्ध नहीं"));
+  details.appendChild(p);
+ });
+
+ box.style.display="block";
+ box.scrollIntoView({behavior:"smooth"});
+}
+
+document.getElementById("search").addEventListener("input",e=>{
+ const q=e.target.value.trim().toLowerCase();
+ const filtered=students.filter(s=>
+  [s.name,s.mobile,s.email,s.id]
+   .some(v=>String(v||"").toLowerCase().includes(q))
+ );
+ showStudents(filtered);
+});
+</script>
+</body>
+</html>
