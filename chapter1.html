@@ -183,6 +183,7 @@ UTR जमा करने मात्र से कोर्स अपने �
 </footer>
 
 
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
@@ -195,7 +196,10 @@ import {
   getFirestore,
   collection,
   addDoc,
-  serverTimestamp
+  serverTimestamp,
+  query,
+  where,
+  onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -212,13 +216,89 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const authReady = new Promise(resolve => {
-  onAuthStateChanged(auth, resolve);
+const sectionMap = {
+  objective: "वस्तुनिष्ठ प्रश्न",
+  important: "महत्वपूर्ण प्रश्न",
+  solutions: "महत्वपूर्ण प्रश्न एवं हल"
+};
+
+// Admin की स्वीकृति मिलते ही संबंधित भाग खोलें
+function updateSectionAccess(approvedSections, pendingSections) {
+  document.querySelectorAll(".card").forEach(card => {
+    const heading = card.querySelector("h2");
+    if (!heading) return;
+
+    const title = heading.innerText.trim();
+
+    const section = Object.keys(sectionMap).find(
+      key => sectionMap[key] === title
+    );
+
+    if (!section) return;
+
+    const lockedBox = card.querySelector(".locked");
+    if (!lockedBox) return;
+
+    if (approvedSections.has(section)) {
+      lockedBox.innerHTML = `
+        <div style="background:#dcfce7;color:#166534;padding:15px;border-radius:9px">
+          <h3>🔓 आपका भुगतान स्वीकृत हो गया है!</h3>
+          <p><b>${sectionMap[section]}</b> भाग आपके लिए खुल गया है।</p>
+          <p>इस भाग की अध्ययन सामग्री यहाँ जोड़ी जाएगी।</p>
+        </div>
+      `;
+    } else if (pendingSections.has(section)) {
+      let message = lockedBox.querySelector(".pendingMessage");
+
+      if (!message) {
+        message = document.createElement("p");
+        message.className = "pendingMessage";
+        message.style.color = "#b45309";
+        lockedBox.insertBefore(message, lockedBox.firstChild);
+      }
+
+      message.innerText = "⏳ आपकी भुगतान Request Admin के पास जाँच के लिए है।";
+    }
+  });
+}
+
+// Login होने पर विद्यार्थी की Payment Requests सुनें
+onAuthStateChanged(auth, user => {
+  if (!user) return;
+
+  const studentRequests = query(
+    collection(db, "payment_requests"),
+    where("studentId", "==", user.uid)
+  );
+
+  onSnapshot(studentRequests, snapshot => {
+    const approvedSections = new Set();
+    const pendingSections = new Set();
+
+    snapshot.forEach(documentSnapshot => {
+      const data = documentSnapshot.data();
+
+      if (data.status === "approved") {
+        approvedSections.add(data.section);
+      }
+
+      if (data.status === "pending") {
+        pendingSections.add(data.section);
+      }
+    });
+
+    updateSectionAccess(approvedSections, pendingSections);
+
+  }, error => {
+    console.error("Payment status error:", error);
+    alert("भुगतान की स्थिति नहीं मिल सकी। कृपया पेज दोबारा खोलें।");
+  });
 });
 
 window.openPayment = function(section) {
   document.getElementById("paymentBox").style.display = "block";
   document.getElementById("selectedSection").innerText = section;
+
   document.getElementById("paymentBox").scrollIntoView({
     behavior: "smooth"
   });
@@ -234,7 +314,7 @@ window.copyUPI = async function() {
 };
 
 window.submitUTR = async function() {
-  const user = await authReady;
+  const user = auth.currentUser;
 
   if (!user) {
     alert("पहले Login करें।");
@@ -245,13 +325,13 @@ window.submitUTR = async function() {
   const utr = document.getElementById("utrNumber").value.trim();
   const sectionName = document.getElementById("selectedSection").innerText;
 
-  const sectionMap = {
+  const sectionCodeMap = {
     "वस्तुनिष्ठ प्रश्न": "objective",
     "महत्वपूर्ण प्रश्न": "important",
     "महत्वपूर्ण प्रश्न एवं हल": "solutions"
   };
 
-  const section = sectionMap[sectionName];
+  const section = sectionCodeMap[sectionName];
 
   if (!section) {
     alert("पहले खरीदने वाला भाग चुनें।");
@@ -273,7 +353,7 @@ window.submitUTR = async function() {
       createdAt: serverTimestamp()
     });
 
-    alert("आपकी Payment Request Firebase में जमा हो गई है। Admin भुगतान की जाँच करेगा।");
+    alert("आपकी Payment Request जमा हो गई है। Admin जाँच करेगा।");
     document.getElementById("utrNumber").value = "";
 
   } catch (error) {
@@ -282,6 +362,8 @@ window.submitUTR = async function() {
   }
 };
 </script>
+
+    
 
 
 </body>
