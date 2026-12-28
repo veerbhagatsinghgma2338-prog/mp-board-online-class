@@ -183,7 +183,6 @@ UTR जमा करने मात्र से कोर्स अपने �
 </footer>
 
 
-
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
@@ -222,8 +221,10 @@ const sectionMap = {
   solutions: "महत्वपूर्ण प्रश्न एवं हल"
 };
 
-// Admin की स्वीकृति मिलते ही संबंधित भाग खोलें
-function updateSectionAccess(approvedSections, pendingSections) {
+let activeSections = new Set();
+let pendingSections = new Set();
+
+function updateSectionAccess() {
   document.querySelectorAll(".card").forEach(card => {
     const heading = card.querySelector("h2");
     if (!heading) return;
@@ -239,15 +240,18 @@ function updateSectionAccess(approvedSections, pendingSections) {
     const lockedBox = card.querySelector(".locked");
     if (!lockedBox) return;
 
-    if (approvedSections.has(section)) {
+    if (activeSections.has(section)) {
       lockedBox.innerHTML = `
         <div style="background:#dcfce7;color:#166534;padding:15px;border-radius:9px">
-          <h3>🔓 आपका भुगतान स्वीकृत हो गया है!</h3>
-          <p><b>${sectionMap[section]}</b> भाग आपके लिए खुल गया है।</p>
-          <p>इस भाग की अध्ययन सामग्री यहाँ जोड़ी जाएगी।</p>
+          <h3>🔓 आपका कोर्स अनलॉक हो गया है!</h3>
+          <p><b>${sectionMap[section]}</b> भाग की पहुँच आपको मिल गई है।</p>
+          <p>अध्ययन सामग्री जल्द जोड़ी जाएगी।</p>
         </div>
       `;
-    } else if (pendingSections.has(section)) {
+      return;
+    }
+
+    if (pendingSections.has(section)) {
       let message = lockedBox.querySelector(".pendingMessage");
 
       if (!message) {
@@ -257,41 +261,79 @@ function updateSectionAccess(approvedSections, pendingSections) {
         lockedBox.insertBefore(message, lockedBox.firstChild);
       }
 
-      message.innerText = "⏳ आपकी भुगतान Request Admin के पास जाँच के लिए है।";
+      message.innerText =
+        "⏳ आपकी Payment Request Admin के पास जाँच के लिए है।";
+    } else {
+      const message = lockedBox.querySelector(".pendingMessage");
+      if (message) message.remove();
     }
   });
 }
 
-// Login होने पर विद्यार्थी की Payment Requests सुनें
+let unsubscribeAccess = null;
+let unsubscribeRequests = null;
+
 onAuthStateChanged(auth, user => {
+  if (unsubscribeAccess) unsubscribeAccess();
+  if (unsubscribeRequests) unsubscribeRequests();
+
+  activeSections = new Set();
+  pendingSections = new Set();
+  updateSectionAccess();
+
   if (!user) return;
 
-  const studentRequests = query(
+  // केवल course_access से स्वीकृत कोर्स की पहुँच जाँचें
+  const accessQuery = query(
+    collection(db, "course_access"),
+    where("studentId", "==", user.uid)
+  );
+
+  unsubscribeAccess = onSnapshot(accessQuery, snapshot => {
+    activeSections = new Set();
+
+    snapshot.forEach(doc => {
+      const data = doc.data();
+
+      if (
+        data.status === "active" &&
+        Object.keys(sectionMap).includes(data.section)
+      ) {
+        activeSections.add(data.section);
+      }
+    });
+
+    updateSectionAccess();
+
+  }, error => {
+    console.error("Course access error:", error);
+    alert("कोर्स की स्थिति नहीं मिल सकी। कृपया पेज दोबारा खोलें।");
+  });
+
+  // Payment Requests से केवल pending स्थिति जाँचें
+  const requestQuery = query(
     collection(db, "payment_requests"),
     where("studentId", "==", user.uid)
   );
 
-  onSnapshot(studentRequests, snapshot => {
-    const approvedSections = new Set();
-    const pendingSections = new Set();
+  unsubscribeRequests = onSnapshot(requestQuery, snapshot => {
+    pendingSections = new Set();
 
-    snapshot.forEach(documentSnapshot => {
-      const data = documentSnapshot.data();
+    snapshot.forEach(doc => {
+      const data = doc.data();
 
-      if (data.status === "approved") {
-        approvedSections.add(data.section);
-      }
-
-      if (data.status === "pending") {
+      if (
+        data.status === "pending" &&
+        Object.keys(sectionMap).includes(data.section)
+      ) {
         pendingSections.add(data.section);
       }
     });
 
-    updateSectionAccess(approvedSections, pendingSections);
+    updateSectionAccess();
 
   }, error => {
-    console.error("Payment status error:", error);
-    alert("भुगतान की स्थिति नहीं मिल सकी। कृपया पेज दोबारा खोलें।");
+    console.error("Payment request error:", error);
   });
 });
 
@@ -323,7 +365,8 @@ window.submitUTR = async function() {
   }
 
   const utr = document.getElementById("utrNumber").value.trim();
-  const sectionName = document.getElementById("selectedSection").innerText;
+  const sectionName =
+    document.getElementById("selectedSection").innerText;
 
   const sectionCodeMap = {
     "वस्तुनिष्ठ प्रश्न": "objective",
@@ -335,6 +378,11 @@ window.submitUTR = async function() {
 
   if (!section) {
     alert("पहले खरीदने वाला भाग चुनें।");
+    return;
+  }
+
+  if (activeSections.has(section)) {
+    alert("यह कोर्स पहले से अनलॉक है।");
     return;
   }
 
@@ -363,8 +411,6 @@ window.submitUTR = async function() {
 };
 </script>
 
-    
-
-
 </body>
 </html>
+
