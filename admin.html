@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -10,14 +11,18 @@ body{margin:0;font-family:Arial;background:#f1f5ff;color:#172554}
 header{background:#123c83;color:white;padding:20px;text-align:center}
 main{max-width:850px;margin:auto;padding:15px}
 .card{background:white;padding:18px;margin:12px 0;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
+input{width:100%;padding:13px;margin:8px 0;border:1px solid #bbb;border-radius:8px}
+button{background:#1455ad;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-size:16px;margin-top:8px}
+.logout{background:#c62828}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .item{background:#e8f0ff;padding:20px 8px;border-radius:10px;text-align:center;font-weight:bold}
 h2{color:#16458e}
-button{background:#1455ad;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-size:16px}
+.hidden{display:none}
 footer{text-align:center;padding:20px;color:#52627d}
 </style>
 </head>
 <body>
+
 <header>
 <h1>ADMIN DASHBOARD</h1>
 <p>MP Board Online Class</p>
@@ -25,9 +30,30 @@ footer{text-align:center;padding:20px;color:#52627d}
 </header>
 
 <main>
+
+<div class="card" id="loginBox">
+<h2>Admin Login</h2>
+<p>केवल अधिकृत Admin प्रवेश कर सकते हैं।</p>
+<input type="email" id="email" placeholder="Admin Email">
+<input type="password" id="password" placeholder="Password">
+<button id="loginBtn">Login करें</button>
+<p id="loginMessage"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+
 <div class="card">
-<h2>स्वागत है, Admin!</h2>
-<p>यहाँ से ऑनलाइन क्लास की व्यवस्थाएँ संचालित होंगी।</p>
+<h2>स्वागत है, Main Admin!</h2>
+<p>आपका Admin Login सफल है।</p>
+</div>
+
+<div class="card">
+<h2>👤 Admin Profile</h2>
+<p><b>भूमिका:</b> Main Admin</p>
+<p><b>Email:</b> <span id="adminEmail"></span></p>
+<p><b>Admin UID:</b></p>
+<small id="adminUid"></small>
+<button class="logout" id="logoutBtn">Logout</button>
 </div>
 
 <div class="card">
@@ -41,15 +67,94 @@ footer{text-align:center;padding:20px;color:#52627d}
 <div class="item">📝 परीक्षा प्रबंधन</div>
 <div class="item">📊 रिपोर्ट</div>
 <div class="item">⚙️ सेटिंग</div>
+<div class="item">👥 Admin Management</div>
+<div class="item">🔐 Account Control</div>
 </div>
 </div>
 
 <div class="card">
 <h2>जरूरी सूचना</h2>
-<p>यह शुरुआती डैशबोर्ड है। अभी कोई भुगतान, विद्यार्थी रिकॉर्ड या अधिकार बदलने की सुविधा सक्रिय नहीं है।</p>
+<p>यह Dashboard अभी शुरुआती चरण में है। भुगतान, Admin जोड़ना/हटाना और अकाउंट Block/Unblock की सुविधाएँ अगले चरणों में सुरक्षित Firebase व्यवस्था से जोड़ी जाएँगी।</p>
+</div>
+
 </div>
 </main>
 
 <footer>MP Board Online Class © 2026</footer>
+
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+
+import {
+ getAuth,
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
+}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+ authDomain: "mp-board-online-class.firebaseapp.com",
+ projectId: "mp-board-online-class",
+ storageBucket: "mp-board-online-class.firebasestorage.app",
+ messagingSenderId: "385417987427",
+ appId: "1:385417987:web:d8e5196797b3868970bf56",
+ measurementId: "G-8D1V76HH4M"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+
+const MAIN_ADMIN_UID="y5WCru0qSlRS4edT1OfnIdIRUJi1";
+
+const loginBox=document.getElementById("loginBox");
+const dashboard=document.getElementById("dashboard");
+const message=document.getElementById("loginMessage");
+
+onAuthStateChanged(auth,user=>{
+ if(user && user.uid===MAIN_ADMIN_UID){
+  loginBox.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+  document.getElementById("adminEmail").textContent=user.email||"";
+  document.getElementById("adminUid").textContent=user.uid;
+ }else{
+  dashboard.classList.add("hidden");
+  loginBox.classList.remove("hidden");
+  if(user){
+   message.textContent="इस अकाउंट को Admin अनुमति नहीं है।";
+   signOut(auth);
+  }
+ }
+});
+
+document.getElementById("loginBtn").onclick=async()=>{
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ if(!email||!password){
+  message.textContent="Email और Password भरें।";
+  return;
+ }
+
+ message.textContent="Login हो रहा है...";
+
+ try{
+  const result=await signInWithEmailAndPassword(auth,email,password);
+  if(result.user.uid!==MAIN_ADMIN_UID){
+   await signOut(auth);
+   message.textContent="आपको Admin अनुमति नहीं है।";
+  }
+ }catch(error){
+  message.textContent="Login Error: "+error.message;
+ }
+};
+
+document.getElementById("logoutBtn").onclick=async()=>{
+ await signOut(auth);
+ message.textContent="Logout सफल हुआ।";
+};
+</script>
 </body>
 </html>
