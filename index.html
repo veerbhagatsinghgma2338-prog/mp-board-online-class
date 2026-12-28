@@ -86,12 +86,8 @@ footer{
 
 <input id="mobile" type="tel" maxlength="10"
 placeholder="10 अंकों का मोबाइल नंबर">
-<input
- id="studentClass"
- type="text"
- value="10वीं"
- readonly
->
+
+<input id="studentClass" type="text" value="10वीं" readonly>
 
 </div>
 
@@ -131,6 +127,7 @@ import {
  getFirestore,
  doc,
  setDoc,
+ getDoc,
  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
@@ -150,6 +147,7 @@ const db = getFirestore(app);
 
 let isRegister = false;
 let registrationInProgress = false;
+let loginInProgress = false;
 
 const message = document.getElementById("message");
 const submitBtn = document.getElementById("submitBtn");
@@ -175,6 +173,31 @@ switchBtn.addEventListener("click", () => {
 
  message.innerText = "";
 });
+
+async function checkStudentAccess(user){
+
+ const userRef = doc(db, "users", user.uid);
+ const userSnap = await getDoc(userRef);
+
+ if(!userSnap.exists()){
+  return {
+   allowed:false,
+   reason:"विद्यार्थी की Profile उपलब्ध नहीं है। Admin से संपर्क करें।"
+  };
+ }
+
+ const data = userSnap.data();
+
+ if(data.loginBlocked === true){
+  return {
+   allowed:false,
+   reason:data.blockReason || "आपका Login Admin द्वारा बंद किया गया है।"
+  };
+ }
+
+ return {allowed:true};
+
+}
 
 submitBtn.addEventListener("click", async () => {
 
@@ -230,16 +253,36 @@ submitBtn.addEventListener("click", async () => {
 
   } else {
 
-   await signInWithEmailAndPassword(auth, email, password);
+   loginInProgress = true;
+
+   const result = await signInWithEmailAndPassword(
+    auth, email, password
+   );
+
+   const access = await checkStudentAccess(result.user);
+
+   if(!access.allowed){
+
+    loginInProgress = false;
+
+    await signOut(auth);
+
+    message.innerText = "Login बंद है: " + access.reason;
+
+    submitBtn.disabled = false;
+    return;
+   }
 
    message.innerText = "Login सफल!";
 
    window.location.replace("student.html");
+
   }
 
  } catch (error) {
 
   registrationInProgress = false;
+  loginInProgress = false;
 
   if (auth.currentUser) {
    await signOut(auth);
@@ -247,14 +290,38 @@ submitBtn.addEventListener("click", async () => {
 
   message.innerText = "त्रुटि: " + error.message;
   submitBtn.disabled = false;
+
  }
 
 });
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
 
- if (user && !registrationInProgress) {
-  window.location.replace("student.html");
+ if (user && !registrationInProgress && !loginInProgress) {
+
+  try{
+
+   const access = await checkStudentAccess(user);
+
+   if(!access.allowed){
+
+    await signOut(auth);
+    message.innerText = "Login बंद है: " + access.reason;
+    submitBtn.disabled = false;
+    return;
+
+   }
+
+   window.location.replace("student.html");
+
+  }catch(error){
+
+   await signOut(auth);
+   message.innerText = "जानकारी जाँचने में समस्या: " + error.message;
+   submitBtn.disabled = false;
+
+  }
+
  }
 
 });
