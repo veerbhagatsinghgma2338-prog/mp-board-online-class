@@ -5,22 +5,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MP Board Online Class - Student Panel</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
 header{background:#123c83;color:white;padding:18px 12px;text-align:center}
 header h1{margin:0;font-size:23px}
-nav{
- background:white;display:flex;gap:8px;padding:10px;
- overflow-x:auto;position:sticky;top:0;z-index:10;
- box-shadow:0 2px 8px #0002;
-}
-nav a{
- white-space:nowrap;text-decoration:none;
- background:#e8f0ff;color:#16458e;
- padding:11px 14px;border-radius:8px;font-weight:bold;
-}
+nav{background:white;display:flex;gap:8px;padding:10px;overflow-x:auto;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px #0002}
+nav a{white-space:nowrap;text-decoration:none;background:#e8f0ff;color:#16458e;padding:11px 14px;border-radius:8px;font-weight:bold}
 nav a:hover{background:#123c83;color:white}
 main{max-width:850px;margin:auto;padding:12px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:13px;box-shadow:0 2px 8px #ccd5e5}
@@ -35,7 +26,6 @@ h2{color:#16458e;margin-top:0}
 button{border:0;padding:12px 18px;border-radius:8px;background:#1456a0;color:white;font-size:15px;cursor:pointer}
 .logout{background:#d62828}
 .share{background:#16834a}
-input{width:100%;padding:12px;border:1px solid #ccd5e5;border-radius:8px;margin:8px 0}
 section{scroll-margin-top:75px}
 footer{background:#09295f;color:white;text-align:center;padding:18px}
 #loading{text-align:center;padding:30px}
@@ -46,7 +36,6 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 }
 </style>
 </head>
-
 <body>
 
 <header>
@@ -126,12 +115,10 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 <p>अपने मित्रों को MP Board Online Class शेयर करें।</p>
 <p><strong>आप अधिकतम 2 अलग-अलग मित्रों को Refer कर सकते हैं।</strong></p>
 <p>हर सफल Referral पर ₹1 Reward मिलेगा। अधिकतम Reward ₹2 होगा।</p>
-
 <div class="profile-row">
 <strong>आपका Referral Code</strong>
 <span id="referralCode" class="student-id"></span>
 </div>
-
 <button class="share" id="shareBtn">मित्र को शेयर करें</button>
 <p id="shareMessage"></p>
 <div class="notice">
@@ -151,159 +138,146 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 
 </main>
 
-<footer>
-MP Board Online Class © 2026
-</footer>
+<footer>MP Board Online Class © 2026</footer>
 
 <script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
 import {
- initializeApp
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-
-import {
- getAuth,
- onAuthStateChanged,
- signOut
+ getAuth,onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
- getFirestore,
- doc,
- getDoc
+ getFirestore,doc,getDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
-const firebaseConfig = {
- apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
- authDomain: "mp-board-online-class.firebaseapp.com",
- projectId: "mp-board-online-class",
- storageBucket: "mp-board-online-class.firebasestorage.app",
- messagingSenderId: "385417987427",
- appId: "1:385417987:web:d8e5196797b3868970bf56",
- measurementId: "G-8D1V76HH4M"
+const firebaseConfig={
+ apiKey:"AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+ authDomain:"mp-board-online-class.firebaseapp.com",
+ projectId:"mp-board-online-class",
+ storageBucket:"mp-board-online-class.firebasestorage.app",
+ messagingSenderId:"385417987427",
+ appId:"1:385417987:web:d8e5196797b3868970bf56",
+ measurementId:"G-8D1V76HH4M"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
 
-let currentUser = null;
+let currentUser=null;
 
-onAuthStateChanged(auth, async (user) => {
-
- if (!user) {
+onAuthStateChanged(auth,async user=>{
+ if(!user){
   window.location.replace("index.html");
   return;
  }
 
- currentUser = user;
+ currentUser=user;
 
- try {
+ try{
+  const userRef=doc(db,"users",user.uid);
+  const userSnap=await getDoc(userRef);
 
-  const userRef = doc(db, "users", user.uid);
-  const userSnap = await getDoc(userRef);
-
-  if (!userSnap.exists()) {
-   document.getElementById("loading").innerText =
+  if(!userSnap.exists()){
+   document.getElementById("loading").innerText=
     "प्रोफाइल नहीं मिली। कृपया Admin से संपर्क करें।";
+   await signOut(auth);
    return;
   }
 
-  const data = userSnap.data();
+  const data=userSnap.data();
 
-  document.getElementById("profileName").innerText =
-   data.name || "उपलब्ध नहीं";
-
-  document.getElementById("homeName").innerText =
-   data.name || "विद्यार्थी";
-
-  document.getElementById("studentId").innerText =
-   "MPB-" + user.uid.toUpperCase();
-
-  document.getElementById("referralCode").innerText =
-   "MPB-" + user.uid.substring(0,8).toUpperCase();
-
-  document.getElementById("profileEmail").innerText =
-   data.email || user.email || "उपलब्ध नहीं";
-
-  document.getElementById("profileMobile").innerText =
-   data.mobile || "उपलब्ध नहीं";
-
-  document.getElementById("profileClass").innerText =
-   data.studentClass || "10वीं";
-
-  if (data.createdAt && data.createdAt.toDate) {
-   document.getElementById("profileDate").innerText =
-    data.createdAt.toDate().toLocaleDateString("hi-IN");
-  } else {
-   document.getElementById("profileDate").innerText =
-    "उपलब्ध नहीं";
+  if(data.loginBlocked===true){
+   const reason=data.blockReason||"Admin द्वारा आपका Login बंद किया गया है।";
+   document.getElementById("loading").innerText=
+    "आपका Login बंद है। कारण: "+reason+" अब Login पेज पर भेजा जा रहा है।";
+   await signOut(auth);
+   setTimeout(()=>{
+    window.location.replace("index.html");
+   },2500);
+   return;
   }
 
-  document.getElementById("loading").style.display = "none";
-  document.getElementById("dashboard").style.display = "block";
+  document.getElementById("profileName").innerText=data.name||"उपलब्ध नहीं";
+  document.getElementById("homeName").innerText=data.name||"विद्यार्थी";
 
- } catch (error) {
+  document.getElementById("studentId").innerText=
+   data.studentCode||"अभी जारी नहीं हुई";
 
-  document.getElementById("loading").innerText =
-   "जानकारी लोड नहीं हुई: " + error.message;
+  document.getElementById("referralCode").innerText=
+   "MPB-"+user.uid.substring(0,8).toUpperCase();
 
+  document.getElementById("profileEmail").innerText=
+   data.email||user.email||"उपलब्ध नहीं";
+
+  document.getElementById("profileMobile").innerText=
+   data.mobile||"उपलब्ध नहीं";
+
+  document.getElementById("profileClass").innerText=
+   data.studentClass||"10वीं";
+
+  document.getElementById("profileDate").innerText=
+   data.createdAt?.toDate?.().toLocaleDateString("hi-IN")||"उपलब्ध नहीं";
+
+  document.getElementById("loading").style.display="none";
+  document.getElementById("dashboard").style.display="block";
+
+ }catch(error){
+  document.getElementById("loading").innerText=
+   "जानकारी लोड नहीं हुई: "+error.message;
  }
-
 });
 
-async function logout() {
- try {
+async function logout(){
+ try{
   await signOut(auth);
   window.location.replace("index.html");
- } catch(error) {
-  alert("Logout नहीं हुआ: " + error.message);
+ }catch(error){
+  alert("Logout नहीं हुआ: "+error.message);
  }
 }
 
-document.getElementById("logoutBtn").addEventListener("click", logout);
-document.getElementById("navLogout").addEventListener("click", (event) => {
+document.getElementById("logoutBtn").addEventListener("click",logout);
+document.getElementById("navLogout").addEventListener("click",event=>{
  event.preventDefault();
  logout();
 });
 
-document.getElementById("shareBtn").addEventListener("click", async () => {
+document.getElementById("shareBtn").addEventListener("click",async()=>{
+ if(!currentUser)return;
 
- if (!currentUser) return;
+ const referralCode=
+  "MPB-"+currentUser.uid.substring(0,8).toUpperCase();
 
- const referralCode =
-  "MPB-" + currentUser.uid.substring(0,8).toUpperCase();
-
- const shareLink =
-  "https://veerbhagatsinghgma2338-prog.github.io/mp-board-online-class/?ref=" +
+ const shareLink=
+  "https://veerbhagatsinghgma2338-prog.github.io/mp-board-online-class/?ref="+
   encodeURIComponent(referralCode);
 
- const shareText =
-  "MP Board Online Class पर कक्षा 10वीं की तैयारी करें। मेरा Referral Code: " +
-  referralCode + "\n" + shareLink;
+ const shareText=
+  "MP Board Online Class पर कक्षा 10वीं की तैयारी करें। मेरा Referral Code: "+
+  referralCode+"\n"+shareLink;
 
- try {
-
-  if (navigator.share) {
+ try{
+  if(navigator.share){
    await navigator.share({
-    title: "MP Board Online Class",
-    text: shareText,
-    url: shareLink
+    title:"MP Board Online Class",
+    text:shareText,
+    url:shareLink
    });
-  } else {
+  }else{
    await navigator.clipboard.writeText(shareText);
-   document.getElementById("shareMessage").innerText =
+   document.getElementById("shareMessage").innerText=
     "शेयर लिंक कॉपी हो गया है।";
   }
-
- } catch(error) {
-  document.getElementById("shareMessage").innerText =
-   "शेयर नहीं हो पाया। दोबारा कोशिश करें।";
+ }catch(error){
+  if(error.name!=="AbortError"){
+   document.getElementById("shareMessage").innerText=
+    "शेयर नहीं हो पाया। दोबारा कोशिश करें।";
+  }
  }
-
 });
-
 </script>
-
 </body>
 </html>
