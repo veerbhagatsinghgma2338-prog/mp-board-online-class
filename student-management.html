@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -9,6 +8,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
 header{background:#123c83;color:white;padding:18px;text-align:center}
+header h1,header p{margin:4px 0}
 nav{background:white;padding:12px;position:sticky;top:0;box-shadow:0 2px 8px #0002;z-index:2}
 nav a{color:#16458e;text-decoration:none;font-weight:bold}
 main{max-width:900px;margin:auto;padding:12px}
@@ -16,7 +16,7 @@ main{max-width:900px;margin:auto;padding:12px}
 h2{color:#16458e;margin-top:0}
 input{width:100%;padding:12px;border:1px solid #ccd5e5;border-radius:8px;font-size:16px;margin:5px 0}
 button{padding:11px 15px;border:0;border-radius:7px;background:#1456a0;color:white;margin:5px 4px 5px 0;cursor:pointer}
-button:disabled{opacity:.6}
+button:disabled{opacity:.6;cursor:not-allowed}
 .download{background:#087443}
 .block{background:#b91c1c}
 .unblock{background:#087443}
@@ -42,7 +42,7 @@ button:disabled{opacity:.6}
 <div class="card">
 <h2>विद्यार्थियों की सूची</h2>
 <p id="count"></p>
-<button class="download" id="downloadBtn">Excel में डाउनलोड करें</button>
+<button class="download" id="downloadBtn" type="button">Excel में डाउनलोड करें</button>
 <input id="search" placeholder="नाम, मोबाइल, ईमेल या ID से खोजें">
 <div id="studentList"></div>
 </div>
@@ -50,7 +50,7 @@ button:disabled{opacity:.6}
 <div class="card" id="profile" style="display:none">
 <h2>विद्यार्थी की Profile</h2>
 <div id="profileDetails"></div>
-<button id="closeProfile">बंद करें</button>
+<button id="closeProfile" type="button">बंद करें</button>
 </div>
 </div>
 <p id="message"></p>
@@ -60,7 +60,7 @@ button:disabled{opacity:.6}
 import {initializeApp}
 from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
-import {getAuth,onAuthStateChanged}
+import {getAuth,onAuthStateChanged,signOut}
 from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
@@ -95,6 +95,7 @@ onAuthStateChanged(auth,async user=>{
  }
  if(user.uid!==MAIN_ADMIN_UID){
   loading.innerText="आपको यह पेज खोलने की अनुमति नहीं है।";
+  try{ await signOut(auth); }catch(_){}
   return;
  }
  try{
@@ -109,7 +110,9 @@ onAuthStateChanged(auth,async user=>{
 
 async function loadStudents(){
  const snapshot=await getDocs(collection(db,"users"));
- students=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+ students=snapshot.docs
+  .map(d=>({id:d.id,...d.data()}))
+  .filter(u=>u.id!==MAIN_ADMIN_UID && u.role!=="admin");
 }
 
 function nextStudentCode(){
@@ -155,6 +158,7 @@ function showStudents(data){
    :"लॉगिन स्थिति: चालू ✅";
 
   const blockBtn=document.createElement("button");
+  blockBtn.type="button";
   blockBtn.textContent=s.loginBlocked===true
    ?"Login चालू करें":"Login बंद करें";
   blockBtn.className=s.loginBlocked===true?"unblock":"block";
@@ -212,6 +216,7 @@ function showStudents(data){
 
    }catch(error){
     alert("बदलाव सेव नहीं हुआ: "+error.message);
+   }finally{
     blockBtn.disabled=false;
     blockBtn.textContent=s.loginBlocked===true
      ?"Login चालू करें":"Login बंद करें";
@@ -226,6 +231,7 @@ function showStudents(data){
   idInput.value=s.studentCode||nextStudentCode();
 
   const save=document.createElement("button");
+  save.type="button";
   save.textContent="ID सेव करें";
 
   save.addEventListener("click",async()=>{
@@ -272,6 +278,7 @@ function showStudents(data){
   });
 
   const profileBtn=document.createElement("button");
+  profileBtn.type="button";
   profileBtn.textContent="पूरी Profile देखें";
   profileBtn.addEventListener("click",()=>showProfile(s));
 
@@ -346,7 +353,9 @@ document.getElementById("downloadBtn").addEventListener("click",()=>{
  });
 
  function csvCell(value){
-  return '"'+String(value??"").replace(/"/g,'""')+'"';
+  let str=String(value??"");
+  if(/^[=+\-@\t\r]/.test(str))str="'"+str;
+  return '"'+str.replace(/"/g,'""')+'"';
  }
 
  const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
