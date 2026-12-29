@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -7,11 +6,13 @@
 <title>Payment Management</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f1f5ff;color:#172554}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
 header{background:#123c83;color:white;text-align:center;padding:18px}
+header h2,header p{margin:4px 0}
 main{max-width:850px;margin:auto;padding:14px}
 .card{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #ccd5e5}
 button{border:0;border-radius:7px;padding:11px;color:white;font-size:15px;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
 .approve{background:#15803d}
 .reject{background:#dc2626}
 .refresh{background:#1d4ed8;width:100%}
@@ -20,8 +21,9 @@ button{border:0;border-radius:7px;padding:11px;color:white;font-size:15px;cursor
 .actions{display:flex;gap:10px;margin-top:12px}
 .actions button{flex:1}
 .hidden{display:none}
-input{width:100%;padding:12px;margin:7px 0;border:1px solid #94a3b8;border-radius:7px}
+input{width:100%;padding:12px;margin:7px 0;border:1px solid #94a3b8;border-radius:7px;font-size:15px}
 .utrbox{background:#eff6ff;padding:12px;border-radius:8px;margin-top:12px}
+#message{margin-top:10px;text-align:center;font-size:14px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -35,9 +37,9 @@ input{width:100%;padding:12px;margin:7px 0;border:1px solid #94a3b8;border-radiu
 <main>
 <div class="card" id="loginBox">
 <h3>Admin Login</h3>
-<input id="email" type="email" placeholder="Admin Email">
-<input id="password" type="password" placeholder="Password">
-<button class="refresh" id="loginBtn">Login करें</button>
+<input id="email" type="email" placeholder="Admin Email" autocomplete="username">
+<input id="password" type="password" placeholder="Password" autocomplete="current-password">
+<button class="refresh" id="loginBtn" type="button">Login करें</button>
 <p id="message"></p>
 </div>
 
@@ -48,7 +50,7 @@ input{width:100%;padding:12px;margin:7px 0;border:1px solid #94a3b8;border-radiu
 <p>Pending: <b id="pending">0</b></p>
 <p>Approved: <b id="approved">0</b></p>
 <p>Rejected: <b id="rejected">0</b></p>
-<button class="refresh" id="refreshBtn">🔄 सूची Refresh करें</button>
+<button class="refresh" id="refreshBtn" type="button">🔄 सूची Refresh करें</button>
 </div>
 <div id="paymentList"></div>
 </div>
@@ -65,7 +67,7 @@ import {
 
 import {
  getFirestore,collection,getDocs,doc,
- updateDoc,serverTimestamp,runTransaction
+ serverTimestamp,runTransaction
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig={
@@ -87,6 +89,8 @@ const loginBox=document.getElementById("loginBox");
 const panel=document.getElementById("panel");
 const list=document.getElementById("paymentList");
 const message=document.getElementById("message");
+const loginBtn=document.getElementById("loginBtn");
+const refreshBtn=document.getElementById("refreshBtn");
 
 function safe(value){
  return String(value??"").replace(/[&<>"']/g,c=>({
@@ -122,30 +126,21 @@ function validatePurchase(p){
   if(!Number.isInteger(p.chapter)||p.chapter<1||p.chapter>15)
    throw new Error("अध्याय संख्या 1 से 15 के बीच होनी चाहिए।");
 
-  const prices={
-   objective:2,
-   important:2,
-   solutions:5
-  };
-
+  const prices={objective:2,important:2,solutions:5};
   if(!(p.section in prices)||p.amount!==prices[p.section])
    throw new Error("सेक्शन या उसकी कीमत सही नहीं है।");
-
   return;
  }
 
  if(p.purchaseType==="chapter_bundle"){
   if(!Number.isInteger(p.chapter)||p.chapter<1||p.chapter>15)
-   throw new Error("Bundle का अध्याय सही नहीं है.");
-
+   throw new Error("Bundle का अध्याय सही नहीं है।");
   if(p.amount!==7)
    throw new Error("Bundle की राशि ₹7 होनी चाहिए।");
-
   if(!Array.isArray(p.sections)||
     p.sections.length!==3||
     !["objective","important","solutions"].every(s=>p.sections.includes(s)))
    throw new Error("Bundle में तीनों सही सेक्शन नहीं हैं।");
-
   return;
  }
 
@@ -164,11 +159,7 @@ function accessDocument(p){
  if(p.purchaseType==="section"){
   return {
    id:uid+"_math_"+p.chapter+"_"+p.section,
-   data:{
-    purchaseType:"section",
-    chapter:p.chapter,
-    section:p.section
-   }
+   data:{purchaseType:"section",chapter:p.chapter,section:p.section}
   };
  }
 
@@ -185,11 +176,7 @@ function accessDocument(p){
 
  return {
   id:uid+"_math_full",
-  data:{
-   purchaseType:"subject_full",
-   allChapters:true,
-   chapterCount:15
-  }
+  data:{purchaseType:"subject_full",allChapters:true,chapterCount:15}
  };
 }
 
@@ -201,11 +188,13 @@ onAuthStateChanged(auth,async user=>{
  }else{
   panel.classList.add("hidden");
   loginBox.classList.remove("hidden");
-  if(user) await signOut(auth);
+  if(user){
+   try{ await signOut(auth); }catch(_){}
+  }
  }
 });
 
-document.getElementById("loginBtn").onclick=async()=>{
+loginBtn.addEventListener("click",async()=>{
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
 
@@ -214,20 +203,31 @@ document.getElementById("loginBtn").onclick=async()=>{
   return;
  }
 
+ loginBtn.disabled=true;
  message.textContent="Login हो रहा है...";
-
  try{
   const result=await signInWithEmailAndPassword(auth,email,password);
   if(result.user.uid!==ADMIN_UID){
    await signOut(auth);
    message.textContent="Admin अनुमति नहीं है।";
+  }else{
+   message.textContent="";
   }
  }catch(e){
-  message.textContent="Login Error: "+e.message;
+  message.textContent="Login Error: "+(e?.message||"समस्या आई");
+ }finally{
+  loginBtn.disabled=false;
  }
-};
+});
 
-document.getElementById("refreshBtn").onclick=loadPayments;
+refreshBtn.addEventListener("click",async()=>{
+ refreshBtn.disabled=true;
+ try{
+  await loadPayments();
+ }finally{
+  refreshBtn.disabled=false;
+ }
+});
 
 async function loadPayments(){
  list.innerHTML="<div class='card'>भुगतान सूची लोड हो रही है...</div>";
@@ -283,15 +283,14 @@ async function loadPayments(){
     <h3>भुगतान अनुरोध</h3>
     <p><b>विद्यार्थी:</b> ${safe(student.name||"नाम उपलब्ध नहीं")}</p>
     <p><b>मोबाइल:</b> ${safe(student.mobile||"उपलब्ध नहीं")}</p>
-    <p><b>Student ID:</b> ${safe(student.studentCode||"अभी जारी नहीं")}</p>
+    <p><b>Student ID:</b> ${safe(student.studentCode||student.uniqueId||"अभी जारी नहीं")}</p>
     <p><b>Student UID:</b> ${safe(p.studentId)}</p>
     <p><b>खरीद:</b> ${safe(purchaseInfo(p))}</p>
     <p><b>कक्षा:</b> ${safe(p.class??"पुराना रिकॉर्ड")}</p>
     <p><b>विषय:</b> ${safe(p.subject??"पुराना रिकॉर्ड")}</p>
     ${p.chapter?`<p><b>अध्याय:</b> ${safe(p.chapter)}</p>`:""}
     <p><b>राशि:</b> ₹${safe(p.amount)}</p>
-    <p><b>विद्यार्थी का UTR:</b>
-    <strong>${safe(p.utr)}</strong></p>
+    <p><b>विद्यार्थी का UTR:</b> <strong>${safe(p.utr)}</strong></p>
     <p><b>तिथि:</b> ${safe(date)}</p>
     <p class="status">स्थिति: ${safe(statusNames[p.status]||p.status)}</p>
     ${p.verifiedUtr?`<p><b>Admin द्वारा मिलाया UTR:</b> ${safe(p.verifiedUtr)}</p>`:""}
@@ -300,24 +299,41 @@ async function loadPayments(){
     ${p.status==="pending"?`
      <div class="utrbox">
       <b>बैंक/UPI रिकॉर्ड से UTR दर्ज करें:</b>
-      <input class="adminUtr" type="text" maxlength="30"
-       placeholder="बैंक में मिला UTR नंबर">
+      <input class="adminUtr" type="text" maxlength="30" placeholder="बैंक में मिला UTR नंबर">
       <p class="muted">विद्यार्थी और Admin का UTR समान होना जरूरी है।</p>
      </div>
      <div class="actions">
-      <button class="approve">Approve</button>
-      <button class="reject">Reject</button>
+      <button class="approve" type="button">Approve</button>
+      <button class="reject" type="button">Reject</button>
      </div>
     `:""}
    `;
 
    if(p.status==="pending"){
     const input=card.querySelector(".adminUtr");
-    card.querySelector(".approve").onclick=()=>{
-     approvePayment(p.id,p.utr,input.value);
+    const approveBtn=card.querySelector(".approve");
+    const rejectBtn=card.querySelector(".reject");
+
+    approveBtn.onclick=async()=>{
+     approveBtn.disabled=true;
+     rejectBtn.disabled=true;
+     try{
+      await approvePayment(p.id,p.utr,input.value);
+     }finally{
+      approveBtn.disabled=false;
+      rejectBtn.disabled=false;
+     }
     };
-    card.querySelector(".reject").onclick=()=>{
-     rejectPayment(p.id);
+
+    rejectBtn.onclick=async()=>{
+     approveBtn.disabled=true;
+     rejectBtn.disabled=true;
+     try{
+      await rejectPayment(p.id);
+     }finally{
+      approveBtn.disabled=false;
+      rejectBtn.disabled=false;
+     }
     };
    }
 
@@ -326,29 +342,24 @@ async function loadPayments(){
 
  }catch(e){
   console.error(e);
-  list.innerHTML="<div class='card'>डेटा लोड नहीं हुआ: "+
-   safe(e.message)+"</div>";
+  list.innerHTML="<div class='card'>डेटा लोड नहीं हुआ: "+safe(e.message)+"</div>";
  }
 }
 
 async function approvePayment(id,studentUtr,adminUtr){
- if(!adminUtr.trim()){
+ const entered=String(adminUtr||"").trim().toUpperCase();
+ if(!entered){
   alert("पहले बैंक/UPI वाला UTR दर्ज करें।");
   return;
  }
-
- const entered=adminUtr.trim().toUpperCase();
-
  if(!/^[A-Z0-9]{8,30}$/.test(entered)){
   alert("UTR का प्रारूप सही नहीं है।");
   return;
  }
-
- if(String(studentUtr||"").trim()!==entered){
+ if(String(studentUtr||"").trim().toUpperCase()!==entered){
   alert("UTR मैच नहीं हुआ। भुगतान Approve नहीं होगा।");
   return;
  }
-
  if(!confirm("UTR और भुगतान रिकॉर्ड जाँच लिया है? Approve करें?"))
   return;
 
@@ -357,58 +368,43 @@ async function approvePayment(id,studentUtr,adminUtr){
 
   await runTransaction(db,async(transaction)=>{
    const paymentSnap=await transaction.get(paymentRef);
-
-   if(!paymentSnap.exists())
-    throw new Error("भुगतान अनुरोध नहीं मिला।");
+   if(!paymentSnap.exists()) throw new Error("भुगतान अनुरोध नहीं मिला।");
 
    const p=paymentSnap.data();
-
-   if(p.status!=="pending")
-    throw new Error("यह अनुरोध पहले ही जाँचा जा चुका है।");
-
-   if(p.utr!==entered)
-    throw new Error("UTR बदल गया है या बड़े अक्षरों में सेव नहीं है।");
+   if(p.status!=="pending") throw new Error("यह अनुरोध पहले ही जाँचा जा चुका है।");
+   if(String(p.utr||"").trim().toUpperCase()!==entered)
+    throw new Error("UTR छात्र के रिकॉर्ड से मेल नहीं खा रहा है।");
 
    validatePurchase(p);
-
-   if(!p.studentId)
-    throw new Error("विद्यार्थी की जानकारी नहीं मिली।");
+   if(!p.studentId) throw new Error("विद्यार्थी की जानकारी नहीं मिली।");
 
    const claimRef=doc(db,"utr_claims",entered);
    const target=accessDocument(p);
    const accessRef=doc(db,"course_access",target.id);
 
    const refsToCheck=[accessRef];
-
    if(p.purchaseType==="section"){
     refsToCheck.push(
-     doc(db,"course_access",
-      p.studentId+"_math_"+p.chapter+"_bundle"),
+     doc(db,"course_access",p.studentId+"_math_"+p.chapter+"_bundle"),
      doc(db,"course_access",p.studentId+"_math_full")
     );
    }
-
    if(p.purchaseType==="chapter_bundle"){
     refsToCheck.push(
      doc(db,"course_access",p.studentId+"_math_full"),
-     doc(db,"course_access",
-      p.studentId+"_math_"+p.chapter+"_objective"),
-     doc(db,"course_access",
-      p.studentId+"_math_"+p.chapter+"_important"),
-     doc(db,"course_access",
-      p.studentId+"_math_"+p.chapter+"_solutions")
+     doc(db,"course_access",p.studentId+"_math_"+p.chapter+"_objective"),
+     doc(db,"course_access",p.studentId+"_math_"+p.chapter+"_important"),
+     doc(db,"course_access",p.studentId+"_math_"+p.chapter+"_solutions")
     );
    }
 
    const claimSnap=await transaction.get(claimRef);
-   if(claimSnap.exists())
-    throw new Error("यह UTR पहले इस्तेमाल हो चुका है।");
+   if(claimSnap.exists()) throw new Error("यह UTR पहले इस्तेमाल हो चुका है।");
 
    const accessSnaps=[];
    for(const ref of refsToCheck){
     accessSnaps.push(await transaction.get(ref));
    }
-
    if(accessSnaps.some(s=>s.exists()))
     throw new Error("इस खरीद का Access पहले से मौजूद है या यह खरीद पहले से कवर है।");
 
@@ -444,7 +440,6 @@ async function approvePayment(id,studentUtr,adminUtr){
 
   alert("भुगतान Approve हुआ और Access रिकॉर्ड बनाया गया।");
   await loadPayments();
-
  }catch(e){
   console.error(e);
   alert("Approve नहीं हुआ: "+e.message);
@@ -461,7 +456,6 @@ async function rejectPayment(id){
 
   await runTransaction(db,async transaction=>{
    const snap=await transaction.get(ref);
-
    if(!snap.exists()||snap.data().status!=="pending")
     throw new Error("यह अनुरोध पहले ही बदल चुका है।");
 
@@ -474,7 +468,6 @@ async function rejectPayment(id){
 
   alert("भुगतान अनुरोध Reject हो गया।");
   await loadPayments();
-
  }catch(e){
   console.error(e);
   alert("Reject नहीं हुआ: "+e.message);
