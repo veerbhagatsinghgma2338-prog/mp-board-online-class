@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -10,21 +9,24 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
 header{background:linear-gradient(135deg,#102f68,#2563eb);color:white;text-align:center;padding:20px 12px}
+header h1,header p{margin:4px 0}
 nav{background:#09295f;display:flex;overflow-x:auto;gap:7px;padding:10px;position:sticky;top:0;z-index:10}
 nav a{color:white;text-decoration:none;background:#16458e;padding:11px 13px;border-radius:7px;white-space:nowrap;font-size:14px}
 .container{max-width:800px;margin:auto;padding:14px}
 .card{background:white;padding:18px;border-radius:14px;margin:15px 0;box-shadow:0 3px 12px #00000012}
-h2{color:#1d4ed8;font-size:20px}
+h2{color:#1d4ed8;font-size:20px;margin-top:0}
 h3{font-size:17px;color:#0f766e}
 .question{background:#eff6ff;border-left:4px solid #2563eb;padding:12px;border-radius:7px;font-weight:bold}
 .answer{line-height:1.9;margin-top:12px}
 .price,.free{display:inline-block;padding:6px 13px;border-radius:20px;background:#dcfce7;color:#166534;font-weight:bold}
-.buy{display:block;width:100%;border:0;background:#1d4ed8;color:white;padding:13px;border-radius:9px;font-size:16px;font-weight:bold;margin-top:15px}
+.buy{display:block;width:100%;border:0;background:#1d4ed8;color:white;padding:13px;border-radius:9px;font-size:16px;font-weight:bold;margin-top:15px;cursor:pointer}
+.buy:disabled{opacity:.65;cursor:not-allowed}
 .locked{background:#f8fafc;border:1px dashed #94a3b8;padding:14px;border-radius:10px;margin-top:12px}
 .formula{background:#ecfdf5;padding:12px;margin:9px 0;border-radius:8px;line-height:1.8}
 #paymentBox{display:none;border:2px solid #2563eb}
 .qr{width:240px;max-width:100%;height:auto;display:block;margin:15px auto;border:1px solid #ddd;padding:5px;border-radius:8px}
-.paybutton{background:#15803d;color:white;border:0;padding:13px;border-radius:8px;width:100%;font-size:16px;margin-top:12px}
+.paybutton{background:#15803d;color:white;border:0;padding:13px;border-radius:8px;width:100%;font-size:16px;margin-top:12px;cursor:pointer}
+.paybutton:disabled{opacity:.65;cursor:not-allowed}
 input{width:100%;padding:13px;border:1px solid #94a3b8;border-radius:8px;font-size:16px;margin-top:10px}
 .small{font-size:13px;color:#64748b}
 footer{background:#102f68;color:white;text-align:center;padding:20px;margin-top:25px}
@@ -41,11 +43,11 @@ footer{background:#102f68;color:white;text-align:center;padding:20px;margin-top:
 </header>
 
 <nav>
-<a href="student.html">🏠 Home</a>
+<a href="student.html#home">🏠 Home</a>
 <a href="student.html#courses">📚 My Courses</a>
 <a href="student.html#profile">👤 Profile</a>
-<a href="student.html#payment">💳 Payment History</a>
-<a href="student.html#share">🔗 Share</a>
+<a href="student.html#payments">💳 Payment History</a>
+<a href="student.html#referral">🔗 Share</a>
 <a href="student.html#help">❓ Help</a>
 </nav>
 
@@ -85,33 +87,33 @@ LCM = 2⁴ × 3 × 13 = 624<br><br>
 </div>
 </div>
 
-<div class="card">
+<div class="card" data-section="objective">
 <h2>1. वस्तुनिष्ठ प्रश्न</h2>
 <span class="price">मूल्य ₹2</span>
 <p>इसमें MCQ, रिक्त स्थान, सत्य-असत्य और सही जोड़ी मिलाइए शामिल होंगे।</p>
 <div class="locked">
 🔒 यह भाग अभी बंद है।
-<button class="buy" onclick="openPayment('वस्तुनिष्ठ प्रश्न')">₹2 में खरीदें</button>
+<button class="buy" type="button" onclick="openPayment('objective')">₹2 में खरीदें</button>
 </div>
 </div>
 
-<div class="card">
+<div class="card" data-section="important">
 <h2>2. महत्वपूर्ण प्रश्न</h2>
 <span class="price">मूल्य ₹2</span>
 <p>परीक्षा के लिए चुने गए महत्वपूर्ण प्रश्न बिना हल के।</p>
 <div class="locked">
 🔒 यह भाग अभी बंद है।
-<button class="buy" onclick="openPayment('महत्वपूर्ण प्रश्न')">₹2 में खरीदें</button>
+<button class="buy" type="button" onclick="openPayment('important')">₹2 में खरीदें</button>
 </div>
 </div>
 
-<div class="card">
+<div class="card" data-section="solutions">
 <h2>3. महत्वपूर्ण प्रश्न एवं हल</h2>
-<span class="price">मूल्य ₹2</span>
+<span class="price">मूल्य ₹5</span>
 <p>महत्वपूर्ण प्रश्नों के पूरे चरणबद्ध हल।</p>
 <div class="locked">
 🔒 यह भाग अभी बंद है।
-<button class="buy" onclick="openPayment('महत्वपूर्ण प्रश्न एवं हल')">₹2 में खरीदें</button>
+<button class="buy" type="button" onclick="openPayment('solutions')">₹5 में खरीदें</button>
 </div>
 </div>
 
@@ -131,7 +133,7 @@ LCM = 2⁴ × 3 × 13 = 624<br><br>
 <p><b>आपका चुना हुआ भाग:</b></p>
 <p id="selectedSection">अभी कोई भाग नहीं चुना गया।</p>
 
-<h2 style="color:#15803d">भुगतान राशि: ₹2</h2>
+<h2 style="color:#15803d">भुगतान राशि: ₹<span id="selectedAmount">0</span></h2>
 
 <p><b>QR Code स्कैन करके भुगतान करें:</b></p>
 
@@ -151,7 +153,7 @@ QR Code नहीं मिला। GitHub में payment-qr.png फाइ�
 9630537702-2@ybl
 </p>
 
-<button class="buy" onclick="copyUPI()">UPI ID कॉपी करें</button>
+<button class="buy" type="button" onclick="copyUPI()">UPI ID कॉपी करें</button>
 
 <hr>
 
@@ -163,7 +165,7 @@ placeholder="अपना UTR नंबर लिखें"
 maxlength="30"
 >
 
-<button class="paybutton" onclick="submitUTR()">
+<button class="paybutton" id="submitUtrBtn" type="button" onclick="submitUTR()">
 UTR जमा करें
 </button>
 
@@ -182,15 +184,9 @@ UTR जमा करने मात्र से कोर्स अपने �
 <p>कक्षा 10वीं | गणित</p>
 </footer>
 
-
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-
-import {
-  getAuth,
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import {
   getFirestore,
   collection,
@@ -215,28 +211,22 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-const sectionMap = {
-  objective: "वस्तुनिष्ठ प्रश्न",
-  important: "महत्वपूर्ण प्रश्न",
-  solutions: "महत्वपूर्ण प्रश्न एवं हल"
+const CHAPTER_NUM = 1;
+
+const sectionConfig = {
+  objective: { title: "वस्तुनिष्ठ प्रश्न", amount: 2 },
+  important: { title: "महत्वपूर्ण प्रश्न", amount: 2 },
+  solutions: { title: "महत्वपूर्ण प्रश्न एवं हल", amount: 5 }
 };
 
+let selectedSectionCode = null;
 let activeSections = new Set();
 let pendingSections = new Set();
 
 function updateSectionAccess() {
-  document.querySelectorAll(".card").forEach(card => {
-    const heading = card.querySelector("h2");
-    if (!heading) return;
-
-    const title = heading.innerText.trim().replace(/^\d+\.\s*/, "");
-
-    const section = Object.keys(sectionMap).find(
-      key => sectionMap[key] === title
-    );
-
-    if (!section) return;
-
+  Object.keys(sectionConfig).forEach(section => {
+    const card = document.querySelector(`.card[data-section="${section}"]`);
+    if (!card) return;
     const lockedBox = card.querySelector(".locked");
     if (!lockedBox) return;
 
@@ -244,28 +234,25 @@ function updateSectionAccess() {
       lockedBox.innerHTML = `
         <div style="background:#dcfce7;color:#166534;padding:15px;border-radius:9px">
           <h3>🔓 आपका कोर्स अनलॉक हो गया है!</h3>
-          <p><b>${sectionMap[section]}</b> भाग की पहुँच आपको मिल गई है।</p>
+          <p><b>${sectionConfig[section].title}</b> भाग की पहुँच आपको मिल गई है।</p>
           <p>अध्ययन सामग्री जल्द जोड़ी जाएगी।</p>
         </div>
       `;
       return;
     }
 
+    let message = lockedBox.querySelector(".pendingMessage");
     if (pendingSections.has(section)) {
-      let message = lockedBox.querySelector(".pendingMessage");
-
       if (!message) {
         message = document.createElement("p");
         message.className = "pendingMessage";
         message.style.color = "#b45309";
+        message.style.fontWeight = "bold";
         lockedBox.insertBefore(message, lockedBox.firstChild);
       }
-
-      message.innerText =
-        "⏳ आपकी Payment Request Admin के पास जाँच के लिए है।";
-    } else {
-      const message = lockedBox.querySelector(".pendingMessage");
-      if (message) message.remove();
+      message.innerText = "⏳ आपकी Payment Request Admin के पास जाँच के लिए है।";
+    } else if (message) {
+      message.remove();
     }
   });
 }
@@ -283,67 +270,75 @@ onAuthStateChanged(auth, user => {
 
   if (!user) return;
 
-  // केवल course_access से स्वीकृत कोर्स की पहुँच जाँचें
   const accessQuery = query(
     collection(db, "course_access"),
     where("studentId", "==", user.uid)
   );
 
   unsubscribeAccess = onSnapshot(accessQuery, snapshot => {
-    activeSections = new Set();
+    const unlocked = new Set();
+    snapshot.forEach(docSnap => {
+      const data = docSnap.data();
+      if (data.status !== "active" || data.subject !== "math") return;
 
-    snapshot.forEach(doc => {
-      const data = doc.data();
-
-      if (
-        data.status === "active" &&
-        Object.keys(sectionMap).includes(data.section)
+      if (data.purchaseType === "subject_full" && data.allChapters === true) {
+        Object.keys(sectionConfig).forEach(k => unlocked.add(k));
+      } else if (data.purchaseType === "chapter_bundle" && data.chapter === CHAPTER_NUM) {
+        Object.keys(sectionConfig).forEach(k => unlocked.add(k));
+      } else if (
+        data.purchaseType === "section" &&
+        data.chapter === CHAPTER_NUM &&
+        sectionConfig[data.section]
       ) {
-        activeSections.add(data.section);
+        unlocked.add(data.section);
       }
     });
-
+    activeSections = unlocked;
     updateSectionAccess();
-
   }, error => {
     console.error("Course access error:", error);
     alert("कोर्स की स्थिति नहीं मिल सकी। कृपया पेज दोबारा खोलें।");
   });
 
-  // Payment Requests से केवल pending स्थिति जाँचें
   const requestQuery = query(
     collection(db, "payment_requests"),
     where("studentId", "==", user.uid)
   );
 
   unsubscribeRequests = onSnapshot(requestQuery, snapshot => {
-    pendingSections = new Set();
+    const pending = new Set();
+    snapshot.forEach(docSnap => {
+      const data = docSnap.data();
+      if (data.status !== "pending" || data.subject !== "math") return;
 
-    snapshot.forEach(doc => {
-      const data = doc.data();
-
-      if (
-        data.status === "pending" &&
-        Object.keys(sectionMap).includes(data.section)
+      if (data.purchaseType === "subject_full") {
+        Object.keys(sectionConfig).forEach(k => pending.add(k));
+      } else if (data.purchaseType === "chapter_bundle" && data.chapter === CHAPTER_NUM) {
+        Object.keys(sectionConfig).forEach(k => pending.add(k));
+      } else if (
+        data.purchaseType === "section" &&
+        data.chapter === CHAPTER_NUM &&
+        sectionConfig[data.section]
       ) {
-        pendingSections.add(data.section);
+        pending.add(data.section);
       }
     });
-
+    pendingSections = pending;
     updateSectionAccess();
-
   }, error => {
     console.error("Payment request error:", error);
   });
 });
 
 window.openPayment = function(section) {
-  document.getElementById("paymentBox").style.display = "block";
-  document.getElementById("selectedSection").innerText = section;
+  const cfg = sectionConfig[section];
+  if (!cfg) return;
 
-  document.getElementById("paymentBox").scrollIntoView({
-    behavior: "smooth"
-  });
+  selectedSectionCode = section;
+  document.getElementById("paymentBox").style.display = "block";
+  document.getElementById("selectedSection").innerText = cfg.title;
+  document.getElementById("selectedAmount").innerText = cfg.amount;
+  document.getElementById("paymentBox").scrollIntoView({ behavior: "smooth" });
 };
 
 window.copyUPI = async function() {
@@ -357,45 +352,41 @@ window.copyUPI = async function() {
 
 window.submitUTR = async function() {
   const user = auth.currentUser;
-
   if (!user) {
     alert("पहले Login करें।");
     window.location.href = "index.html";
     return;
   }
 
-  const utr = document.getElementById("utrNumber").value.trim();
-  const sectionName =
-    document.getElementById("selectedSection").innerText;
-
-  const sectionCodeMap = {
-    "वस्तुनिष्ठ प्रश्न": "objective",
-    "महत्वपूर्ण प्रश्न": "important",
-    "महत्वपूर्ण प्रश्न एवं हल": "solutions"
-  };
-
-  const section = sectionCodeMap[sectionName];
-
-  if (!section) {
+  const cfg = sectionConfig[selectedSectionCode];
+  if (!cfg) {
     alert("पहले खरीदने वाला भाग चुनें।");
     return;
   }
 
-  if (activeSections.has(section)) {
+  if (activeSections.has(selectedSectionCode)) {
     alert("यह कोर्स पहले से अनलॉक है।");
     return;
   }
 
-  if (!/^[A-Za-z0-9]{8,30}$/.test(utr)) {
+  const utr = document.getElementById("utrNumber").value.trim().toUpperCase();
+  if (!/^[A-Z0-9]{8,30}$/.test(utr)) {
     alert("कृपया सही UTR नंबर लिखें।");
     return;
   }
 
+  const btn = document.getElementById("submitUtrBtn");
+  btn.disabled = true;
+
   try {
     await addDoc(collection(db, "payment_requests"), {
       studentId: user.uid,
-      section: section,
-      amount: 2,
+      class: 10,
+      subject: "math",
+      chapter: CHAPTER_NUM,
+      purchaseType: "section",
+      section: selectedSectionCode,
+      amount: cfg.amount,
       utr: utr,
       status: "pending",
       createdAt: serverTimestamp()
@@ -403,14 +394,14 @@ window.submitUTR = async function() {
 
     alert("आपकी Payment Request जमा हो गई है। Admin जाँच करेगा।");
     document.getElementById("utrNumber").value = "";
-
   } catch (error) {
     console.error(error);
     alert("Request जमा नहीं हुई: " + error.message);
+  } finally {
+    btn.disabled = false;
   }
 };
 </script>
 
 </body>
 </html>
-
