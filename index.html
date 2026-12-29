@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -39,6 +38,7 @@ input,select{
  border:1px solid #ccd5e5;
  border-radius:8px;
  font-size:16px;
+ background:white;
 }
 button{
  width:100%;
@@ -51,6 +51,10 @@ button{
  font-size:16px;
  cursor:pointer;
 }
+button:disabled{
+ opacity:0.65;
+ cursor:not-allowed;
+}
 .switch{
  background:#e8efff;
  color:#123c83;
@@ -58,6 +62,7 @@ button{
 #message{
  text-align:center;
  font-size:14px;
+ margin-top:14px;
  overflow-wrap:anywhere;
 }
 footer{
@@ -81,25 +86,19 @@ footer{
 <h2 id="formTitle">विद्यार्थी Login</h2>
 
 <div id="registerFields" style="display:none">
-
-<input id="name" type="text" placeholder="विद्यार्थी का पूरा नाम">
-
-<input id="mobile" type="tel" maxlength="10"
-placeholder="10 अंकों का मोबाइल नंबर">
-
-<input id="studentClass" type="text" value="10वीं" readonly>
-
+ <input id="name" type="text" placeholder="विद्यार्थी का पूरा नाम">
+ <input id="mobile" type="tel" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+ <select id="studentClass">
+  <option value="10वीं">कक्षा 10वीं</option>
+  <option value="9वीं">कक्षा 9वीं</option>
+ </select>
 </div>
 
 <input id="email" type="email" placeholder="Email Address">
-
 <input id="password" type="password" placeholder="Password">
 
-<button id="submitBtn">Login करें</button>
-
-<button class="switch" id="switchBtn">
-नया Registration करें
-</button>
+<button id="submitBtn" type="button">Login करें</button>
+<button class="switch" id="switchBtn" type="button">नया Registration करें</button>
 
 <p id="message"></p>
 
@@ -110,7 +109,6 @@ placeholder="10 अंकों का मोबाइल नंबर">
 </footer>
 
 <script type="module">
-
 import {
  initializeApp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
@@ -146,61 +144,75 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 let isRegister = false;
-let registrationInProgress = false;
-let loginInProgress = false;
+let authActionInProgress = false;
 
 const message = document.getElementById("message");
 const submitBtn = document.getElementById("submitBtn");
 const switchBtn = document.getElementById("switchBtn");
 const registerFields = document.getElementById("registerFields");
+const formTitle = document.getElementById("formTitle");
+
+function getHindiErrorMessage(error) {
+ switch (error?.code) {
+  case "auth/invalid-email":
+   return "सही Email Address लिखें।";
+  case "auth/user-not-found":
+  case "auth/wrong-password":
+  case "auth/invalid-credential":
+   return "गलत Email या Password।";
+  case "auth/email-already-in-use":
+   return "यह Email पहले से रजिस्टर है। कृपया Login करें।";
+  case "auth/weak-password":
+   return "Password कम से कम 6 अक्षर का होना चाहिए।";
+  case "auth/too-many-requests":
+   return "बहुत ज़्यादा प्रयास हो गए हैं। कृपया थोड़ी देर बाद कोशिश करें।";
+  case "auth/network-request-failed":
+   return "इंटरनेट कनेक्शन जाँचें और दोबारा प्रयास करें।";
+  default:
+   return error?.message && !error.message.includes("Firebase:")
+    ? error.message
+    : "कुछ गड़बड़ हो गई, कृपया दोबारा प्रयास करें।";
+ }
+}
+
+function generateUniqueId() {
+ const randomPart = Math.floor(100000 + Math.random() * 900000);
+ return `MPB${randomPart}`;
+}
 
 switchBtn.addEventListener("click", () => {
-
  isRegister = !isRegister;
-
- registerFields.style.display =
- isRegister ? "block" : "none";
-
- document.getElementById("formTitle").innerText =
- isRegister ? "विद्यार्थी Registration" : "विद्यार्थी Login";
-
- submitBtn.innerText =
- isRegister ? "Registration करें" : "Login करें";
-
- switchBtn.innerText =
- isRegister ? "पहले से खाता है? Login करें" :
- "नया Registration करें";
-
+ registerFields.style.display = isRegister ? "block" : "none";
+ formTitle.innerText = isRegister ? "विद्यार्थी Registration" : "विद्यार्थी Login";
+ submitBtn.innerText = isRegister ? "Registration करें" : "Login करें";
+ switchBtn.innerText = isRegister ? "पहले से खाता है? Login करें" : "नया Registration करें";
  message.innerText = "";
 });
 
-async function checkStudentAccess(user){
-
+async function checkStudentAccess(user) {
  const userRef = doc(db, "users", user.uid);
  const userSnap = await getDoc(userRef);
 
- if(!userSnap.exists()){
+ if (!userSnap.exists()) {
   return {
-   allowed:false,
-   reason:"विद्यार्थी की Profile उपलब्ध नहीं है। Admin से संपर्क करें।"
+   allowed: false,
+   reason: "विद्यार्थी की Profile उपलब्ध नहीं है। Admin से संपर्क करें।"
   };
  }
 
  const data = userSnap.data();
 
- if(data.loginBlocked === true){
+ if (data.loginBlocked === true) {
   return {
-   allowed:false,
-   reason:data.blockReason || "आपका Login Admin द्वारा बंद किया गया है।"
+   allowed: false,
+   reason: data.blockReason || "आपका Login Admin द्वारा बंद किया गया है।"
   };
  }
 
- return {allowed:true};
-
+ return { allowed: true, data };
 }
 
 submitBtn.addEventListener("click", async () => {
-
  const email = document.getElementById("email").value.trim();
  const password = document.getElementById("password").value;
 
@@ -215,12 +227,12 @@ submitBtn.addEventListener("click", async () => {
  }
 
  submitBtn.disabled = true;
+ switchBtn.disabled = true;
+ authActionInProgress = true;
  message.innerText = "कृपया प्रतीक्षा करें...";
 
  try {
-
   if (isRegister) {
-
    const name = document.getElementById("name").value.trim();
    const mobile = document.getElementById("mobile").value.trim();
    const studentClass = document.getElementById("studentClass").value;
@@ -233,99 +245,82 @@ submitBtn.addEventListener("click", async () => {
     throw new Error("सही 10 अंकों का मोबाइल नंबर भरें।");
    }
 
-   registrationInProgress = true;
+   const result = await createUserWithEmailAndPassword(auth, email, password);
 
-   const result = await createUserWithEmailAndPassword(
-    auth, email, password
-   );
-
-   await setDoc(doc(db, "users", result.user.uid), {
-    name: name,
-    mobile: mobile,
-    studentClass: studentClass,
-    email: email,
-    createdAt: serverTimestamp()
-   });
+   try {
+    await setDoc(doc(db, "users", result.user.uid), {
+     name,
+     mobile,
+     studentClass,
+     email,
+     role: "student",
+     uniqueId: generateUniqueId(),
+     loginBlocked: false,
+     blockReason: "",
+     createdAt: serverTimestamp()
+    });
+   } catch (profileError) {
+    try {
+     await result.user.delete();
+    } catch (_) {
+     await signOut(auth);
+    }
+    throw new Error("प्रोफ़ाइल सेव नहीं हो सकी। कृपया दोबारा Registration करें।");
+   }
 
    message.innerText = "Registration सफल!";
-
    window.location.replace("student.html");
-
   } else {
-
-   loginInProgress = true;
-
-   const result = await signInWithEmailAndPassword(
-    auth, email, password
-   );
-
+   const result = await signInWithEmailAndPassword(auth, email, password);
    const access = await checkStudentAccess(result.user);
 
-   if(!access.allowed){
-
-    loginInProgress = false;
-
+   if (!access.allowed) {
     await signOut(auth);
-
     message.innerText = "Login बंद है: " + access.reason;
-
-    submitBtn.disabled = false;
     return;
    }
 
+   const targetPage = access.data?.role === "admin" ? "admin.html" : "student.html";
    message.innerText = "Login सफल!";
-
-   window.location.replace("student.html");
-
+   window.location.replace(targetPage);
   }
-
  } catch (error) {
-
-  registrationInProgress = false;
-  loginInProgress = false;
-
-  if (auth.currentUser) {
+  if (auth.currentUser && !isRegister) {
    await signOut(auth);
   }
-
-  message.innerText = "त्रुटि: " + error.message;
+  message.innerText = "त्रुटि: " + getHindiErrorMessage(error);
+ } finally {
+  authActionInProgress = false;
   submitBtn.disabled = false;
-
+  switchBtn.disabled = false;
  }
-
 });
 
 onAuthStateChanged(auth, async (user) => {
+ if (!user || authActionInProgress) return;
 
- if (user && !registrationInProgress && !loginInProgress) {
+ submitBtn.disabled = true;
+ switchBtn.disabled = true;
 
-  try{
+ try {
+  const access = await checkStudentAccess(user);
 
-   const access = await checkStudentAccess(user);
-
-   if(!access.allowed){
-
-    await signOut(auth);
-    message.innerText = "Login बंद है: " + access.reason;
-    submitBtn.disabled = false;
-    return;
-
-   }
-
-   window.location.replace("student.html");
-
-  }catch(error){
-
+  if (!access.allowed) {
    await signOut(auth);
-   message.innerText = "जानकारी जाँचने में समस्या: " + error.message;
-   submitBtn.disabled = false;
-
+   message.innerText = "Login बंद है: " + access.reason;
+   return;
   }
 
+  const targetPage = access.data?.role === "admin" ? "admin.html" : "student.html";
+  window.location.replace(targetPage);
+ } catch (error) {
+  await signOut(auth);
+  message.innerText = "जानकारी जाँचने में समस्या: " + getHindiErrorMessage(error);
+ } finally {
+  submitBtn.disabled = false;
+  switchBtn.disabled = false;
  }
-
 });
-
 </script>
 
 </body>
