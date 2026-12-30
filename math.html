@@ -5,15 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>गणित - अध्याय</title>
 <style>
+*{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
 header{background:#123c83;color:#fff;padding:16px;text-align:center}
+header h1{margin:0;font-size:22px}
 main{max-width:780px;margin:auto;padding:14px}
-.card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
+.card{background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .chap-link{display:block;text-decoration:none;background:#e8f0ff;color:#16458e;padding:16px;border-radius:10px;text-align:center;font-weight:bold;border:1px solid #bfdbfe}
+.chap-link:hover{background:#dbeafe}
 .full-box{margin-top:16px;padding:14px;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;text-align:center}
 .btn{border:0;padding:11px 20px;border-radius:8px;background:#1456a0;color:#fff;font-weight:bold;cursor:pointer;margin-top:8px}
+.btn:disabled{opacity:0.65;cursor:not-allowed}
 .back{display:inline-block;margin-bottom:10px;text-decoration:none;background:#e2e8f0;color:#0f172a;padding:8px 12px;border-radius:8px;font-weight:bold}
+#status{text-align:center;font-weight:bold;margin-top:10px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -22,7 +28,7 @@ main{max-width:780px;margin:auto;padding:14px}
   <a class="back" href="student.html">← डैशबोर्ड</a>
   <div class="card">
     <div class="grid">
-      <a class="chap-link" href="chapter1.html">अध्याय 1</a>
+      <a class="chap-link" href="chapter1.html?ch=1">अध्याय 1: वास्तविक संख्याएँ</a>
       <a class="chap-link" href="chapter1.html?ch=2">अध्याय 2</a>
       <a class="chap-link" href="chapter1.html?ch=3">अध्याय 3</a>
       <a class="chap-link" href="chapter1.html?ch=4">अध्याय 4</a>
@@ -35,39 +41,103 @@ main{max-width:780px;margin:auto;padding:14px}
     </div>
   </div>
 </main>
+
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { getFirestore, doc, setDoc, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
-const firebaseConfig={apiKey:"AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",authDomain:"mp-board-online-class.firebaseapp.com",projectId:"mp-board-online-class",storageBucket:"mp-board-online-class.firebasestorage.app",messagingSenderId:"385417987427",appId:"1:385417987:web:d8e5196797b3868970bf56",measurementId:"G-8D1V76HH4M"};
-const WORKER_BASE="https://mp-board-payment.ramsanehyadav11.workers.dev";
-const app=initializeApp(firebaseConfig); const auth=getAuth(app); const db=getFirestore(app);
-let currentUser=null;
-onAuthStateChanged(auth,u=>{ if(!u)location.replace("index.html"); currentUser=u; });
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
+const WORKER_BASE = "https://mp-board-payment.ramsanehyadav11.workers.dev";
 
-document.getElementById("buySubjectBtn").addEventListener("click",async()=>{
-  if(!currentUser)return;
-  const st=document.getElementById("status");
-  st.innerText="ऑर्डर बन रहा है...";
-  const token=await currentUser.getIdToken(true);
-  const res=await fetch(`${WORKER_BASE}/create-order`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({subjectId:"math",chapterNo:0,itemType:"subject_full"})});
-  const ord=await res.json();
-  if(!res.ok||!ord.orderId){st.innerText=ord.error||"त्रुटि";return;}
-  const rzp=new window.Razorpay({
-    key:ord.keyId,amount:ord.amount,currency:"INR",name:"MP Board Online Class",description:"गणित - पूरा विषय",order_id:ord.orderId,
-    handler:async resp=>{
-      const t2=await currentUser.getIdToken(true);
-      const vr=await fetch(`${WORKER_BASE}/verify-payment`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t2},body:JSON.stringify({...resp,subjectId:"math",chapterNo:0,itemType:"subject_full"})});
-      const v=await vr.json();
-      if(!vr.ok||!v.verified){st.innerText="सत्यापन विफल";return;}
-      await addDoc(collection(db,"payments"),{uid:currentUser.uid,subjectId:"math",chapterNo:0,itemType:"subject_full",amount:105,orderId:resp.razorpay_order_id,paymentId:resp.razorpay_payment_id,status:"paid",createdAt:serverTimestamp()});
-      await setDoc(doc(db,"enrollments",`${currentUser.uid}_math_all_subject_full`),{uid:currentUser.uid,subjectId:"math",chapterNo:0,itemType:"subject_full",unlocked:true,updatedAt:serverTimestamp()},{merge:true});
-      st.innerText="पूरा विषय अनलॉक हो गया!";
-    }
-  });
-  rzp.open();
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+let currentUser = null;
+
+onAuthStateChanged(auth, u => {
+  if (!u) {
+    location.replace("index.html");
+    return;
+  }
+  currentUser = u;
+});
+
+document.getElementById("buySubjectBtn").addEventListener("click", async () => {
+  const st = document.getElementById("status");
+  if (!currentUser) {
+    st.innerText = "कृपया पहले लॉगिन करें।";
+    return;
+  }
+  if (typeof window.Razorpay !== "function") {
+    st.innerText = "पेमेंट विंडो लोड नहीं हुई।";
+    return;
+  }
+
+  const btn = document.getElementById("buySubjectBtn");
+  btn.disabled = true;
+  st.innerText = "ऑर्डर बन रहा है...";
+
+  try {
+    const token = await currentUser.getIdToken(true);
+    const res = await fetch(`${WORKER_BASE}/create-order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ subjectId: "math", chapterNo: 0, itemType: "subject_full" })
+    });
+    const ord = await res.json().catch(() => ({}));
+    if (!res.ok || !ord.orderId) throw new Error(ord.error || "ऑर्डर नहीं बन पाया।");
+
+    const rzp = new window.Razorpay({
+      key: ord.keyId,
+      amount: ord.amount,
+      currency: "INR",
+      name: "MP Board Online Class",
+      description: "गणित - पूरा विषय",
+      order_id: ord.orderId,
+      handler: async resp => {
+        const t2 = await currentUser.getIdToken(true);
+        const vr = await fetch(`${WORKER_BASE}/verify-payment`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + t2 },
+          body: JSON.stringify({ ...resp, subjectId: "math", chapterNo: 0, itemType: "subject_full" })
+        });
+        const v = await vr.json().catch(() => ({}));
+        if (!vr.ok || !v.verified) {
+          st.innerText = "सत्यापन विफल।";
+          btn.disabled = false;
+          return;
+        }
+        await addDoc(collection(db, "payments"), {
+          uid: currentUser.uid, subjectId: "math", subjectName: "➗ गणित",
+          chapterNo: 0, itemType: "subject_full", itemLabel: "पूरा विषय", amount: 105,
+          orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id,
+          status: "paid", createdAt: serverTimestamp()
+        });
+        await setDoc(
+          doc(db, "enrollments", `${currentUser.uid}_math_all_subject_full`),
+          { uid: currentUser.uid, subjectId: "math", chapterNo: 0, itemType: "subject_full", unlocked: true, updatedAt: serverTimestamp() },
+          { merge: true }
+        );
+        st.innerText = "पूरा विषय अनलॉक हो गया!";
+        btn.disabled = false;
+      },
+      modal: { ondismiss: () => { st.innerText = "भुगतान रद्द किया गया।"; btn.disabled = false; } }
+    });
+    rzp.open();
+  } catch (err) {
+    st.innerText = "त्रुटि: " + (err?.message || "ऑर्डर त्रुटि");
+    btn.disabled = false;
+  }
 });
 </script>
 </body>
