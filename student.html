@@ -515,4 +515,36 @@ onAuthStateChanged(auth,async user=>{
 
   if(check.fallback){
    noticeEl.style.display="block";
-   noticeEl.innerText="नोट: सर्
+   noticeEl.innerText="नोट: सर्वर वेरिफ़िकेशन बैकअप मोड में चल रहा है।";
+  }
+
+  await loadPurchasesAndHistory(user.uid);
+  loadingEl.style.display="none";
+  dashboardEl.style.display="block";
+ }catch(err){
+  loadingEl.innerText="जानकारी लोड नहीं हुई: "+(err?.message||"त्रुटि");
+ }
+});
+
+async function logout(){
+ const btn=document.getElementById("logoutBtn");
+ btn.disabled=true;
+ await signOut(auth);
+ window.location.replace("index.html");
+}
+document.getElementById("logoutBtn").addEventListener("click",logout);
+document.getElementById("navLogout").addEventListener("click",e=>{e.preventDefault();logout();});
+
+document.getElementById("shareBtn").addEventListener("click",async()=>{
+ if(!currentUser)return;
+ const code="MPB-"+currentUser.uid.substring(0,8).toUpperCase();
+ const link="https://veerbhagatsinghgma2338-prog.github.io/mp-board-online-class/?ref="+encodeURIComponent(code);
+ const text=`MP Board Online Class पर कक्षा 10वीं की तैयारी करें। मेरा Referral Code: ${code}\n${link}`;
+ try{
+  if(navigator.share)await navigator.share({title:"MP Board Online Class",text,url:link});
+  else{await navigator.clipboard.writeText(text);document.getElementById("shareMessage").innerText="शेयर लिंक कॉपी हो गया है।";}
+ }catch{}
+});
+</script>
+</body>
+</html>
