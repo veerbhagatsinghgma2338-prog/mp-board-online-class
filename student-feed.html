@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feed — Student</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
+header{background:#123c83;color:#fff;padding:16px;text-align:center}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
+.post{border-bottom:1px solid #e2e8f0;padding:10px 0}
+a.back{display:inline-block;margin-bottom:10px;text-decoration:none;background:#e2e8f0;color:#0f172a;padding:8px 12px;border-radius:8px;font-weight:bold}
+</style>
+</head>
+<body>
+<header><h1>📰 Student Feed</h1></header>
+<main>
+  <a class="back" href="student.html">← प्रोफ़ाइल पर वापस</a>
+  <div class="card" id="feedList">लोड हो रहा है...</div>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+onAuthStateChanged(auth, async u => {
+  if (!u) { location.replace("index.html"); return; }
+  const snap = await getDocs(collection(db, "feed_posts"));
+  const rows = [];
+  snap.forEach(d => {
+    const x = d.data();
+    rows.push(`<div class="post"><strong>${x.title || "अपडेट"}</strong><p style="margin:4px 0 0">${x.body || ""}</p></div>`);
+  });
+  document.getElementById("feedList").innerHTML = rows.join("") || "अभी कोई Feed पोस्ट नहीं है।";
+});
+</script>
+</body>
+</html>
