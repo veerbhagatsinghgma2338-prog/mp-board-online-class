@@ -24,6 +24,9 @@ h2{color:#16458e;margin-top:0}
 .student-id{font-size:15px;color:#1456a0;font-weight:bold;overflow-wrap:anywhere}
 .notice{background:#fff5d9;padding:12px;border-radius:8px;margin-top:12px}
 .warn-banner{background:#fff5d9;border-left:4px solid #d97706;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:14px;display:none}
+.pay-box{background:#eff6ff;border:1px solid #bfdbfe;padding:14px;border-radius:10px;margin:12px 0}
+.pay-list{margin:10px 0 0;padding-left:18px}
+.pay-list li{margin-bottom:8px}
 button{border:0;padding:12px 18px;border-radius:8px;background:#1456a0;color:white;font-size:15px;cursor:pointer}
 button:disabled{opacity:0.65;cursor:not-allowed}
 .logout{background:#d62828}
@@ -31,7 +34,7 @@ button:disabled{opacity:0.65;cursor:not-allowed}
 section{scroll-margin-top:75px}
 footer{background:#09295f;color:white;text-align:center;padding:18px}
 #loading{text-align:center;padding:30px}
-#shareMessage{margin-top:10px;font-size:14px}
+#shareMessage,#payStatus{margin-top:10px;font-size:14px}
 @media(max-width:450px){
  header h1{font-size:20px}
  .grid{grid-template-columns:1fr 1fr}
@@ -109,9 +112,15 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 </section>
 
 <section id="payments" class="card">
-<h2>💳 Payment History</h2>
-<p>आपके भुगतान और खरीदी गई सामग्री का विवरण यहाँ दिखेगा।</p>
-<p id="paymentInfo">भुगतान विवरण अभी उपलब्ध नहीं है।</p>
+<h2>💳 Payment History & Course Access</h2>
+<div class="pay-box">
+<strong>कक्षा 10वीं पूरा कोर्स — ₹199</strong>
+<p style="margin:6px 0 12px">Razorpay से सुरक्षित ऑनलाइन भुगतान करें।</p>
+<button id="payBtn" type="button">Razorpay से भुगतान करें</button>
+<p id="payStatus"></p>
+</div>
+<p id="paymentInfo">भुगतान विवरण लोड हो रहा है...</p>
+<ul id="paymentList" class="pay-list"></ul>
 </section>
 
 <section id="referral" class="card">
@@ -144,6 +153,8 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 
 <footer>MP Board Online Class © 2026</footer>
 
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
 <script type="module">
 import {initializeApp}
 from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
@@ -153,7 +164,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
- getFirestore,doc,getDoc
+ getFirestore,doc,getDoc,collection,addDoc,query,where,getDocs,serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig={
@@ -166,26 +177,28 @@ const firebaseConfig={
  measurementId:"G-8D1V76HH4M"
 };
 
+const WORKER_BASE="https://mp-board-payment.ramsanehyadav11.workers.dev";
+const COURSE_AMOUNT=199;
+const COURSE_ID="class10-all";
+
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 
 let currentUser=null;
+let currentProfile=null;
 
 async function verifyWithWorker(user){
  try{
   const idToken=await user.getIdToken();
-  const response=await fetch(
-   "https://mp-board-payment.ramsanehyadav11.workers.dev/auth-check",
-   {
-    method:"POST",
-    headers:{
-     "Content-Type":"application/json",
-     "Authorization":"Bearer "+idToken
-    },
-    body:JSON.stringify({})
-   }
-  );
+  const response=await fetch(`${WORKER_BASE}/auth-check`,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "Authorization":"Bearer "+idToken
+   },
+   body:JSON.stringify({})
+  });
   const result=await response.json().catch(()=>({}));
   if(response.ok && result.verified===true && result.uid===user.uid){
    return {ok:true,fallback:false};
@@ -196,6 +209,36 @@ async function verifyWithWorker(user){
   return {ok:true,fallback:true,reason:result.error||`HTTP ${response.status}`};
  }catch(err){
   return {ok:true,fallback:true,reason:err?.message||"Worker unreachable"};
+ }
+}
+
+async function loadPaymentHistory(uid){
+ const infoEl=document.getElementById("paymentInfo");
+ const listEl=document.getElementById("paymentList");
+ listEl.innerHTML="";
+
+ try{
+  const q=query(collection(db,"payments"),where("uid","==",uid));
+  const snap=await getDocs(q);
+
+  if(snap.empty){
+   infoEl.innerText="भुगतान विवरण अभी उपलब्ध नहीं है।";
+   return;
+  }
+
+  const rows=[];
+  snap.forEach(docSnap=>{
+   const d=docSnap.data();
+   const dt=d.createdAt?.toDate?.()?.toLocaleDateString("hi-IN")||"हाल ही में";
+   rows.push(
+    `<li><strong>₹${d.amount||COURSE_AMOUNT}</strong> — ${d.status||"paid"} | Payment ID: <code>${d.paymentId||"-"}</code> (${dt})</li>`
+   );
+  });
+
+  infoEl.innerText=`कुल सफल भुगतान: ${rows.length}`;
+  listEl.innerHTML=rows.join("");
+ }catch(err){
+  infoEl.innerText="भुगतान इतिहास लोड नहीं हो सका।";
  }
 }
 
@@ -229,6 +272,7 @@ onAuthStateChanged(auth,async user=>{
   }
 
   const data=userSnap.data();
+  currentProfile=data;
 
   if(data.loginBlocked===true){
    const reason=data.blockReason||"Admin द्वारा आपका Login बंद किया गया है।";
@@ -242,37 +286,137 @@ onAuthStateChanged(auth,async user=>{
 
   document.getElementById("profileName").innerText=data.name||"उपलब्ध नहीं";
   document.getElementById("homeName").innerText=data.name||"विद्यार्थी";
-
   document.getElementById("studentId").innerText=
    data.studentCode||data.uniqueId||"अभी जारी नहीं हुई";
-
   document.getElementById("referralCode").innerText=
    "MPB-"+user.uid.substring(0,8).toUpperCase();
-
   document.getElementById("profileEmail").innerText=
    data.email||user.email||"उपलब्ध नहीं";
-
   document.getElementById("profileMobile").innerText=
    data.mobile||"उपलब्ध नहीं";
-
   document.getElementById("profileClass").innerText=
    data.studentClass||"10वीं";
-
   document.getElementById("profileDate").innerText=
    data.createdAt?.toDate?.().toLocaleDateString("hi-IN")||"उपलब्ध नहीं";
 
   if(check.fallback){
    noticeEl.style.display="block";
-   noticeEl.innerText="नोट: सर्वर वेरिफ़िकेशन अस्थायी रूप से बैकअप मोड में चल रहा है (Home, Courses और Profile खुले रहेंगे)।";
+   noticeEl.innerText="नोट: सर्वर वेरिफ़िकेशन अस्थायी रूप से बैकअप मोड में चल रहा है।";
   }else{
    noticeEl.style.display="none";
   }
+
+  await loadPaymentHistory(user.uid);
 
   loadingEl.style.display="none";
   dashboardEl.style.display="block";
 
  }catch(error){
   loadingEl.innerText="जानकारी लोड नहीं हुई: "+(error?.message||"अज्ञात त्रुटि");
+ }
+});
+
+document.getElementById("payBtn").addEventListener("click",async()=>{
+ if(!currentUser)return;
+ const payBtn=document.getElementById("payBtn");
+ const payStatus=document.getElementById("payStatus");
+
+ if(typeof window.Razorpay!=="function"){
+  payStatus.innerText="Razorpay Checkout लोड नहीं हुआ। पेज रीफ़्रेश करें।";
+  return;
+ }
+
+ payBtn.disabled=true;
+ payStatus.innerText="ऑर्डर बनाया जा रहा है...";
+
+ try{
+  const idToken=await currentUser.getIdToken(true);
+  const orderRes=await fetch(`${WORKER_BASE}/create-order`,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "Authorization":"Bearer "+idToken
+   },
+   body:JSON.stringify({
+    amount:COURSE_AMOUNT,
+    courseId:COURSE_ID
+   })
+  });
+
+  const orderData=await orderRes.json().catch(()=>({}));
+  if(!orderRes.ok || !orderData.orderId){
+   throw new Error(orderData.error||"ऑर्डर नहीं बन पाया।");
+  }
+
+  const options={
+   key:orderData.keyId,
+   amount:orderData.amount,
+   currency:orderData.currency||"INR",
+   name:"MP Board Online Class",
+   description:"कक्षा 10वीं पूरा कोर्स",
+   order_id:orderData.orderId,
+   prefill:{
+    name:currentProfile?.name||"",
+    email:currentProfile?.email||currentUser.email||"",
+    contact:currentProfile?.mobile||""
+   },
+   handler:async function(response){
+    payStatus.innerText="भुगतान सत्यापित किया जा रहा है...";
+    try{
+     const freshToken=await currentUser.getIdToken(true);
+     const verifyRes=await fetch(`${WORKER_BASE}/verify-payment`,{
+      method:"POST",
+      headers:{
+       "Content-Type":"application/json",
+       "Authorization":"Bearer "+freshToken
+      },
+      body:JSON.stringify({
+       razorpay_order_id:response.razorpay_order_id,
+       razorpay_payment_id:response.razorpay_payment_id,
+       razorpay_signature:response.razorpay_signature
+      })
+     });
+
+     const verifyData=await verifyRes.json().catch(()=>({}));
+     if(!verifyRes.ok || verifyData.verified!==true){
+      throw new Error(verifyData.error||"भुगतान सत्यापन विफल रहा।");
+     }
+
+     await addDoc(collection(db,"payments"),{
+      uid:currentUser.uid,
+      courseId:COURSE_ID,
+      amount:COURSE_AMOUNT,
+      orderId:response.razorpay_order_id,
+      paymentId:response.razorpay_payment_id,
+      status:"paid",
+      createdAt:serverTimestamp()
+     });
+
+     payStatus.innerText="भुगतान सफल! Payment ID: "+response.razorpay_payment_id;
+     await loadPaymentHistory(currentUser.uid);
+    }catch(vErr){
+     payStatus.innerText="सत्यापन त्रुटि: "+(vErr?.message||"अज्ञात त्रुटि");
+    }finally{
+     payBtn.disabled=false;
+    }
+   },
+   modal:{
+    ondismiss:function(){
+     payStatus.innerText="भुगतान रद्द कर दिया गया।";
+     payBtn.disabled=false;
+    }
+   }
+  };
+
+  const rzp=new window.Razorpay(options);
+  rzp.on("payment.failed",function(resp){
+   payStatus.innerText="भुगतान विफल: "+(resp?.error?.description||"दोबारा कोशिश करें।");
+   payBtn.disabled=false;
+  });
+  rzp.open();
+ }catch(err){
+  payStatus.innerText="त्रुटि: "+(err?.message||"अज्ञात त्रुटि");
+  payBtn.disabled=false;
  }
 });
 
