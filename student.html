@@ -17,27 +17,28 @@ main{max-width:850px;margin:auto;padding:12px}
 .card{background:white;padding:18px;margin:14px 0;border-radius:13px;box-shadow:0 2px 8px #ccd5e5}
 h2{color:#16458e;margin-top:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.item{background:#e8f0ff;padding:20px 8px;text-align:center;border-radius:10px;font-weight:bold}
-.item a{color:#16458e;text-decoration:none}
+.subject-card{background:#e8f0ff;padding:16px;text-align:center;border-radius:12px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.subject-title{font-weight:bold;font-size:16px;color:#16458e}
+.subject-price{font-size:14px;color:#334155}
+.btn-buy{border:0;padding:10px 14px;border-radius:8px;background:#1456a0;color:white;font-size:14px;cursor:pointer;width:100%}
+.btn-open{display:inline-block;text-decoration:none;padding:10px 14px;border-radius:8px;background:#16834a;color:white;font-size:14px;font-weight:bold;width:100%}
+button:disabled{opacity:0.65;cursor:not-allowed}
 .profile-row{padding:12px 0;border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere}
 .profile-row strong{display:block;color:#64748b;font-size:13px;margin-bottom:5px}
 .student-id{font-size:15px;color:#1456a0;font-weight:bold;overflow-wrap:anywhere}
 .notice{background:#fff5d9;padding:12px;border-radius:8px;margin-top:12px}
 .warn-banner{background:#fff5d9;border-left:4px solid #d97706;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:14px;display:none}
-.pay-box{background:#eff6ff;border:1px solid #bfdbfe;padding:14px;border-radius:10px;margin:12px 0}
 .pay-list{margin:10px 0 0;padding-left:18px}
 .pay-list li{margin-bottom:8px}
-button{border:0;padding:12px 18px;border-radius:8px;background:#1456a0;color:white;font-size:15px;cursor:pointer}
-button:disabled{opacity:0.65;cursor:not-allowed}
-.logout{background:#d62828}
-.share{background:#16834a}
+.logout{background:#d62828;border:0;padding:12px 18px;border-radius:8px;color:white;font-size:15px;cursor:pointer}
+.share{background:#16834a;border:0;padding:12px 18px;border-radius:8px;color:white;font-size:15px;cursor:pointer}
 section{scroll-margin-top:75px}
 footer{background:#09295f;color:white;text-align:center;padding:18px}
 #loading{text-align:center;padding:30px}
 #shareMessage,#payStatus{margin-top:10px;font-size:14px}
 @media(max-width:450px){
  header h1{font-size:20px}
- .grid{grid-template-columns:1fr 1fr}
+ .grid{grid-template-columns:1fr}
  nav a{font-size:13px;padding:10px}
 }
 </style>
@@ -68,19 +69,13 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 <section id="home" class="card">
 <h2>नमस्कार, <span id="homeName">विद्यार्थी</span>!</h2>
 <p>आपकी ऑनलाइन पढ़ाई का नया साथी।</p>
-<p>अपनी पढ़ाई शुरू करें और नियमित अभ्यास करें।</p>
+<p>अपना विषय चुनें और Razorpay से भुगतान करके तुरंत पढ़ें।</p>
 </section>
 
 <section id="courses" class="card">
-<h2>📚 My Courses - मेरे विषय</h2>
-<div class="grid">
-<div class="item">📖 हिंदी</div>
-<div class="item">📖 अंग्रेजी</div>
-<div class="item"><a href="math.html">➗ गणित</a></div>
-<div class="item">🔬 विज्ञान</div>
-<div class="item">🌍 सामाजिक विज्ञान</div>
-<div class="item">📝 संस्कृत</div>
-</div>
+<h2>📚 My Courses - विषयवार भुगतान</h2>
+<div id="coursesGrid" class="grid"></div>
+<p id="payStatus"></p>
 </section>
 
 <section id="profile" class="card">
@@ -112,13 +107,7 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 </section>
 
 <section id="payments" class="card">
-<h2>💳 Payment History & Course Access</h2>
-<div class="pay-box">
-<strong>कक्षा 10वीं पूरा कोर्स — ₹199</strong>
-<p style="margin:6px 0 12px">Razorpay से सुरक्षित ऑनलाइन भुगतान करें।</p>
-<button id="payBtn" type="button">Razorpay से भुगतान करें</button>
-<p id="payStatus"></p>
-</div>
+<h2>💳 Payment History</h2>
 <p id="paymentInfo">भुगतान विवरण लोड हो रहा है...</p>
 <ul id="paymentList" class="pay-list"></ul>
 </section>
@@ -126,8 +115,6 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 <section id="referral" class="card">
 <h2>🎁 Share & Get Discount</h2>
 <p>अपने मित्रों को MP Board Online Class शेयर करें।</p>
-<p><strong>आप अधिकतम 2 अलग-अलग मित्रों को Refer कर सकते हैं।</strong></p>
-<p>हर सफल Referral पर ₹1 Reward मिलेगा। अधिकतम Reward ₹2 होगा।</p>
 <div class="profile-row">
 <strong>आपका Referral Code</strong>
 <span id="referralCode" class="student-id"></span>
@@ -135,7 +122,7 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 <button class="share" id="shareBtn" type="button">मित्र को शेयर करें</button>
 <p id="shareMessage"></p>
 <div class="notice">
-ध्यान दें: Reward केवल मित्र की पहली सफल खरीदारी के बाद मिलेगा। Referral की गिनती और Reward की सुरक्षित व्यवस्था अभी तैयार की जा रही है।
+ध्यान दें: Reward केवल मित्र की पहली सफल खरीदारी के बाद मिलेगा।
 </div>
 </section>
 
@@ -164,7 +151,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
- getFirestore,doc,getDoc,collection,addDoc,query,where,getDocs,serverTimestamp
+ getFirestore,doc,getDoc,setDoc,collection,addDoc,query,where,getDocs,serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig={
@@ -178,8 +165,15 @@ const firebaseConfig={
 };
 
 const WORKER_BASE="https://mp-board-payment.ramsanehyadav11.workers.dev";
-const COURSE_AMOUNT=199;
-const COURSE_ID="class10-all";
+
+const SUBJECTS=[
+ {id:"hindi",label:"📖 हिंदी",price:49,page:"hindi.html"},
+ {id:"english",label:"📖 अंग्रेजी",price:49,page:"english.html"},
+ {id:"math",label:"➗ गणित",price:79,page:"math.html"},
+ {id:"science",label:"🔬 विज्ञान",price:69,page:"science.html"},
+ {id:"social",label:"🌍 सामाजिक विज्ञान",price:49,page:"social-science.html"},
+ {id:"sanskrit",label:"📝 संस्कृत",price:49,page:"sanskrit.html"}
+];
 
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
@@ -187,6 +181,7 @@ const db=getFirestore(app);
 
 let currentUser=null;
 let currentProfile=null;
+let unlockedSubjects=new Set();
 
 async function verifyWithWorker(user){
  try{
@@ -206,39 +201,187 @@ async function verifyWithWorker(user){
   if(response.status===403 || result.error==="Account disabled"){
    return {ok:false,blocked:true,reason:result.error||"Account disabled"};
   }
-  return {ok:true,fallback:true,reason:result.error||`HTTP ${response.status}`};
- }catch(err){
-  return {ok:true,fallback:true,reason:err?.message||"Worker unreachable"};
+  return {ok:true,fallback:true};
+ }catch{
+  return {ok:true,fallback:true};
  }
 }
 
-async function loadPaymentHistory(uid){
+function renderSubjects(){
+ const grid=document.getElementById("coursesGrid");
+ grid.innerHTML=SUBJECTS.map(sub=>{
+  const isUnlocked=unlockedSubjects.has(sub.id);
+  return `
+   <div class="subject-card">
+    <div class="subject-title">${sub.label}</div>
+    <div class="subject-price">${isUnlocked ? "✅ Unlocked" : `शुल्क: ₹${sub.price}`}</div>
+    ${
+     isUnlocked
+      ? `<a class="btn-open" href="${sub.page}">खोलें</a>`
+      : `<button class="btn-buy" type="button" data-buy="${sub.id}">Razorpay से खरीदें (₹${sub.price})</button>`
+    }
+   </div>
+  `;
+ }).join("");
+
+ grid.querySelectorAll("[data-buy]").forEach(btn=>{
+  btn.addEventListener("click",()=>startSubjectPayment(btn.dataset.buy,btn));
+ });
+}
+
+async function loadEnrollmentsAndPayments(uid){
+ unlockedSubjects=new Set();
  const infoEl=document.getElementById("paymentInfo");
  const listEl=document.getElementById("paymentList");
  listEl.innerHTML="";
 
  try{
-  const q=query(collection(db,"payments"),where("uid","==",uid));
-  const snap=await getDocs(q);
+  const eq=query(collection(db,"enrollments"),where("uid","==",uid));
+  const eSnap=await getDocs(eq);
+  eSnap.forEach(d=>{
+   const data=d.data();
+   if(data.subjectId)unlockedSubjects.add(data.subjectId);
+  });
+ }catch{
+  // ignore if empty/restricted
+ }
 
-  if(snap.empty){
+ renderSubjects();
+
+ try{
+  const pq=query(collection(db,"payments"),where("uid","==",uid));
+  const pSnap=await getDocs(pq);
+
+  if(pSnap.empty){
    infoEl.innerText="भुगतान विवरण अभी उपलब्ध नहीं है।";
    return;
   }
 
   const rows=[];
-  snap.forEach(docSnap=>{
+  pSnap.forEach(docSnap=>{
    const d=docSnap.data();
    const dt=d.createdAt?.toDate?.()?.toLocaleDateString("hi-IN")||"हाल ही में";
    rows.push(
-    `<li><strong>₹${d.amount||COURSE_AMOUNT}</strong> — ${d.status||"paid"} | Payment ID: <code>${d.paymentId||"-"}</code> (${dt})</li>`
+    `<li><strong>${d.subjectLabel||d.subjectId||"विषय"}</strong> — ₹${d.amount||0} (${d.status||"paid"}) | ID: <code>${d.paymentId||"-"}</code> (${dt})</li>`
    );
   });
 
   infoEl.innerText=`कुल सफल भुगतान: ${rows.length}`;
   listEl.innerHTML=rows.join("");
- }catch(err){
+ }catch{
   infoEl.innerText="भुगतान इतिहास लोड नहीं हो सका।";
+ }
+}
+
+async function startSubjectPayment(subjectId,btnEl){
+ if(!currentUser)return;
+ const sub=SUBJECTS.find(s=>s.id===subjectId);
+ if(!sub)return;
+
+ const payStatus=document.getElementById("payStatus");
+ if(typeof window.Razorpay!=="function"){
+  payStatus.innerText="Razorpay Checkout लोड नहीं हुआ। पेज रीफ़्रेश करें।";
+  return;
+ }
+
+ btnEl.disabled=true;
+ payStatus.innerText=`${sub.label} के लिए ऑर्डर बनाया जा रहा है...`;
+
+ try{
+  const idToken=await currentUser.getIdToken(true);
+  const orderRes=await fetch(`${WORKER_BASE}/create-order`,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "Authorization":"Bearer "+idToken
+   },
+   body:JSON.stringify({subjectId:sub.id})
+  });
+
+  const orderData=await orderRes.json().catch(()=>({}));
+  if(!orderRes.ok || !orderData.orderId){
+   throw new Error(orderData.error||"ऑर्डर नहीं बन पाया।");
+  }
+
+  const options={
+   key:orderData.keyId,
+   amount:orderData.amount,
+   currency:orderData.currency||"INR",
+   name:"MP Board Online Class",
+   description:`${sub.label} — कक्षा 10वीं`,
+   order_id:orderData.orderId,
+   prefill:{
+    name:currentProfile?.name||"",
+    email:currentProfile?.email||currentUser.email||"",
+    contact:currentProfile?.mobile||""
+   },
+   handler:async function(response){
+    payStatus.innerText="भुगतान सत्यापित किया जा रहा है...";
+    try{
+     const freshToken=await currentUser.getIdToken(true);
+     const verifyRes=await fetch(`${WORKER_BASE}/verify-payment`,{
+      method:"POST",
+      headers:{
+       "Content-Type":"application/json",
+       "Authorization":"Bearer "+freshToken
+      },
+      body:JSON.stringify({
+       razorpay_order_id:response.razorpay_order_id,
+       razorpay_payment_id:response.razorpay_payment_id,
+       razorpay_signature:response.razorpay_signature,
+       subjectId:sub.id
+      })
+     });
+
+     const verifyData=await verifyRes.json().catch(()=>({}));
+     if(!verifyRes.ok || verifyData.verified!==true){
+      throw new Error(verifyData.error||"भुगतान सत्यापन विफल रहा।");
+     }
+
+     await addDoc(collection(db,"payments"),{
+      uid:currentUser.uid,
+      subjectId:sub.id,
+      subjectLabel:sub.label,
+      amount:sub.price,
+      orderId:response.razorpay_order_id,
+      paymentId:response.razorpay_payment_id,
+      status:"paid",
+      createdAt:serverTimestamp()
+     });
+
+     const enrollId=`${currentUser.uid}_${sub.id}`;
+     await setDoc(doc(db,"enrollments",enrollId),{
+      uid:currentUser.uid,
+      subjectId:sub.id,
+      unlocked:true,
+      paymentId:response.razorpay_payment_id,
+      updatedAt:serverTimestamp()
+     },{merge:true});
+
+     payStatus.innerText=`${sub.label} अनलॉक हो गया! Payment ID: ${response.razorpay_payment_id}`;
+     await loadEnrollmentsAndPayments(currentUser.uid);
+    }catch(vErr){
+     payStatus.innerText="सत्यापन त्रुटि: "+(vErr?.message||"अज्ञात त्रुटि");
+     btnEl.disabled=false;
+    }
+   },
+   modal:{
+    ondismiss:function(){
+     payStatus.innerText="भुगतान रद्द कर दिया गया।";
+     btnEl.disabled=false;
+    }
+   }
+  };
+
+  const rzp=new window.Razorpay(options);
+  rzp.on("payment.failed",function(resp){
+   payStatus.innerText="भुगतान विफल: "+(resp?.error?.description||"दोबारा कोशिश करें।");
+   btnEl.disabled=false;
+  });
+  rzp.open();
+ }catch(err){
+  payStatus.innerText="त्रुटि: "+(err?.message||"अज्ञात त्रुटि");
+  btnEl.disabled=false;
  }
 }
 
@@ -262,9 +405,7 @@ onAuthStateChanged(auth,async user=>{
    return;
   }
 
-  const userRef=doc(db,"users",user.uid);
-  const userSnap=await getDoc(userRef);
-
+  const userSnap=await getDoc(doc(db,"users",user.uid));
   if(!userSnap.exists()){
    loadingEl.innerText="प्रोफाइल नहीं मिली। कृपया Admin से संपर्क करें।";
    await signOut(auth);
@@ -276,147 +417,31 @@ onAuthStateChanged(auth,async user=>{
 
   if(data.loginBlocked===true){
    const reason=data.blockReason||"Admin द्वारा आपका Login बंद किया गया है।";
-   loadingEl.innerText="आपका Login बंद है। कारण: "+reason+" अब Login पेज पर भेजा जा रहा है।";
+   loadingEl.innerText="आपका Login बंद है। कारण: "+reason;
    await signOut(auth);
-   setTimeout(()=>{
-    window.location.replace("index.html");
-   },2500);
+   setTimeout(()=>window.location.replace("index.html"),2500);
    return;
   }
 
   document.getElementById("profileName").innerText=data.name||"उपलब्ध नहीं";
   document.getElementById("homeName").innerText=data.name||"विद्यार्थी";
-  document.getElementById("studentId").innerText=
-   data.studentCode||data.uniqueId||"अभी जारी नहीं हुई";
-  document.getElementById("referralCode").innerText=
-   "MPB-"+user.uid.substring(0,8).toUpperCase();
-  document.getElementById("profileEmail").innerText=
-   data.email||user.email||"उपलब्ध नहीं";
-  document.getElementById("profileMobile").innerText=
-   data.mobile||"उपलब्ध नहीं";
-  document.getElementById("profileClass").innerText=
-   data.studentClass||"10वीं";
-  document.getElementById("profileDate").innerText=
-   data.createdAt?.toDate?.().toLocaleDateString("hi-IN")||"उपलब्ध नहीं";
+  document.getElementById("studentId").innerText=data.studentCode||data.uniqueId||"अभी जारी नहीं हुई";
+  document.getElementById("referralCode").innerText="MPB-"+user.uid.substring(0,8).toUpperCase();
+  document.getElementById("profileEmail").innerText=data.email||user.email||"उपलब्ध नहीं";
+  document.getElementById("profileMobile").innerText=data.mobile||"उपलब्ध नहीं";
+  document.getElementById("profileClass").innerText=data.studentClass||"10वीं";
+  document.getElementById("profileDate").innerText=data.createdAt?.toDate?.().toLocaleDateString("hi-IN")||"उपलब्ध नहीं";
 
   if(check.fallback){
    noticeEl.style.display="block";
    noticeEl.innerText="नोट: सर्वर वेरिफ़िकेशन अस्थायी रूप से बैकअप मोड में चल रहा है।";
-  }else{
-   noticeEl.style.display="none";
   }
 
-  await loadPaymentHistory(user.uid);
-
+  await loadEnrollmentsAndPayments(user.uid);
   loadingEl.style.display="none";
   dashboardEl.style.display="block";
-
  }catch(error){
   loadingEl.innerText="जानकारी लोड नहीं हुई: "+(error?.message||"अज्ञात त्रुटि");
- }
-});
-
-document.getElementById("payBtn").addEventListener("click",async()=>{
- if(!currentUser)return;
- const payBtn=document.getElementById("payBtn");
- const payStatus=document.getElementById("payStatus");
-
- if(typeof window.Razorpay!=="function"){
-  payStatus.innerText="Razorpay Checkout लोड नहीं हुआ। पेज रीफ़्रेश करें।";
-  return;
- }
-
- payBtn.disabled=true;
- payStatus.innerText="ऑर्डर बनाया जा रहा है...";
-
- try{
-  const idToken=await currentUser.getIdToken(true);
-  const orderRes=await fetch(`${WORKER_BASE}/create-order`,{
-   method:"POST",
-   headers:{
-    "Content-Type":"application/json",
-    "Authorization":"Bearer "+idToken
-   },
-   body:JSON.stringify({
-    amount:COURSE_AMOUNT,
-    courseId:COURSE_ID
-   })
-  });
-
-  const orderData=await orderRes.json().catch(()=>({}));
-  if(!orderRes.ok || !orderData.orderId){
-   throw new Error(orderData.error||"ऑर्डर नहीं बन पाया।");
-  }
-
-  const options={
-   key:orderData.keyId,
-   amount:orderData.amount,
-   currency:orderData.currency||"INR",
-   name:"MP Board Online Class",
-   description:"कक्षा 10वीं पूरा कोर्स",
-   order_id:orderData.orderId,
-   prefill:{
-    name:currentProfile?.name||"",
-    email:currentProfile?.email||currentUser.email||"",
-    contact:currentProfile?.mobile||""
-   },
-   handler:async function(response){
-    payStatus.innerText="भुगतान सत्यापित किया जा रहा है...";
-    try{
-     const freshToken=await currentUser.getIdToken(true);
-     const verifyRes=await fetch(`${WORKER_BASE}/verify-payment`,{
-      method:"POST",
-      headers:{
-       "Content-Type":"application/json",
-       "Authorization":"Bearer "+freshToken
-      },
-      body:JSON.stringify({
-       razorpay_order_id:response.razorpay_order_id,
-       razorpay_payment_id:response.razorpay_payment_id,
-       razorpay_signature:response.razorpay_signature
-      })
-     });
-
-     const verifyData=await verifyRes.json().catch(()=>({}));
-     if(!verifyRes.ok || verifyData.verified!==true){
-      throw new Error(verifyData.error||"भुगतान सत्यापन विफल रहा।");
-     }
-
-     await addDoc(collection(db,"payments"),{
-      uid:currentUser.uid,
-      courseId:COURSE_ID,
-      amount:COURSE_AMOUNT,
-      orderId:response.razorpay_order_id,
-      paymentId:response.razorpay_payment_id,
-      status:"paid",
-      createdAt:serverTimestamp()
-     });
-
-     payStatus.innerText="भुगतान सफल! Payment ID: "+response.razorpay_payment_id;
-     await loadPaymentHistory(currentUser.uid);
-    }catch(vErr){
-     payStatus.innerText="सत्यापन त्रुटि: "+(vErr?.message||"अज्ञात त्रुटि");
-    }finally{
-     payBtn.disabled=false;
-    }
-   },
-   modal:{
-    ondismiss:function(){
-     payStatus.innerText="भुगतान रद्द कर दिया गया।";
-     payBtn.disabled=false;
-    }
-   }
-  };
-
-  const rzp=new window.Razorpay(options);
-  rzp.on("payment.failed",function(resp){
-   payStatus.innerText="भुगतान विफल: "+(resp?.error?.description||"दोबारा कोशिश करें।");
-   payBtn.disabled=false;
-  });
-  rzp.open();
- }catch(err){
-  payStatus.innerText="त्रुटि: "+(err?.message||"अज्ञात त्रुटि");
-  payBtn.disabled=false;
  }
 });
 
@@ -433,41 +458,23 @@ async function logout(){
 }
 
 document.getElementById("logoutBtn").addEventListener("click",logout);
-document.getElementById("navLogout").addEventListener("click",event=>{
- event.preventDefault();
- logout();
-});
+document.getElementById("navLogout").addEventListener("click",e=>{e.preventDefault();logout();});
 
 document.getElementById("shareBtn").addEventListener("click",async()=>{
  if(!currentUser)return;
-
- const referralCode=
-  "MPB-"+currentUser.uid.substring(0,8).toUpperCase();
-
- const shareLink=
-  "https://veerbhagatsinghgma2338-prog.github.io/mp-board-online-class/?ref="+
-  encodeURIComponent(referralCode);
-
- const shareText=
-  "MP Board Online Class पर कक्षा 10वीं की तैयारी करें। मेरा Referral Code: "+
-  referralCode+"\n"+shareLink;
-
+ const referralCode="MPB-"+currentUser.uid.substring(0,8).toUpperCase();
+ const shareLink="https://veerbhagatsinghgma2338-prog.github.io/mp-board-online-class/?ref="+encodeURIComponent(referralCode);
+ const shareText=`MP Board Online Class पर कक्षा 10वीं की तैयारी करें। मेरा Referral Code: ${referralCode}\n${shareLink}`;
  try{
   if(navigator.share){
-   await navigator.share({
-    title:"MP Board Online Class",
-    text:shareText,
-    url:shareLink
-   });
+   await navigator.share({title:"MP Board Online Class",text:shareText,url:shareLink});
   }else{
    await navigator.clipboard.writeText(shareText);
-   document.getElementById("shareMessage").innerText=
-    "शेयर लिंक कॉपी हो गया है।";
+   document.getElementById("shareMessage").innerText="शेयर लिंक कॉपी हो गया है।";
   }
- }catch(error){
-  if(error.name!=="AbortError"){
-   document.getElementById("shareMessage").innerText=
-    "शेयर नहीं हो पाया। दोबारा कोशिश करें।";
+ }catch(err){
+  if(err.name!=="AbortError"){
+   document.getElementById("shareMessage").innerText="शेयर नहीं हो पाया। दोबारा कोशिश करें।";
   }
  }
 });
