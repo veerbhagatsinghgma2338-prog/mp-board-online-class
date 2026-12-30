@@ -25,7 +25,7 @@ h2{color:#16458e;margin-top:0}
 .student-id{font-size:15px;color:#1456a0;font-weight:bold;overflow-wrap:anywhere}
 .warn-banner{background:#fff5d9;border-left:4px solid #d97706;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:14px;display:none}
 .pay-list{margin:10px 0 0;padding-left:18px}
-.pay-list li{margin-bottom:8px}
+.pay-list li{margin-bottom:8px;overflow-wrap:anywhere}
 button:disabled{opacity:0.65;cursor:not-allowed}
 .logout{background:#d62828;border:0;padding:12px 18px;border-radius:8px;color:#fff;font-size:15px;cursor:pointer}
 .share{background:#16834a;border:0;padding:12px 18px;border-radius:8px;color:#fff;font-size:15px;cursor:pointer}
@@ -53,8 +53,8 @@ footer{background:#09295f;color:#fff;text-align:center;padding:18px;margin-top:2
 <a href="#payments">💳 Payment History</a>
 <a href="#referral">🎁 Share & Discount</a>
 <a href="#help">☎ Help</a>
-  <a class="btn" href="student-sms.html">✉️ SMS Box</a>
-  <a class="btn" href="student-feed.html">📰 Feed</a>
+<a href="student-sms.html">✉️ SMS Box</a>
+<a href="student-feed.html">📰 Feed</a>
 <a href="#" id="navLogout">Logout</a>
 </nav>
 
@@ -137,6 +137,14 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 let currentUser = null;
 
+function escapeHtml(val) {
+  return String(val ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 function fetchWithTimeout(url, options = {}, ms = 4000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);
@@ -173,14 +181,22 @@ async function loadPayments(uid) {
     const rows = [];
     snap.forEach(d => {
       const x = d.data();
-      const chText = x.itemType === "subject_full" ? "सभी अध्याय" : `अध्याय ${x.chapterNo || 1}`;
+      const chText = x.itemType === "subject_full"
+        ? "सभी अध्याय"
+        : x.itemType === "doubt_1"
+          ? `अध्याय ${x.chapterNo || 1} (1 Doubt Pass)`
+          : `अध्याय ${x.chapterNo || 1}`;
       const dt = x.createdAt?.toDate?.()?.toLocaleDateString("hi-IN") || "हाल ही में";
-      rows.push(`<li><strong>${x.subjectName || x.subjectId || "विषय"}</strong> (${chText}) — ${x.itemLabel || x.itemType || ""} — ₹${x.amount || 0} | ID: <code>${x.paymentId || ""}</code> (${dt})</li>`);
+      rows.push(
+        `<li><strong>${escapeHtml(x.subjectName || x.subjectId || "विषय")}</strong> (${escapeHtml(chText)}) — ` +
+        `${escapeHtml(x.itemLabel || x.itemType || "")} — ₹${Number(x.amount || 0)} | ` +
+        `ID: <code>${escapeHtml(x.paymentId || "-")}</code> (${escapeHtml(dt)})</li>`
+      );
     });
     infoEl.innerText = `कुल सफल भुगतान: ${rows.length}`;
     listEl.innerHTML = rows.join("");
-  } catch {
-    infoEl.innerText = "भुगतान इतिहास लोड नहीं हो सका।";
+  } catch (err) {
+    infoEl.innerText = "भुगतान इतिहास लोड नहीं हो सका: " + (err?.message || "त्रुटि");
   }
 }
 
@@ -243,8 +259,11 @@ onAuthStateChanged(auth, async user => {
 async function logout() {
   const btn = document.getElementById("logoutBtn");
   btn.disabled = true;
-  await signOut(auth);
-  window.location.replace("index.html");
+  try {
+    await signOut(auth);
+  } finally {
+    window.location.replace("index.html");
+  }
 }
 document.getElementById("logoutBtn").addEventListener("click", logout);
 document.getElementById("navLogout").addEventListener("click", e => {
