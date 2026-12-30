@@ -19,16 +19,14 @@ h2,h3{color:#16458e;margin-top:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .sub-btn{background:#e8f0ff;color:#16458e;border:2px solid #bfdbfe;border-radius:12px;padding:16px;font-size:16px;font-weight:bold;cursor:pointer;text-align:center}
 .sub-btn.active{background:#123c83;color:white;border-color:#123c83}
-.chapter-bar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .chap-pill{background:#eff6ff;color:#16458e;border:1px solid #93c5fd;padding:8px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
-.chap-pill.active{background:#1456a0;color:white;border-color:#1456a0}
 .free-box{background:#ecfdf5;border:1px solid #86efac;padding:14px;border-radius:10px;margin-bottom:14px}
 .pack-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pack-card{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .pack-title{font-weight:bold;font-size:15px}
 .pack-price{color:#1456a0;font-weight:bold}
-.btn-pay{border:0;padding:10px;border-radius:8px;background:#1456a0;color:white;font-weight:bold;cursor:pointer}
-.btn-unlocked{border:0;padding:10px;border-radius:8px;background:#16834a;color:white;font-weight:bold;cursor:pointer}
+.btn-pay{border:0;padding:10px 14px;border-radius:8px;background:#1456a0;color:white;font-weight:bold;cursor:pointer}
+.btn-unlocked{border:0;padding:10px 14px;border-radius:8px;background:#16834a;color:white;font-weight:bold;cursor:pointer}
 .subject-full-box{margin-top:12px;background:#fff7ed;border:1px solid #fdba74;padding:12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .reader-box{margin-top:14px;background:#eff6ff;border-left:4px solid #123c83;padding:14px;border-radius:8px;white-space:pre-line}
 .profile-row{padding:12px 0;border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere}
@@ -74,23 +72,16 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 
 <section id="home" class="card">
 <h2>नमस्कार, <span id="homeName">विद्यार्थी</span>!</h2>
-<p><strong>My Courses</strong> में जाकर विषय और चैप्टर चुनें। हर चैप्टर में मुफ़्त पढ़ने की सामग्री उपलब्ध है।</p>
+<p><strong>My Courses</strong> में विषय चुनें, उसके अंदर के अध्याय देखें और मुफ़्त सामग्री या पैकेज खोलें।</p>
 </section>
 
 <section id="courses" class="card">
 <h2>📚 My Courses</h2>
 <div id="subjectGrid" class="grid"></div>
 
-<div id="chapterPanel" style="margin-top:16px">
+<div id="chapterListBox" style="display:none;margin-top:16px">
 <h3 id="selectedSubjectTitle">चैप्टर चुनें</h3>
-<div id="chapterBar" class="chapter-bar"></div>
-
-<div class="free-box">
-<strong>🆓 मुफ़्त पढ़ने की सामग्री (Free Preview)</strong>
-<p id="freeContentText" style="margin:8px 0 0"></p>
-</div>
-
-<div id="packGrid" class="pack-grid"></div>
+<div id="chapterListGrid" class="grid"></div>
 
 <div class="subject-full-box">
 <div>
@@ -99,7 +90,18 @@ footer{background:#09295f;color:white;text-align:center;padding:18px}
 </div>
 <button id="buySubjectFullBtn" class="btn-pay" type="button">पूरा विषय खरीदें (₹105)</button>
 </div>
+</div>
 
+<div id="chapterDetailBox" style="display:none;margin-top:16px">
+<button id="backToChaptersBtn" type="button" class="chap-pill">← सभी चैप्टर देखें</button>
+<h3 id="chapterDetailTitle" style="margin-top:10px"></h3>
+
+<div class="free-box">
+<strong>🆓 मुफ़्त पढ़ने की सामग्री (Free Preview)</strong>
+<p id="freeContentText" style="margin:8px 0 0"></p>
+</div>
+
+<div id="packGrid" class="pack-grid"></div>
 <p id="payStatus"></p>
 <div id="readerBox" class="reader-box" style="display:none"></div>
 </div>
@@ -171,7 +173,7 @@ const SUBJECTS=[
 ];
 
 const CHAPTER_PACKS=[
- {id:"mcq",label:"विकल्प (MCQ)",price:2},
+ {id:"mcq",label:"विकल्प",price:2},
  {id:"imp_q",label:"महत्वपूर्ण प्रश्न",price:3},
  {id:"imp_qa",label:"महत्वपूर्ण प्रश्न व हल",price:5},
  {id:"chapter_full",label:"पूरा चैप्टर",price:8}
@@ -186,17 +188,23 @@ const db=getFirestore(app);
 let currentUser=null;
 let currentProfile=null;
 let activeSubject=SUBJECTS[0];
-let activeChapter=1;
+let activeChapter=null;
 let unlockedKeys=new Set();
+
+function fetchWithTimeout(url,options={},ms=5000){
+ const ctrl=new AbortController();
+ const timer=setTimeout(()=>ctrl.abort(),ms);
+ return fetch(url,{...options,signal:ctrl.signal}).finally(()=>clearTimeout(timer));
+}
 
 async function verifyWithWorker(user){
  try{
   const idToken=await user.getIdToken();
-  const res=await fetch(`${WORKER_BASE}/auth-check`,{
+  const res=await fetchWithTimeout(`${WORKER_BASE}/auth-check`,{
    method:"POST",
    headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
    body:JSON.stringify({})
-  });
+  },4000);
   const data=await res.json().catch(()=>({}));
   if(res.ok && data.verified===true && data.uid===user.uid)return {ok:true,fallback:false};
   if(res.status===403 || data.error==="Account disabled")return {ok:false,blocked:true,reason:data.error};
@@ -215,7 +223,7 @@ function isPackUnlocked(subjectId,chapterNo,itemType){
 function openContentReader(subjectId,chapterNo,itemType,label){
  const box=document.getElementById("readerBox");
  box.style.display="block";
- box.innerText=`${activeSubject.name} — अध्याय ${chapterNo} (${label})\n\nयहाँ आपकी सामग्री खुल गई है। (आप Firestore या अलग नोट्स फ़ाइल से इस अध्याय के प्रश्न/हल जोड़ सकते हैं।)`;
+ box.innerText=`${activeSubject.name} — अध्याय ${chapterNo} (${label})\n\nयहाँ आपकी सामग्री खुल गई है।`;
  box.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
@@ -230,58 +238,40 @@ function renderSubjects(){
  grid.querySelectorAll("[data-sub]").forEach(btn=>{
   btn.addEventListener("click",()=>{
    activeSubject=SUBJECTS.find(s=>s.id===btn.dataset.sub)||SUBJECTS[0];
-   activeChapter=activeSubject.chapters[0];
+   activeChapter=null;
    document.getElementById("readerBox").style.display="none";
+   document.getElementById("chapterDetailBox").style.display="none";
+   document.getElementById("chapterListBox").style.display="block";
    renderSubjects();
-   renderChapterPanel();
+   renderChapterList();
   });
  });
 }
 
-function renderChapterPanel(){
- document.getElementById("selectedSubjectTitle").innerText=`${activeSubject.name} — अध्याय चुनें`;
+function renderChapterList(){
+ document.getElementById("selectedSubjectTitle").innerText=
+  `${activeSubject.name} — सभी अध्याय (${activeSubject.chapters.length})`;
 
- const bar=document.getElementById("chapterBar");
- bar.innerHTML=activeSubject.chapters.map(ch=>`
-  <button type="button" class="chap-pill ${ch===activeChapter?"active":""}" data-ch="${ch}">
-   अध्याय ${ch}
-  </button>
- `).join("");
-
- bar.querySelectorAll("[data-ch]").forEach(btn=>{
-  btn.addEventListener("click",()=>{
-   activeChapter=Number(btn.dataset.ch);
-   document.getElementById("readerBox").style.display="none";
-   renderChapterPanel();
-  });
- });
-
- document.getElementById("freeContentText").innerText=
-  `${activeSubject.name}, अध्याय ${activeChapter} का परिचय, मुख्य सूत्र/सारांश और 2 सैंपल प्रश्न यहाँ मुफ़्त उपलब्ध हैं।`;
-
- const packGrid=document.getElementById("packGrid");
- packGrid.innerHTML=CHAPTER_PACKS.map(pack=>{
-  const unlocked=isPackUnlocked(activeSubject.id,activeChapter,pack.id);
+ const listGrid=document.getElementById("chapterListGrid");
+ listGrid.innerHTML=activeSubject.chapters.map(ch=>{
+  const hasFull=isPackUnlocked(activeSubject.id,ch,"chapter_full") ||
+                  unlockedKeys.has(`subject_full:${activeSubject.id}:all`);
   return `
-   <div class="pack-card">
-    <div class="pack-title">${pack.label}</div>
-    <div class="pack-price">${unlocked?"✅ अनलॉक":"₹"+pack.price}</div>
-    ${
-     unlocked
-      ? `<button type="button" class="btn-unlocked" data-open="${pack.id}">पढ़ें</button>`
-      : `<button type="button" class="btn-pay" data-buy="${pack.id}">Razorpay से खरीदें (₹${pack.price})</button>`
-    }
-   </div>
+   <button type="button" class="sub-btn" data-open-ch="${ch}">
+    अध्याय ${ch}<br>
+    <small>${hasFull ? "✅ अनलॉक" : "खोलें / खरीदें"}</small>
+   </button>
   `;
  }).join("");
 
- packGrid.querySelectorAll("[data-open]").forEach(btn=>{
-  const pack=CHAPTER_PACKS.find(p=>p.id===btn.dataset.open);
-  btn.addEventListener("click",()=>openContentReader(activeSubject.id,activeChapter,pack.id,pack.label));
- });
-
- packGrid.querySelectorAll("[data-buy]").forEach(btn=>{
-  btn.addEventListener("click",()=>buyItem(activeSubject.id,activeChapter,btn.dataset.buy,btn));
+ listGrid.querySelectorAll("[data-open-ch]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+   activeChapter=Number(btn.dataset.openCh);
+   document.getElementById("chapterListBox").style.display="none";
+   document.getElementById("chapterDetailBox").style.display="block";
+   document.getElementById("readerBox").style.display="none";
+   renderChapterDetail();
+  });
  });
 
  const fullBtn=document.getElementById("buySubjectFullBtn");
@@ -297,11 +287,51 @@ function renderChapterPanel(){
  }
 }
 
+function renderChapterDetail(){
+ document.getElementById("chapterDetailTitle").innerText=
+  `${activeSubject.name} — अध्याय ${activeChapter}`;
+
+ document.getElementById("freeContentText").innerText=
+  `${activeSubject.name}, अध्याय ${activeChapter} का परिचय, मुख्य सूत्र/सारांश और 2 सैंपल प्रश्न यहाँ मुफ़्त उपलब्ध हैं।`;
+
+ const packGrid=document.getElementById("packGrid");
+ packGrid.innerHTML=CHAPTER_PACKS.map(pack=>{
+  const unlocked=isPackUnlocked(activeSubject.id,activeChapter,pack.id);
+  return `
+   <div class="pack-card">
+    <div class="pack-title">${pack.label}</div>
+    <div class="pack-price">${unlocked?"✅ अनलॉक":"₹"+pack.price}</div>
+    ${
+     unlocked
+      ? `<button type="button" class="btn-unlocked" data-open="${pack.id}">पढ़ें</button>`
+      : `<button type="button" class="btn-pay" data-buy="${pack.id}">खरीदें (₹${pack.price})</button>`
+    }
+   </div>
+  `;
+ }).join("");
+
+ packGrid.querySelectorAll("[data-open]").forEach(btn=>{
+  const pack=CHAPTER_PACKS.find(p=>p.id===btn.dataset.open);
+  btn.addEventListener("click",()=>openContentReader(activeSubject.id,activeChapter,pack.id,pack.label));
+ });
+
+ packGrid.querySelectorAll("[data-buy]").forEach(btn=>{
+  btn.addEventListener("click",()=>buyItem(activeSubject.id,activeChapter,btn.dataset.buy,btn));
+ });
+}
+
+document.getElementById("backToChaptersBtn").addEventListener("click",()=>{
+ document.getElementById("chapterDetailBox").style.display="none";
+ document.getElementById("chapterListBox").style.display="block";
+ activeChapter=null;
+ renderChapterList();
+});
+
 async function buyItem(subjectId,chapterNo,itemType,btnEl){
  if(!currentUser)return;
  const statusEl=document.getElementById("payStatus");
  if(typeof window.Razorpay!=="function"){
-  statusEl.innerText="Razorpay Checkout लोड नहीं हुआ। पेज रीफ़्रेश करें।";
+  statusEl.innerText="भुगतान विंडो लोड नहीं हुई। पेज रीफ़्रेश करें।";
   return;
  }
 
@@ -314,11 +344,11 @@ async function buyItem(subjectId,chapterNo,itemType,btnEl){
 
  try{
   const idToken=await currentUser.getIdToken(true);
-  const orderRes=await fetch(`${WORKER_BASE}/create-order`,{
+  const orderRes=await fetchWithTimeout(`${WORKER_BASE}/create-order`,{
    method:"POST",
    headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
    body:JSON.stringify({subjectId,chapterNo,itemType})
-  });
+  },8000);
   const orderData=await orderRes.json().catch(()=>({}));
   if(!orderRes.ok || !orderData.orderId)throw new Error(orderData.error||"ऑर्डर नहीं बन पाया।");
 
@@ -338,7 +368,7 @@ async function buyItem(subjectId,chapterNo,itemType,btnEl){
     statusEl.innerText="भुगतान सत्यापित किया जा रहा है...";
     try{
      const freshToken=await currentUser.getIdToken(true);
-     const verifyRes=await fetch(`${WORKER_BASE}/verify-payment`,{
+     const verifyRes=await fetchWithTimeout(`${WORKER_BASE}/verify-payment`,{
       method:"POST",
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+freshToken},
       body:JSON.stringify({
@@ -349,7 +379,7 @@ async function buyItem(subjectId,chapterNo,itemType,btnEl){
        chapterNo,
        itemType
       })
-     });
+     },8000);
      const verifyData=await verifyRes.json().catch(()=>({}));
      if(!verifyRes.ok || verifyData.verified!==true)throw new Error(verifyData.error||"सत्यापन विफल।");
 
@@ -416,7 +446,11 @@ async function loadPurchasesAndHistory(uid){
  }catch{}
 
  renderSubjects();
- renderChapterPanel();
+ if(activeChapter){
+  renderChapterDetail();
+ }else if(document.getElementById("chapterListBox").style.display!=="none"){
+  renderChapterList();
+ }
 
  try{
   const pSnap=await getDocs(query(collection(db,"payments"),where("uid","==",uid)));
@@ -481,36 +515,4 @@ onAuthStateChanged(auth,async user=>{
 
   if(check.fallback){
    noticeEl.style.display="block";
-   noticeEl.innerText="नोट: सर्वर वेरिफ़िकेशन बैकअप मोड में चल रहा है।";
-  }
-
-  await loadPurchasesAndHistory(user.uid);
-  loadingEl.style.display="none";
-  dashboardEl.style.display="block";
- }catch(err){
-  loadingEl.innerText="जानकारी लोड नहीं हुई: "+(err?.message||"त्रुटि");
- }
-});
-
-async function logout(){
- const btn=document.getElementById("logoutBtn");
- btn.disabled=true;
- await signOut(auth);
- window.location.replace("index.html");
-}
-document.getElementById("logoutBtn").addEventListener("click",logout);
-document.getElementById("navLogout").addEventListener("click",e=>{e.preventDefault();logout();});
-
-document.getElementById("shareBtn").addEventListener("click",async()=>{
- if(!currentUser)return;
- const code="MPB-"+currentUser.uid.substring(0,8).toUpperCase();
- const link="https://veerbhagatsinghgma2338-prog.github.io/mp-board-online-class/?ref="+encodeURIComponent(code);
- const text=`MP Board Online Class पर कक्षा 10वीं की तैयारी करें। मेरा Referral Code: ${code}\n${link}`;
- try{
-  if(navigator.share)await navigator.share({title:"MP Board Online Class",text,url:link});
-  else{await navigator.clipboard.writeText(text);document.getElementById("shareMessage").innerText="शेयर लिंक कॉपी हो गया है।";}
- }catch{}
-});
-</script>
-</body>
-</html>
+   noticeEl.innerText="नोट: सर्
