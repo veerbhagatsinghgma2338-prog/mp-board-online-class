@@ -3,115 +3,251 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>अध्याय विवरण</title>
+<title>गणित — अध्याय 1</title>
 <style>
+*{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
 header{background:#123c83;color:#fff;padding:16px;text-align:center}
-main{max-width:720px;margin:auto;padding:14px}
+header h1{margin:0;font-size:22px}
+main{max-width:760px;margin:auto;padding:14px}
 .card{background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
-.free{background:#ecfdf5;border:1px solid #86efac;padding:14px;border-radius:10px;text-align:center}
-.center-list{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:16px}
-.pack{width:100%;max-width:360px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;text-align:center}
-.btn{border:0;padding:10px 18px;border-radius:8px;background:#1456a0;color:#fff;font-weight:bold;cursor:pointer;min-width:160px;margin-top:6px}
-.unlocked{background:#16834a}
 .back{display:inline-block;margin-bottom:10px;text-decoration:none;background:#e2e8f0;color:#0f172a;padding:8px 12px;border-radius:8px;font-weight:bold}
-.reader{margin-top:14px;background:#eff6ff;border-left:4px solid #123c83;padding:12px;border-radius:8px;display:none;white-space:pre-line}
+.free{background:#ecfdf5;border:1px solid #86efac;padding:14px;border-radius:10px;line-height:1.6}
+.center-list{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:18px}
+.pack{width:100%;max-width:380px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;text-align:center}
+.pack-title{font-weight:bold;font-size:16px;margin-bottom:8px}
+.btn{border:0;padding:11px 20px;border-radius:8px;background:#1456a0;color:#fff;font-weight:bold;cursor:pointer;min-width:170px}
+.btn.unlocked{background:#16834a}
+.btn:disabled{opacity:0.65;cursor:not-allowed}
+#status{text-align:center;font-weight:bold;margin-top:14px}
+.reader{margin-top:16px;background:#eff6ff;border-left:4px solid #123c83;padding:16px;border-radius:10px;display:none;white-space:pre-line;line-height:1.65}
 </style>
 </head>
 <body>
-<header><h1 id="title">➗ गणित — अध्याय</h1></header>
+<header>
+  <h1 id="pageTitle">➗ गणित — अध्याय 1: वास्तविक संख्याएँ</h1>
+</header>
+
 <main>
   <a class="back" href="math.html">← सभी अध्याय</a>
+
   <div class="card">
     <div class="free">
-      <strong>🆓 मुफ़्त सामग्री</strong>
+      <strong>🆓 मुफ़्त सामग्री (परिचय व मुख्य सूत्र)</strong>
       <p id="freeText" style="margin:8px 0 0"></p>
     </div>
+
     <div id="packs" class="center-list"></div>
-    <p id="status" style="text-align:center;font-weight:bold"></p>
+    <p id="status"></p>
     <div id="reader" class="reader"></div>
   </div>
 </main>
+
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import { getFirestore, doc, setDoc, collection, addDoc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
-const firebaseConfig={apiKey:"AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",authDomain:"mp-board-online-class.firebaseapp.com",projectId:"mp-board-online-class",storageBucket:"mp-board-online-class.firebasestorage.app",messagingSenderId:"385417987427",appId:"1:385417987:web:d8e5196797b3868970bf56",measurementId:"G-8D1V76HH4M"};
-const WORKER_BASE="https://mp-board-payment.ramsanehyadav11.workers.dev";
-const app=initializeApp(firebaseConfig); const auth=getAuth(app); const db=getFirestore(app);
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
 
-const ch=Number(new URLSearchParams(location.search).get("ch")||1);
-document.getElementById("title").innerText=`➗ गणित — अध्याय ${ch}`;
-document.getElementById("freeText").innerText=`अध्याय ${ch} का परिचय, मुख्य सूत्र और 2 सैंपल प्रश्न यहाँ मुफ़्त उपलब्ध हैं।`;
+const WORKER_BASE = "https://mp-board-payment.ramsanehyadav11.workers.dev";
 
-const PACKS=[
-  {id:"mcq",label:"विकल्प",price:2},
-  {id:"imp_q",label:"महत्वपूर्ण प्रश्न",price:3},
-  {id:"imp_qa",label:"महत्वपूर्ण प्रश्न व हल",price:5},
-  {id:"chapter_full",label:"पूरा चैप्टर",price:8}
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const ch = Number(new URLSearchParams(location.search).get("ch") || 1);
+
+const CHAPTER_DATA = {
+  1: {
+    name: "वास्तविक संख्याएँ",
+    free: "दो धनात्मक पूर्णांकों a और b के लिए HCF(a, b) × LCM(a, b) = a × b होता है। अभाज्य गुणनखंड विधि से HCF और LCM निकाले जाते हैं।",
+    mcq: "1. √2 कौन-सी संख्या है? (A) परिमेय (B) अपरिमेय (C) पूर्णांक (D) प्राकृत — उत्तर: (B)\n2. 6 और 20 का HCF क्या है? — उत्तर: 2\n3. 6 और 20 का LCM क्या है? — उत्तर: 60",
+    imp_q: "1. अभाज्य गुणनखंड विधि से 96 और 404 का HCF और LCM ज्ञात कीजिए।\n2. सिद्ध कीजिए कि √5 एक अपरिमेय संख्या है।\n3. व्याख्या कीजिए कि 7 × 11 × 13 + 13 भाज्य संख्या क्यों है?",
+    imp_qa: "प्रश्न 1: 6 और 20 का HCF व LCM निकालें।\nहल: 6 = 2 × 3, 20 = 2² × 5\nHCF = 2, LCM = 2² × 3 × 5 = 60\n\nप्रश्न 2: HCF × LCM जाँचें।\nहल: 2 × 60 = 120 और 6 × 20 = 120 (सत्यापित)",
+    chapter_full: "पूरा अध्याय नोट्स:\n• अंकगणित की आधारभूत प्रमेय\n• HCF व LCM के सूत्र\n• अपरिमेयता के प्रश्न\n• सभी महत्वपूर्ण बहुविकल्पीय व दीर्घ उत्तरीय प्रश्न"
+  }
+};
+
+const data = CHAPTER_DATA[ch] || {
+  name: `अध्याय ${ch}`,
+  free: `अध्याय ${ch} का परिचय और मुख्य सूत्र यहाँ मुफ़्त उपलब्ध हैं।`,
+  mcq: `अध्याय ${ch} के महत्वपूर्ण बहुविकल्पीय प्रश्न।`,
+  imp_q: `अध्याय ${ch} के महत्वपूर्ण प्रश्न।`,
+  imp_qa: `अध्याय ${ch} के महत्वपूर्ण प्रश्न व हल।`,
+  chapter_full: `अध्याय ${ch} के पूरे नोट्स।`
+};
+
+document.getElementById("pageTitle").innerText = `➗ गणित — अध्याय ${ch}: ${data.name}`;
+document.getElementById("freeText").innerText = data.free;
+
+const PACKS = [
+  { id: "mcq", label: "विकल्प", price: 2 },
+  { id: "imp_q", label: "महत्वपूर्ण प्रश्न", price: 3 },
+  { id: "imp_qa", label: "महत्वपूर्ण प्रश्न व हल", price: 5 },
+  { id: "chapter_full", label: "पूरा चैप्टर", price: 8 }
 ];
 
-let currentUser=null, unlocked=new Set();
+let currentUser = null;
+let unlocked = new Set();
 
-async function refreshUnlock(){
-  unlocked=new Set();
-  if(!currentUser)return;
-  const snap=await getDocs(query(collection(db,"enrollments"),where("uid","==",currentUser.uid),where("subjectId","==","math")));
-  snap.forEach(d=>{
-    const x=d.data();
-    if(x.itemType==="subject_full")unlocked.add("all");
-    if(Number(x.chapterNo)===ch)unlocked.add(x.itemType);
-  });
+async function refreshUnlock() {
+  unlocked = new Set();
+  if (!currentUser) return;
+  try {
+    const snap = await getDocs(
+      query(collection(db, "enrollments"), where("uid", "==", currentUser.uid), where("subjectId", "==", "math"))
+    );
+    snap.forEach(d => {
+      const x = d.data();
+      if (x.itemType === "subject_full") unlocked.add("all");
+      if (Number(x.chapterNo) === ch) unlocked.add(x.itemType);
+    });
+  } catch {}
   renderPacks();
 }
 
-function renderPacks(){
-  const box=document.getElementById("packs");
-  const isAll=unlocked.has("all")||unlocked.has("chapter_full");
-  box.innerHTML=PACKS.map(p=>{
-    const ok=isAll||unlocked.has(p.id);
-    return `<div class="pack"><strong>${p.label}</strong><br>
-      ${ok?`<button class="btn unlocked" data-open="${p.label}">पढ़ें</button>`:`<button class="btn" data-buy="${p.id}" data-price="${p.price}" data-label="${p.label}">खरीदें ₹${p.price}</button>`}
-    </div>`;
+function renderPacks() {
+  const box = document.getElementById("packs");
+  const isAll = unlocked.has("all") || unlocked.has("chapter_full");
+
+  box.innerHTML = PACKS.map(p => {
+    const ok = isAll || unlocked.has(p.id);
+    return `
+      <div class="pack">
+        <div class="pack-title">${p.label}</div>
+        ${
+          ok
+            ? `<button class="btn unlocked" type="button" data-open="${p.id}" data-label="${p.label}">पढ़ें</button>`
+            : `<button class="btn" type="button" data-buy="${p.id}" data-price="${p.price}" data-label="${p.label}">खरीदें ₹${p.price}</button>`
+        }
+      </div>
+    `;
   }).join("");
 
-  box.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{
-    const r=document.getElementById("reader");
-    r.style.display="block";
-    r.innerText=`गणित — अध्याय ${ch} (${b.dataset.open})\n\nयहाँ सामग्री खुल गई है।`;
-  }));
-
-  box.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(b.dataset.buy,Number(b.dataset.price),b.dataset.label)));
-}
-
-async function buy(itemType,price,label){
-  const st=document.getElementById("status");
-  st.innerText="ऑर्डर बन रहा है...";
-  const token=await currentUser.getIdToken(true);
-  const res=await fetch(`${WORKER_BASE}/create-order`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({subjectId:"math",chapterNo:ch,itemType})});
-  const ord=await res.json();
-  if(!res.ok||!ord.orderId){st.innerText=ord.error||"त्रुटि";return;}
-  const rzp=new window.Razorpay({
-    key:ord.keyId,amount:ord.amount,currency:"INR",name:"MP Board Online Class",description:`गणित अध्याय ${ch} - ${label}`,order_id:ord.orderId,
-    handler:async resp=>{
-      const t2=await currentUser.getIdToken(true);
-      const vr=await fetch(`${WORKER_BASE}/verify-payment`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+t2},body:JSON.stringify({...resp,subjectId:"math",chapterNo:ch,itemType})});
-      const v=await vr.json();
-      if(!vr.ok||!v.verified){st.innerText="सत्यापन विफल";return;}
-      await addDoc(collection(db,"payments"),{uid:currentUser.uid,subjectId:"math",chapterNo:ch,itemType,itemLabel:label,amount:price,orderId:resp.razorpay_order_id,paymentId:resp.razorpay_payment_id,status:"paid",createdAt:serverTimestamp()});
-      await setDoc(doc(db,"enrollments",`${currentUser.uid}_math_${ch}_${itemType}`),{uid:currentUser.uid,subjectId:"math",chapterNo:ch,itemType,unlocked:true,updatedAt:serverTimestamp()},{merge:true});
-      st.innerText=`${label} अनलॉक हो गया!`;
-      await refreshUnlock();
-    }
+  box.querySelectorAll("[data-open]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const r = document.getElementById("reader");
+      r.style.display = "block";
+      r.innerText = `${data.name} — ${btn.dataset.label}\n\n${data[btn.dataset.open] || ""}`;
+      r.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
   });
-  rzp.open();
+
+  box.querySelectorAll("[data-buy]").forEach(btn => {
+    btn.addEventListener("click", () => buy(btn.dataset.buy, Number(btn.dataset.price), btn.dataset.label, btn));
+  });
 }
 
-onAuthStateChanged(auth,async u=>{
-  if(!u){location.replace("index.html");return;}
-  currentUser=u;
+async function buy(itemType, price, label, btnEl) {
+  if (!currentUser) return;
+  const st = document.getElementById("status");
+  if (typeof window.Razorpay !== "function") {
+    st.innerText = "पेमेंट विंडो लोड नहीं हुई। पेज रीफ़्रेश करें।";
+    return;
+  }
+
+  btnEl.disabled = true;
+  st.innerText = "ऑर्डर बनाया जा रहा है...";
+
+  try {
+    const token = await currentUser.getIdToken(true);
+    const res = await fetch(`${WORKER_BASE}/create-order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ subjectId: "math", chapterNo: ch, itemType })
+    });
+    const ord = await res.json().catch(() => ({}));
+    if (!res.ok || !ord.orderId) throw new Error(ord.error || "ऑर्डर नहीं बन पाया।");
+
+    const rzp = new window.Razorpay({
+      key: ord.keyId,
+      amount: ord.amount,
+      currency: ord.currency || "INR",
+      name: "MP Board Online Class",
+      description: `गणित अध्याय ${ch} - ${label}`,
+      order_id: ord.orderId,
+      handler: async resp => {
+        st.innerText = "भुगतान सत्यापित किया जा रहा है...";
+        try {
+          const t2 = await currentUser.getIdToken(true);
+          const vr = await fetch(`${WORKER_BASE}/verify-payment`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + t2 },
+            body: JSON.stringify({
+              razorpay_order_id: resp.razorpay_order_id,
+              razorpay_payment_id: resp.razorpay_payment_id,
+              razorpay_signature: resp.razorpay_signature,
+              subjectId: "math",
+              chapterNo: ch,
+              itemType
+            })
+          });
+          const v = await vr.json().catch(() => ({}));
+          if (!vr.ok || !v.verified) throw new Error(v.error || "सत्यापन विफल।");
+
+          await addDoc(collection(db, "payments"), {
+            uid: currentUser.uid,
+            subjectId: "math",
+            subjectName: "➗ गणित",
+            chapterNo: ch,
+            itemType,
+            itemLabel: label,
+            amount: price,
+            orderId: resp.razorpay_order_id,
+            paymentId: resp.razorpay_payment_id,
+            status: "paid",
+            createdAt: serverTimestamp()
+          });
+
+          await setDoc(
+            doc(db, "enrollments", `${currentUser.uid}_math_${ch}_${itemType}`),
+            { uid: currentUser.uid, subjectId: "math", chapterNo: ch, itemType, unlocked: true, updatedAt: serverTimestamp() },
+            { merge: true }
+          );
+
+          st.innerText = `सफल! ${label} अनलॉक हो गया।`;
+          await refreshUnlock();
+        } catch (err) {
+          st.innerText = "त्रुटि: " + (err?.message || "सत्यापन विफल");
+          btnEl.disabled = false;
+        }
+      },
+      modal: {
+        ondismiss: () => {
+          st.innerText = "भुगतान रद्द किया गया।";
+          btnEl.disabled = false;
+        }
+      }
+    });
+
+    rzp.on("payment.failed", resp => {
+      st.innerText = "भुगतान विफल: " + (resp?.error?.description || "दोबारा कोशिश करें");
+      btnEl.disabled = false;
+    });
+
+    rzp.open();
+  } catch (err) {
+    st.innerText = "त्रुटि: " + (err?.message || "ऑर्डर त्रुटि");
+    btnEl.disabled = false;
+  }
+}
+
+onAuthStateChanged(auth, async u => {
+  if (!u) {
+    location.replace("index.html");
+    return;
+  }
+  currentUser = u;
   await refreshUnlock();
 });
 </script>
