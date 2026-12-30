@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>अध्याय Doubt — MP Board Online Class</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
+header{background:#123c83;color:#fff;padding:16px;text-align:center}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 8px #ccd5e5;margin-bottom:14px}
+.rule{background:#fff7ed;border:1px solid #fdba74;padding:14px;border-radius:10px;line-height:1.6}
+.btn{border:0;padding:12px 18px;border-radius:8px;background:#1456a0;color:#fff;font-weight:bold;cursor:pointer}
+.btn-green{background:#16834a}
+.modes{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+textarea,input[type="text"]{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-top:8px}
+.hidden{display:none}
+.back{display:inline-block;margin-bottom:10px;text-decoration:none;background:#e2e8f0;color:#0f172a;padding:8px 12px;border-radius:8px;font-weight:bold}
+.item{border-top:1px solid #e2e8f0;padding:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">❓ अध्याय Doubt</h1>
+</header>
+
+<main>
+  <a class="back" id="backLink" href="chapter1.html?ch=1">← अध्याय पर वापस</a>
+
+  <div class="card rule">
+    <strong>📌 डाउट पूछने की प्रक्रिया (नियम):</strong>
+    <ol style="margin:8px 0 0;padding-left:20px">
+      <li><strong>1 पेमेंट = 1 डाउट:</strong> एक भुगतान पर केवल एक ही प्रश्न पूछा जा सकेगा।</li>
+      <li>पेमेंट सफल होने के बाद नीचे <strong>फ़ोटो अपलोड</strong>, <strong>कैमरा</strong>, या <strong>प्रश्न टाइप</strong> का विकल्प खुलेगा।</li>
+      <li><strong>अगले डाउट के लिए दोबारा पेमेंट</strong> करनी होगी।</li>
+    </ol>
+  </div>
+
+  <div class="card" id="payBox">
+    <p><strong>शुल्क:</strong> <span id="priceText">₹5</span> (1 डाउट पास)</p>
+    <button class="btn" id="buyDoubtBtn" type="button">1 डाउट के लिए भुगतान करें</button>
+    <p id="status"></p>
+  </div>
+
+  <div class="card hidden" id="askBox">
+    <h3>अपना 1 डाउट भेजें (पास सक्रिय)</h3>
+    <div class="modes">
+      <button class="btn" type="button" data-mode="upload">📁 फ़ोटो अपलोड</button>
+      <button class="btn" type="button" data-mode="camera">📷 कैमरा</button>
+      <button class="btn" type="button" data-mode="text">⌨️ प्रश्न टाइप करें</button>
+    </div>
+
+    <input id="fileInput" type="file" accept="image/*" class="hidden">
+    <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden">
+    <textarea id="questionText" rows="4" placeholder="अपना प्रश्न यहाँ लिखें (फ़ोटो के साथ भी नोट लिख सकते हैं)..."></textarea>
+    <div style="margin-top:12px">
+      <button class="btn btn-green" id="submitDoubtBtn" type="button">डाउट सबमिट करें (1 पास उपयोग होगा)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>इस अध्याय के मेरे डाउट रिकॉर्ड</h3>
+    <div id="myDoubts">लोड हो रहा है...</div>
+  </div>
+</main>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import {
+  getFirestore, collection, query, where, getDocs, addDoc, doc,
+  runTransaction, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
+const WORKER_BASE = "https://mp-board-payment.ramsanehyadav11.workers.dev";
+const DOUBT_PRICE = 5;
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const params = new URLSearchParams(location.search);
+const subjectId = params.get("sub") || "math";
+const ch = Number(params.get("ch") || 1);
+
+document.getElementById("title").innerText = `❓ अध्याय ${ch} — Doubt`;
+document.getElementById("backLink").href = `chapter1.html?ch=${ch}`;
+document.getElementById("priceText").innerText = `₹${DOUBT_PRICE}`;
+
+let currentUser = null;
+let activePassId = null;
+let selectedMode = "text";
+let chosenFile = null;
+
+document.querySelectorAll("[data-mode]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    selectedMode = btn.dataset.mode;
+    document.getElementById("fileInput").classList.toggle("hidden", selectedMode !== "upload");
+    document.getElementById("cameraInput").classList.toggle("hidden", selectedMode !== "camera");
+  });
+});
+
+document.getElementById("fileInput").addEventListener("change", e => { chosenFile = e.target.files[0] || null; });
+document.getElementById("cameraInput").addEventListener("change", e => { chosenFile = e.target.files[0] || null; });
+
+async function checkPassAndDoubts() {
+  if (!currentUser) return;
+  const passSnap = await getDocs(
+    query(
+      collection(db, "doubt_passes"),
+      where("uid", "==", currentUser.uid),
+      where("subjectId", "==", subjectId),
+      where("chapterNo", "==", ch),
+      where("used", "==", false)
+    )
+  );
+  activePassId = passSnap.empty ? null : passSnap.docs[0].id;
+  document.getElementById("askBox").classList.toggle("hidden", !activePassId);
+  document.getElementById("payBox").classList.toggle("hidden", !!activePassId);
+
+  const dSnap = await getDocs(
+    query(
+      collection(db, "doubts"),
+      where("uid", "==", currentUser.uid),
+      where("subjectId", "==", subjectId),
+      where("chapterNo", "==", ch)
+    )
+  );
+  const rows = [];
+  dSnap.forEach(d => {
+    const x = d.data();
+    rows.push(`<div class="item"><strong>[${x.mode}]</strong> ${x.questionText || "(फ़ोटो संलग्न)"} — <em>${x.status || "open"}</em></div>`);
+  });
+  document.getElementById("myDoubts").innerHTML = rows.join("") || "अभी कोई डाउट नहीं है।";
+}
+
+document.getElementById("buyDoubtBtn").addEventListener("click", async () => {
+  const st = document.getElementById("status");
+  const token = await currentUser.getIdToken(true);
+  const res = await fetch(`${WORKER_BASE}/create-order`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+    body: JSON.stringify({ subjectId, chapterNo: ch, itemType: "doubt_1" })
+  });
+  const ord = await res.json().catch(() => ({}));
+  if (!res.ok || !ord.orderId) { st.innerText = ord.error || "ऑर्डर नहीं बन पाया।"; return; }
+
+  const rzp = new window.Razorpay({
+    key: ord.keyId,
+    amount: ord.amount,
+    currency: ord.currency || "INR",
+    name: "MP Board Online Class",
+    description: `अध्याय ${ch} - 1 Doubt Pass`,
+    order_id: ord.orderId,
+    handler: async resp => {
+      const t2 = await currentUser.getIdToken(true);
+      const vr = await fetch(`${WORKER_BASE}/verify-payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + t2 },
+        body: JSON.stringify({ ...resp, subjectId, chapterNo: ch, itemType: "doubt_1" })
+      });
+      const v = await vr.json().catch(() => ({}));
+      if (!vr.ok || !v.verified) { st.innerText = "सत्यापन विफल।"; return; }
+
+      await addDoc(collection(db, "payments"), {
+        uid: currentUser.uid, subjectId, chapterNo: ch,
+        itemType: "doubt_1", itemLabel: "1 Doubt Pass", amount: DOUBT_PRICE,
+        orderId: resp.razorpay_order_id, paymentId: resp.razorpay_payment_id,
+        status: "paid", createdAt: serverTimestamp()
+      });
+      await addDoc(collection(db, "doubt_passes"), {
+        uid: currentUser.uid, subjectId, chapterNo: ch,
+        used: false, orderId: resp.razorpay_order_id, createdAt: serverTimestamp()
+      });
+      st.innerText = "पेमेंट सफल! अब आप 1 डाउट पूछ सकते हैं।";
+      await checkPassAndDoubts();
+    }
+  });
+  rzp.open();
+});
+
+document.getElementById("submitDoubtBtn").addEventListener("click", async () => {
+  if (!activePassId) return;
+  const text = document.getElementById("questionText").value.trim();
+  if (!text && !chosenFile) {
+    alert("कृपया फ़ोटो चुनें/लें या प्रश्न टाइप करें।");
+    return;
+  }
+
+  const passRef = doc(db, "doubt_passes", activePassId);
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(passRef);
+    if (!snap.exists() || snap.data().used === true) {
+      throw new Error("यह डाउट पास पहले ही उपयोग हो चुका है।");
+    }
+    tx.update(passRef, { used: true, usedAt: serverTimestamp() });
+  });
+
+  await addDoc(collection(db, "doubts"), {
+    uid: currentUser.uid,
+    passId: activePassId,
+    subjectId,
+    chapterNo: ch,
+    mode: selectedMode,
+    questionText: text,
+    hasImage: !!chosenFile,
+    fileName: chosenFile ? chosenFile.name : null,
+    status: "open",
+    createdAt: serverTimestamp()
+  });
+
+  document.getElementById("questionText").value = "";
+  chosenFile = null;
+  alert("आपका 1 डाउट दर्ज हो गया। अगले डाउट के लिए नया पेमेंट करना होगा।");
+  await checkPassAndDoubts();
+});
+
+onAuthStateChanged(auth, async u => {
+  if (!u) { location.replace("index.html"); return; }
+  currentUser = u;
+  await checkPassAndDoubts();
+});
+</script>
+</body>
+</html>
