@@ -15,13 +15,14 @@ main{max-width:900px;margin:auto;padding:14px}
 .logout{background:#c62828;color:#fff;border:0;padding:8px 14px;border-radius:8px;font-weight:bold;cursor:pointer}
 .card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #ccd5e5}
 label{display:block;font-weight:bold;margin:8px 0 4px}
-input,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;background:#fff}
 textarea{min-height:90px}
 .btn{background:#1455ad;color:#fff;border:0;padding:11px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:10px}
 .item{border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:12px;margin-bottom:10px}
 .meta{font-size:12px;color:#475569;margin-bottom:6px}
 .badge{background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:999px;font-weight:bold}
 .status{margin-top:10px;font-weight:bold}
+.hint{font-size:12px;color:#475569;margin-top:4px}
 </style>
 </head>
 <body>
@@ -41,12 +42,21 @@ textarea{min-height:90px}
   <div class="card">
     <h3 style="margin-top:0">नया Admin SMS भेजें</h3>
     <form id="smsForm">
-      <label for="smsTarget">किसके लिए (UID या all)</label>
-      <input id="smsTarget" type="text" value="all" required>
+      <label for="studentSearch">छात्र खोजें (नाम / क्लास / ईमेल)</label>
+      <input id="studentSearch" type="search" placeholder="यहाँ टाइप करें (जैसे: राहुल, 10th) या खाली छोड़ें...">
+
+      <label for="recipientSelect">किसके लिए चुनें</label>
+      <select id="recipientSelect" required>
+        <option value="all">📢 सभी छात्र (All Students)</option>
+      </select>
+      <div class="hint" id="studentCountHint">छात्र सूची लोड हो रही है...</div>
+
       <label for="smsTitle">शीर्षक</label>
       <input id="smsTitle" type="text" placeholder="जैसे: परीक्षा सूचना" required>
+
       <label for="smsMessage">संदेश</label>
       <textarea id="smsMessage" placeholder="यहाँ SMS लिखें..." required></textarea>
+
       <button class="btn" type="submit">SMS भेजें</button>
     </form>
     <div class="status" id="smsStatus"></div>
@@ -79,6 +89,82 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 let currentUser = null;
 
+const studentMap = new Map();
+let studentList = [];
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getRecipientLabel(uid, fallbackName = "") {
+  if (uid === "all") return "सभी छात्र (All)";
+  return studentMap.get(uid) || fallbackName || uid;
+}
+
+async function loadStudentsForSms() {
+  const selectEl = document.getElementById("recipientSelect");
+  const searchEl = document.getElementById("studentSearch");
+  const hintEl = document.getElementById("studentCountHint");
+
+  studentMap.clear();
+  studentList = [];
+
+  try {
+    const snap = await getDocs(collection(db, "users"));
+    snap.forEach(docSnap => {
+      const d = docSnap.data() || {};
+      const role = String(d.role || "student").toLowerCase();
+      if (role === "admin" || docSnap.id === ADMIN_UID) return;
+
+      const name = d.name || d.fullName || d.displayName || d.email || docSnap.id;
+      const cls = d.className || d.class || "";
+      const label = cls ? `${name} (${cls})` : name;
+
+      studentMap.set(docSnap.id, label);
+      studentList.push({
+        uid: docSnap.id,
+        label,
+        searchText: `${name} ${cls} ${d.email || ""}`.toLowerCase()
+      });
+    });
+
+    studentList.sort((a, b) => a.label.localeCompare(b.label, "hi"));
+    hintEl.textContent = `कुल छात्र: ${studentList.length}`;
+  } catch (err) {
+    console.error("USERS LOAD ERROR:", err);
+    hintEl.textContent = "छात्र सूची लोड नहीं हो सकी (केवल All उपलब्ध है)।";
+  }
+
+  function renderOptions(filterText = "") {
+    const previousValue = selectEl.value || "all";
+    const q = filterText.trim().toLowerCase();
+    const filtered = q
+      ? studentList.filter(s => s.searchText.includes(q))
+      : studentList;
+
+    selectEl.innerHTML = `<option value="all">📢 सभी छात्र (All Students)</option>`;
+    for (const s of filtered) {
+      const opt = document.createElement("option");
+      opt.value = s.uid;
+      opt.textContent = s.label;
+      selectEl.appendChild(opt);
+    }
+
+    if ([...selectEl.options].some(o => o.value === previousValue)) {
+      selectEl.value = previousValue;
+    } else {
+      selectEl.value = "all";
+    }
+  }
+
+  renderOptions(searchEl.value);
+  searchEl.oninput = () => renderOptions(searchEl.value);
+}
+
 async function loadSms() {
   const box = document.getElementById("smsList");
   const snap = await getDocs(collection(db, "student_sms"));
@@ -94,9 +180,11 @@ async function loadSms() {
       rSnap.forEach(rd => { const v = Number(rd.data()?.rating || 0); if (v >= 1 && v <= 5) { sum += v; cnt++; } });
     } catch {}
     const avg = cnt ? (sum / cnt).toFixed(1) : "0.0";
+    const targetUid = r.uid || "all";
+    const targetLabel = getRecipientLabel(targetUid, r.recipientName || "");
     const div = document.createElement("div");
     div.className = "item";
-    div.innerHTML = `<div class="meta"><strong>${r.title || "Admin SMS"}</strong> • Target: <code>${r.uid || "all"}</code> • <span class="badge">★ ${avg} (${cnt})</span></div><div>${r.message || ""}</div>`;
+    div.innerHTML = `<div class="meta"><strong>${escapeHtml(r.title || "Admin SMS")}</strong> • Target: <strong>${escapeHtml(targetLabel)}</strong> • <span class="badge">★ ${avg} (${cnt})</span></div><div>${escapeHtml(r.message || "")}</div>`;
     box.appendChild(div);
   }
 }
@@ -104,9 +192,14 @@ async function loadSms() {
 document.getElementById("smsForm").addEventListener("submit", async e => {
   e.preventDefault();
   const st = document.getElementById("smsStatus");
+  const selectEl = document.getElementById("recipientSelect");
+  const targetUid = selectEl.value || "all";
+  const recipientName = getRecipientLabel(targetUid);
+
   st.textContent = "भेजा जा रहा है...";
   await addDoc(collection(db, "student_sms"), {
-    uid: document.getElementById("smsTarget").value.trim() || "all",
+    uid: targetUid,
+    recipientName,
     title: document.getElementById("smsTitle").value.trim(),
     message: document.getElementById("smsMessage").value.trim(),
     fromAdmin: true,
@@ -115,8 +208,10 @@ document.getElementById("smsForm").addEventListener("submit", async e => {
     createdAt: serverTimestamp()
   });
   document.getElementById("smsForm").reset();
-  document.getElementById("smsTarget").value = "all";
-  st.textContent = "SMS भेज दिया गया।";
+  document.getElementById("studentSearch").value = "";
+  await loadStudentsForSms();
+  document.getElementById("recipientSelect").value = "all";
+  st.textContent = `SMS भेज दिया गया (${recipientName})।`;
   await loadSms();
 });
 
@@ -126,6 +221,7 @@ onAuthStateChanged(auth, async u => {
   if (!u || u.uid !== ADMIN_UID) { location.replace("admin.html"); return; }
   currentUser = u;
   document.getElementById("adminEmail").textContent = u.email || "";
+  await loadStudentsForSms();
   await loadSms();
 });
 </script>
