@@ -68,7 +68,7 @@ th{background:#e0e7ff;color:var(--ch-primary)}
       <ol>
         <li>96 और 404 का HCF है: (A) 2 (B) 4 (C) 6 (D) 8<div class="ans">उत्तर: (B) 4</div></li>
         <li>निम्न में से कौन अपरिमेय संख्या है? (A) √4 (B) √9 (C) √3 (D) √16<div class="ans">उत्तर: (C) √3</div></li>
-        <li>दो संख्याओं का गुणनफल = <div class="ans">उत्तर: (A) HCF × LCM (मानक नियम)</div></li>
+        <li>दो संख्याओं का गुणनफल बराबर होता है: (A) HCF × LCM (B) HCF + LCM (C) LCM ÷ HCF (D) HCF − LCM<div class="ans">उत्तर: (A) HCF × LCM</div></li>
         <li>किसी पूर्णांक m के लिए सम पूर्णांक का रूप है: (A) m (B) m+1 (C) 2m (D) 2m+1<div class="ans">उत्तर: (C) 2m</div></li>
         <li>156 के अभाज्य गुणनखंड में 2 की घात है: (A) 1 (B) 2 (C) 3 (D) 4<div class="ans">उत्तर: (B) 2</div></li>
       </ol>
@@ -164,7 +164,7 @@ onAuthStateChanged(auth, async user => {
     let unlocked = false;
     snap.forEach(d => {
       const x = d.data();
-      if (x.active === false) return;
+      if (x.active === false || x.unlocked === false) return;
       if (x.subjectId === "math" && x.itemType === "subject_full") unlocked = true;
       if (x.subjectId === "math" && Number(x.chapterNo) === 1 && (x.itemType === "chapter_full" || x.itemType === "mcq")) {
         unlocked = true;
