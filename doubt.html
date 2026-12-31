@@ -142,4 +142,430 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebas
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import {
   getFirestore, collection, query, where, getDocs, addDoc, doc, updateDoc, serverTimestamp
-} from "
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import {
+  getStorage, ref, uploadBytes, getDownloadURL
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-storage.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
+
+const WORKER_BASE = "https://mp-board-payment.ramsanehyadav11.workers.dev";
+const DOUBT_PACK_SIZE = 5;
+const DOUBT_PACK_AMOUNT_INR = 5;
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
+const VALID_SUBJECTS = new Set(["hindi", "english", "math", "science", "social", "sanskrit"]);
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+let currentUser = null;
+let activePassId = null;
+let remainingPasses = 0;
+let currentMode = "type";
+let selectedFile = null;
+let previewObjectUrl = null;
+
+const params = new URLSearchParams(location.search);
+const chParam = (params.get("ch") || "").trim();
+const fromParam = (params.get("from") || "").trim();
+const rawSubject = (params.get("subject") || "").trim().toLowerCase();
+const subjectId = VALID_SUBJECTS.has(rawSubject) ? rawSubject : "general";
+
+function isSafeRelative(raw) {
+  if (!raw) return false;
+  return !/^(https?:|javascript:|data:|\/\/)/i.test(raw);
+}
+
+function resolveBackUrl() {
+  if (isSafeRelative(fromParam)) {
+    const clean = fromParam.replace(/^\/+/, "");
+    if (!clean.toLowerCase().startsWith("doubt.html")) return clean;
+  }
+  try {
+    if (document.referrer) {
+      const u = new URL(document.referrer);
+      if (u.origin === location.origin && !u.pathname.toLowerCase().endsWith("/doubt.html")) {
+        return u.pathname.replace(/^\/+/, "") + u.search;
+      }
+    }
+  } catch {}
+  if (chParam) return `chapter1.html?ch=${encodeURIComponent(chParam)}`;
+  if (subjectId === "math") return "math.html";
+  return "student.html";
+}
+
+const backUrl = resolveBackUrl();
+const backBtn = document.getElementById("backSourceBtn");
+backBtn.href = backUrl;
+backBtn.textContent = chParam
+  ? `← वापस अध्याय ${chParam} पर`
+  : (subjectId === "math" ? "← गणित के अध्याय" : "← वापस उसी पेज पर");
+
+backBtn.addEventListener("click", e => {
+  if (!fromParam && !chParam && !rawSubject && history.length > 1 && document.referrer) {
+    try {
+      const u = new URL(document.referrer);
+      if (u.origin === location.origin) {
+        e.preventDefault();
+        history.back();
+      }
+    } catch {}
+  }
+});
+
+if (chParam) document.getElementById("chapterInput").value = `अध्याय ${chParam}`;
+
+const escapeHtml = s => String(s ?? "")
+  .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+function formatTime(ts) {
+  if (!ts) return "";
+  const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+  return isNaN(d.getTime()) ? "" : d.toLocaleString("hi-IN");
+}
+
+function clearPreview() {
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
+  selectedFile = null;
+  document.getElementById("cameraInput").value = "";
+  document.getElementById("uploadInput").value = "";
+  document.getElementById("previewBox").style.display = "none";
+  document.getElementById("previewImg").style.display = "none";
+  document.getElementById("previewImg").removeAttribute("src");
+}
+
+function setFormUnlocked(unlocked) {
+  const wrap = document.getElementById("doubtFieldsWrap");
+  const banner = document.getElementById("lockBanner");
+  wrap.classList.toggle("locked-wrap", !unlocked);
+  banner.style.display = unlocked ? "none" : "block";
+  wrap.querySelectorAll("input, textarea, button").forEach(el => { el.disabled = !unlocked; });
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  clearPreview();
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  document.getElementById("panel-type").style.display = mode === "type" ? "" : "none";
+  document.getElementById("panel-camera").style.display = mode === "camera" ? "" : "none";
+  document.getElementById("panel-upload").style.display = mode === "upload" ? "" : "none";
+}
+
+function handleFileSelect(file) {
+  clearPreview();
+  if (!file) return;
+  if (file.size > MAX_FILE_BYTES) {
+    document.getElementById("doubtMsg").innerHTML = `<div class="msg-err">फ़ाइल 8 MB से बड़ी है। कृपया छोटी फ़ाइल चुनें।</div>`;
+    return;
+  }
+  selectedFile = file;
+  const box = document.getElementById("previewBox");
+  const nameEl = document.getElementById("previewName");
+  const imgEl = document.getElementById("previewImg");
+  box.style.display = "block";
+  nameEl.textContent = `चुनी गई फ़ाइल: ${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`;
+  if (selectedFile.type.startsWith("image/")) {
+    previewObjectUrl = URL.createObjectURL(selectedFile);
+    imgEl.src = previewObjectUrl;
+    imgEl.style.display = "block";
+  }
+}
+
+async function refreshPassStatus() {
+  const badge = document.getElementById("passBadge");
+  const info = document.getElementById("passInfo");
+  const payBtn = document.getElementById("payBtn");
+
+  activePassId = null;
+  remainingPasses = 0;
+  badge.className = "badge warn";
+  badge.textContent = "जाँच हो रही है...";
+
+  const timeout = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error("timeout")), 7000)
+  );
+
+  try {
+    const q = query(
+      collection(db, "doubt_passes"),
+      where("uid", "==", currentUser.uid),
+      where("used", "==", false)
+    );
+    const snap = await Promise.race([getDocs(q), timeout]);
+    remainingPasses = snap.size;
+
+    if (remainingPasses > 0) {
+      activePassId = snap.docs[0].id;
+      badge.className = "badge ok";
+      badge.textContent = `${remainingPasses} डाउट बाकी`;
+      info.textContent = `आपके पास ${remainingPasses} डाउट भेजने का बैलेंस है — नीचे से डाउट पूछें।`;
+      payBtn.style.display = "none";
+      setFormUnlocked(true);
+    } else {
+      badge.className = "badge warn";
+      badge.textContent = "पैक समाप्त / भुगतान बाकी";
+      info.textContent = "5 डाउट पूरे हो चुके हैं या पैक नहीं है। अगले 5 डाउट के लिए ₹5 का पेमेंट करें।";
+      payBtn.style.display = "";
+      setFormUnlocked(false);
+    }
+  } catch (err) {
+    console.error("refreshPassStatus error:", err);
+    badge.className = "badge warn";
+    badge.textContent = err?.message === "timeout" ? "समय समाप्त" : "जाँच विफल";
+    info.textContent = err?.message === "timeout"
+      ? "Firestore से जवाब आने में देरी हो रही है। अगले 5 डाउट के लिए ₹5 का पेमेंट करें।"
+      : `पास स्थिति नहीं मिली (${err?.code || err?.message || "त्रुटि"})।`;
+    payBtn.style.display = "";
+    setFormUnlocked(false);
+  }
+}
+
+async function payWithRazorpay() {
+  const payMsg = document.getElementById("payMsg");
+  const payBtn = document.getElementById("payBtn");
+
+  if (!currentUser) {
+    payMsg.innerHTML = `<div class="msg-err">कृपया पहले लॉगिन करें।</div>`;
+    return;
+  }
+  if (typeof window.Razorpay !== "function") {
+    payMsg.innerHTML = `<div class="msg-err">Razorpay विंडो लोड नहीं हुई। पेज रिफ़्रेश करें।</div>`;
+    return;
+  }
+
+  payBtn.disabled = true;
+  payMsg.innerHTML = `<div class="muted">ऑर्डर बन रहा है...</div>`;
+
+  try {
+    const token = await currentUser.getIdToken(true);
+    const res = await fetch(`${WORKER_BASE}/create-order`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({
+        itemType: "doubt_pack_5",
+        subjectId,
+        chapterNo: Number(chParam) || 0
+      })
+    });
+    const ord = await res.json().catch(() => ({}));
+    if (!res.ok || !ord.orderId || !ord.keyId) {
+      throw new Error(ord.error || "ऑर्डर नहीं बन पाया।");
+    }
+
+    const rzp = new window.Razorpay({
+      key: ord.keyId,
+      amount: ord.amount,
+      currency: ord.currency || "INR",
+      name: "MP Board Online Class",
+      description: "5 Doubt Pack (₹5)",
+      order_id: ord.orderId,
+      prefill: { email: currentUser.email || "" },
+      theme: { color: "#0f766e" },
+      handler: async resp => {
+        payMsg.innerHTML = `<div class="muted">पेमेंट वेरिफ़ाई हो रहा है...</div>`;
+        const t2 = await currentUser.getIdToken(true);
+        const vr = await fetch(`${WORKER_BASE}/verify-payment`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + t2
+          },
+          body: JSON.stringify({
+            ...resp,
+            itemType: "doubt_pack_5",
+            subjectId,
+            chapterNo: Number(chParam) || 0
+          })
+        });
+        const v = await vr.json().catch(() => ({}));
+        if (!vr.ok || !v.verified) {
+          payMsg.innerHTML = `<div class="msg-err">पेमेंट सत्यापन विफल: ${escapeHtml(v.error || "त्रुटि")}</div>`;
+          payBtn.disabled = false;
+          return;
+        }
+
+        payMsg.innerHTML = `<div class="msg-ok">✓ भुगतान सफल! 5 डाउट जुड़ गए हैं।</div>`;
+        await refreshPassStatus();
+        payBtn.disabled = false;
+      },
+      modal: {
+        ondismiss: () => {
+          payMsg.innerHTML = `<div class="muted">पेमेंट रद्द कर दिया गया।</div>`;
+          payBtn.disabled = false;
+        }
+      }
+    });
+
+    rzp.on("payment.failed", resp => {
+      payMsg.innerHTML = `<div class="msg-err">पेमेंट विफल: ${escapeHtml(resp?.error?.description || "त्रुटि")}</div>`;
+      payBtn.disabled = false;
+    });
+    rzp.open();
+  } catch (err) {
+    payMsg.innerHTML = `<div class="msg-err">त्रुटि: ${escapeHtml(err?.message || "ऑर्डर त्रुटि")}</div>`;
+    payBtn.disabled = false;
+  }
+}
+
+async function submitDoubt() {
+  const msgEl = document.getElementById("doubtMsg");
+  const submitBtn = document.getElementById("submitDoubtBtn");
+  if (!activePassId || remainingPasses <= 0) {
+    setFormUnlocked(false);
+    msgEl.innerHTML = `<div class="msg-err">5 डाउट पूरे हो चुके हैं — अगले 5 डाउट के लिए ₹5 का पेमेंट करें।</div>`;
+    return;
+  }
+
+  const chapter = document.getElementById("chapterInput").value.trim();
+  const text = currentMode === "type"
+    ? document.getElementById("doubtText").value.trim()
+    : (currentMode === "camera"
+        ? document.getElementById("cameraNote").value.trim()
+        : document.getElementById("uploadNote").value.trim());
+
+  if (currentMode === "type" && !text) {
+    msgEl.innerHTML = `<div class="msg-err">कृपया अपना डाउट टाइप करें।</div>`;
+    return;
+  }
+  if ((currentMode === "camera" || currentMode === "upload") && !selectedFile) {
+    msgEl.innerHTML = `<div class="msg-err">कृपया कैमरा फ़ोटो या फ़ाइल चुनें।</div>`;
+    return;
+  }
+
+  submitBtn.disabled = true;
+  msgEl.innerHTML = `<div class="muted">फ़ाइल और डाउट भेजा जा रहा है...</div>`;
+
+  try {
+    let attachmentUrl = "";
+    let attachmentPath = "";
+
+    if (selectedFile) {
+      const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      attachmentPath = `doubt_attachments/${currentUser.uid}/${Date.now()}_${safeName}`;
+      const storageRef = ref(storage, attachmentPath);
+      await uploadBytes(storageRef, selectedFile);
+      attachmentUrl = await getDownloadURL(storageRef);
+    }
+
+    await addDoc(collection(db, "doubts"), {
+      uid: currentUser.uid,
+      passId: activePassId,
+      inputMode: currentMode,
+      subject: subjectId,
+      chapter: chapter || "सामान्य",
+      returnUrl: backUrl,
+      message: text || (selectedFile ? `[फ़ाइल: ${selectedFile.name}]` : ""),
+      attachmentName: selectedFile ? selectedFile.name : "",
+      attachmentType: selectedFile ? selectedFile.type : "",
+      attachmentUrl,
+      attachmentPath,
+      status: "pending",
+      reply: "",
+      replyAttachmentUrl: "",
+      createdAt: serverTimestamp()
+    });
+
+    await updateDoc(doc(db, "doubt_passes", activePassId), {
+      used: true,
+      usedAt: serverTimestamp()
+    });
+
+    document.getElementById("doubtText").value = "";
+    document.getElementById("cameraNote").value = "";
+    document.getElementById("uploadNote").value = "";
+    setMode("type");
+    msgEl.innerHTML = `<div class="msg-ok">✓ आपका डाउट भेज दिया गया है। Admin का हल यहीं दिखेगा।</div>`;
+    await refreshPassStatus();
+    await loadMyDoubts();
+  } catch (err) {
+    msgEl.innerHTML = `<div class="msg-err">डाउट नहीं भेजा जा सका: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
+    submitBtn.disabled = false;
+  }
+}
+
+async function loadMyDoubts() {
+  const listEl = document.getElementById("myDoubtsList");
+  try {
+    const q = query(collection(db, "doubts"), where("uid", "==", currentUser.uid));
+    const snap = await getDocs(q);
+    const items = [];
+    snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+    items.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+
+    if (!items.length) {
+      listEl.textContent = "अभी आपने कोई डाउट नहीं भेजा है।";
+      return;
+    }
+
+    const modeLabel = { type: "⌨️ टाइप", camera: "📷 कैमरा", upload: "📁 फ़ाइल" };
+    listEl.innerHTML = items.map(x => {
+      const status = x.status || "pending";
+      const isSolved = Boolean(x.reply && x.reply.trim()) || status === "answered" || status === "resolved";
+      const badgeClass = isSolved ? "solved" : "warn";
+      const badgeText = isSolved ? "हल मिल गया" : "प्रतीक्षारत";
+      const repliedAtText = formatTime(x.repliedAt);
+
+      const fileLine = x.attachmentName
+        ? `<div class="muted" style="margin-top:4px">फ़ाइल: ${escapeHtml(x.attachmentName)}${x.attachmentUrl ? ` — <a href="${escapeHtml(x.attachmentUrl)}" target="_blank" rel="noopener">देखें</a>` : ""}</div>`
+        : "";
+
+      const replyHtml = (x.reply && x.reply.trim())
+        ? `<div class="reply-box">
+             <strong>✅ Admin का हल:</strong>${repliedAtText ? ` <span class="muted">(${escapeHtml(repliedAtText)})</span>` : ""}
+             <div style="margin-top:6px;white-space:pre-line">${escapeHtml(x.reply)}</div>
+             ${x.replyAttachmentUrl ? `<div style="margin-top:8px"><a href="${escapeHtml(x.replyAttachmentUrl)}" target="_blank" rel="noopener">📎 हल की फ़ाइल देखें / डाउनलोड करें</a></div>` : ""}
+           </div>`
+        : `<div class="reply-box waiting">⏳ अभी Admin का हल नहीं आया है।</div>`;
+
+      return `
+        <div class="doubt-item">
+          <div class="status-row">
+            <div class="muted">
+              <strong>${escapeHtml(x.chapter || "सामान्य")}</strong> • ${escapeHtml(modeLabel[x.inputMode] || "डाउट")}
+              ${formatTime(x.createdAt) ? ` • ${escapeHtml(formatTime(x.createdAt))}` : ""}
+            </div>
+            <span class="badge ${badgeClass}">${badgeText}</span>
+          </div>
+          <div style="margin-top:6px;white-space:pre-line">${escapeHtml(x.message || "")}</div>
+          ${fileLine}
+          ${replyHtml}
+        </div>
+      `;
+    }).join("");
+  } catch (err) {
+    listEl.innerHTML = `<div class="msg-err">लोड नहीं हो सका: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
+  }
+}
+
+document.querySelectorAll(".mode-btn").forEach(btn => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+document.getElementById("cameraInput").addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
+document.getElementById("uploadInput").addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
+document.getElementById("payBtn").addEventListener("click", payWithRazorpay);
+document.getElementById("submitDoubtBtn").addEventListener("click", submitDoubt);
+document.getElementById("refreshDoubtsBtn").addEventListener("click", loadMyDoubts);
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.replace("index.html"); return; }
+  currentUser = user;
+  await refreshPassStatus();
+  await loadMyDoubts();
+});
+</script>
+</body>
+</html>
