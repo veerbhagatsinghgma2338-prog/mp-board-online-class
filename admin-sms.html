@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — SMS व Ratings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
+header{background:#123c83;color:#fff;padding:16px;text-align:center}
+header h2,header p{margin:3px 0}
+main{max-width:900px;margin:auto;padding:14px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.back{text-decoration:none;background:#fff;color:#123c83;border:1px solid #cbd5e1;padding:8px 13px;border-radius:8px;font-weight:bold}
+.logout{background:#c62828;color:#fff;border:0;padding:8px 14px;border-radius:8px;font-weight:bold;cursor:pointer}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #ccd5e5}
+label{display:block;font-weight:bold;margin:8px 0 4px}
+input,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit}
+textarea{min-height:90px}
+.btn{background:#1455ad;color:#fff;border:0;padding:11px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:10px}
+.item{border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:12px;margin-bottom:10px}
+.meta{font-size:12px;color:#475569;margin-bottom:6px}
+.badge{background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:999px;font-weight:bold}
+.status{margin-top:10px;font-weight:bold}
+</style>
+</head>
+<body>
+<header>
+  <h2>📩 Admin SMS व Ratings</h2>
+  <p>MP Board Online Class</p>
+</header>
+<main>
+  <div class="topbar">
+    <a class="back" href="admin.html">← Admin Dashboard</a>
+    <div>
+      <span id="adminEmail" style="font-size:13px;margin-right:8px"></span>
+      <button class="logout" id="logoutBtn" type="button">Logout</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">नया Admin SMS भेजें</h3>
+    <form id="smsForm">
+      <label for="smsTarget">किसके लिए (UID या all)</label>
+      <input id="smsTarget" type="text" value="all" required>
+      <label for="smsTitle">शीर्षक</label>
+      <input id="smsTitle" type="text" placeholder="जैसे: परीक्षा सूचना" required>
+      <label for="smsMessage">संदेश</label>
+      <textarea id="smsMessage" placeholder="यहाँ SMS लिखें..." required></textarea>
+      <button class="btn" type="submit">SMS भेजें</button>
+    </form>
+    <div class="status" id="smsStatus"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">भेजे गए SMS व Star Ratings</h3>
+    <div id="smsList">लोड हो रहा है...</div>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
+const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+let currentUser = null;
+
+async function loadSms() {
+  const box = document.getElementById("smsList");
+  const snap = await getDocs(collection(db, "student_sms"));
+  const rows = [];
+  snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
+  rows.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  if (!rows.length) { box.innerHTML = "कोई SMS नहीं है।"; return; }
+  box.innerHTML = "";
+  for (const r of rows) {
+    let sum = 0, cnt = 0;
+    try {
+      const rSnap = await getDocs(collection(db, "student_sms", r.id, "ratings"));
+      rSnap.forEach(rd => { const v = Number(rd.data()?.rating || 0); if (v >= 1 && v <= 5) { sum += v; cnt++; } });
+    } catch {}
+    const avg = cnt ? (sum / cnt).toFixed(1) : "0.0";
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `<div class="meta"><strong>${r.title || "Admin SMS"}</strong> • Target: <code>${r.uid || "all"}</code> • <span class="badge">★ ${avg} (${cnt})</span></div><div>${r.message || ""}</div>`;
+    box.appendChild(div);
+  }
+}
+
+document.getElementById("smsForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const st = document.getElementById("smsStatus");
+  st.textContent = "भेजा जा रहा है...";
+  await addDoc(collection(db, "student_sms"), {
+    uid: document.getElementById("smsTarget").value.trim() || "all",
+    title: document.getElementById("smsTitle").value.trim(),
+    message: document.getElementById("smsMessage").value.trim(),
+    fromAdmin: true,
+    senderRole: "admin",
+    sentBy: currentUser.uid,
+    createdAt: serverTimestamp()
+  });
+  document.getElementById("smsForm").reset();
+  document.getElementById("smsTarget").value = "all";
+  st.textContent = "SMS भेज दिया गया।";
+  await loadSms();
+});
+
+document.getElementById("logoutBtn").addEventListener("click", async () => { await signOut(auth); location.replace("admin.html"); });
+
+onAuthStateChanged(auth, async u => {
+  if (!u || u.uid !== ADMIN_UID) { location.replace("admin.html"); return; }
+  currentUser = u;
+  document.getElementById("adminEmail").textContent = u.email || "";
+  await loadSms();
+});
+</script>
+</body>
+</html>
