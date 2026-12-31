@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Feedback & Lock</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
+header{background:#123c83;color:#fff;padding:16px;text-align:center}
+header h2,header p{margin:3px 0}
+main{max-width:900px;margin:auto;padding:14px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.back{text-decoration:none;background:#fff;color:#123c83;border:1px solid #cbd5e1;padding:8px 13px;border-radius:8px;font-weight:bold}
+.logout{background:#c62828;color:#fff;border:0;padding:8px 14px;border-radius:8px;font-weight:bold;cursor:pointer}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #ccd5e5}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:0;padding:10px 15px;border-radius:8px;font-weight:bold;cursor:pointer;color:#fff}
+.lock{background:#991b1b}
+.unlock{background:#15803d}
+.badge{padding:4px 10px;border-radius:999px;font-weight:bold;background:#dcfce7;color:#166534}
+.badge.locked{background:#fee2e2;color:#991b1b}
+.item{border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:12px;margin-bottom:10px}
+.meta{font-size:12px;color:#475569;margin-bottom:6px}
+</style>
+</head>
+<body>
+<header>
+  <h2>💡 Admin — Feedback &amp; Lock</h2>
+  <p>MP Board Online Class</p>
+</header>
+<main>
+  <div class="topbar">
+    <a class="back" href="admin.html">← Admin Dashboard</a>
+    <div>
+      <span id="adminEmail" style="font-size:13px;margin-right:8px"></span>
+      <button class="logout" id="logoutBtn" type="button">Logout</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Feedback Lock नियंत्रण</h3>
+    <div class="row">
+      <span class="badge" id="lockBadge">जाँच हो रही है...</span>
+      <button class="btn lock" id="lockBtn" type="button">🔒 Lock करें</button>
+      <button class="btn unlock" id="unlockBtn" type="button">🔓 Unlock करें</button>
+    </div>
+    <div id="lockStatus" style="margin-top:10px;font-weight:bold"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">छात्रों के फ़ीडबैक (केवल Admin)</h3>
+    <div id="feedList">लोड हो रहा है...</div>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
+const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+let currentUser = null;
+
+function renderBadge(locked) {
+  const b = document.getElementById("lockBadge");
+  b.className = locked ? "badge locked" : "badge";
+  b.textContent = locked ? "🔒 LOCKED" : "🔓 UNLOCKED";
+}
+
+async function loadFeedback() {
+  const lockSnap = await getDoc(doc(db, "feed_config", "global"));
+  renderBadge(lockSnap.exists() ? Boolean(lockSnap.data()?.locked) : false);
+
+  const box = document.getElementById("feedList");
+  const snap = await getDocs(collection(db, "feed_posts"));
+  const rows = [];
+  snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
+  rows.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  if (!rows.length) { box.innerHTML = "कोई फ़ीडबैक नहीं मिला।"; return; }
+  box.innerHTML = rows.map(r => `
+    <div class="item">
+      <div class="meta">माह: <strong>${r.monthKey || "-"}</strong> • श्रेणी: <strong>${r.category || "-"}</strong> • UID: <code>${r.uid || "-"}</code></div>
+      <div>${r.message || ""}</div>
+    </div>
+  `).join("");
+}
+
+async function setLock(locked) {
+  await setDoc(doc(db, "feed_config", "global"), { locked, updatedBy: currentUser.uid, updatedAt: serverTimestamp() }, { merge: true });
+  renderBadge(locked);
+  document.getElementById("lockStatus").textContent = locked ? "Feedback Lock हो गया।" : "Feedback Unlock हो गया।";
+}
+
+document.getElementById("lockBtn").addEventListener("click", () => setLock(true));
+document.getElementById("unlockBtn").addEventListener("click", () => setLock(false));
+document.getElementById("logoutBtn").addEventListener("click", async () => { await signOut(auth); location.replace("admin.html"); });
+
+onAuthStateChanged(auth, async u => {
+  if (!u || u.uid !== ADMIN_UID) { location.replace("admin.html"); return; }
+  currentUser = u;
+  document.getElementById("adminEmail").textContent = u.email || "";
+  await loadFeedback();
+});
+</script>
+</body>
+</html>
