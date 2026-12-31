@@ -3,165 +3,328 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>अध्याय 1 MCQ | MP Board Online Class</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>अध्याय 1 अभ्यास | MP Board Online Class</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#eef2ff;color:#172554}
-header{background:linear-gradient(135deg,#1e3a8a,#0f766e);color:white;text-align:center;padding:20px 12px}
+body{margin:0;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#eef2ff;color:#172554;line-height:1.6}
+header{background:linear-gradient(135deg,#1e3a8a,#0f766e);color:white;text-align:center;padding:18px 10px}
 header h1{font-size:21px;margin:0 0 7px}
-header p{margin:0;font-size:14px}
-main{max-width:760px;margin:auto;padding:14px}
-.card{background:white;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 2px 8px #ccd5e5}
-.back{display:inline-block;text-decoration:none;background:#e2e8f0;color:#172554;padding:9px 14px;border-radius:8px;font-weight:bold;margin-bottom:12px}
-.question{font-weight:bold;font-size:17px;margin-bottom:12px}
-.option{display:block;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;background:#f8fafc}
-.option input{margin-right:8px}
-.option.correct{background:#dcfce7;border-color:#16a34a}
-.option.wrong{background:#fee2e2;border-color:#dc2626}
-.result{font-weight:bold;margin-top:10px}
-button{border:0;background:#1e40af;color:white;padding:12px 20px;border-radius:8px;font-weight:bold;cursor:pointer}
-#score{font-size:19px;font-weight:bold;text-align:center;margin:18px 0}
+header p{margin:5px}
+main{max-width:800px;margin:auto;padding:13px}
+.back{display:inline-block;background:#e2e8f0;color:#172554;padding:9px 13px;border-radius:8px;text-decoration:none;font-weight:bold;margin-bottom:12px}
+.card{background:white;padding:15px;border-radius:12px;margin-bottom:13px;box-shadow:0 2px 7px #ccd5e5}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.menu button{background:#e0e7ff;color:#1e3a8a;border:1px solid #a5b4fc;padding:12px 5px;border-radius:9px;font-weight:bold}
+.menu button.active{background:#1e40af;color:white}
+.section{display:none}
+.section.active{display:block}
+.q{padding:13px 0;border-bottom:1px solid #e2e8f0}
+.qt{font-weight:bold;margin-bottom:10px;line-height:1.5}
+.option{display:block;padding:9px;margin:6px 0;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;cursor:pointer}
+.option input{margin-right:7px}
+input[type=text]{width:100%;padding:11px;border:1px solid #94a3b8;border-radius:7px;font-size:16px}
+select{width:100%;padding:10px;border:1px solid #94a3b8;border-radius:7px;background:white;font-size:14px}
+.matchrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;margin:8px 0}
+.matchleft{background:#f8fafc;border:1px solid #cbd5e1;padding:10px;border-radius:7px}
+button{cursor:pointer}
+.action{background:#1e40af;color:white;border:0;padding:12px 18px;border-radius:8px;font-weight:bold;margin:5px}
+.check{width:100%;margin:16px 0 5px}
+.result{font-weight:bold;margin-top:8px;padding:8px;border-radius:7px}
+.correct{background:#dcfce7!important;border-color:#16a34a!important;color:#166534}
+.wrong{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b}
+#finalScore{font-size:18px;font-weight:bold;text-align:center;margin:15px}
+@media(max-width:450px){.menu{grid-template-columns:1fr 1fr}.matchrow{grid-template-columns:1fr 1fr}}
+@media print{
+ .back,.menu,.action{display:none!important}
+ .section{display:block!important}
+ body{background:white}
+ .card{box-shadow:none}
+}
 </style>
 </head>
 <body>
 
 <header>
 <h1>➗ गणित — अध्याय 1: वास्तविक संख्याएँ</h1>
-<p>बहुविकल्पीय प्रश्न (MCQ)</p>
+<p>अभ्यास प्रश्नावली</p>
 <p>Teacher: Rohit Yadav</p>
 </header>
 
 <main>
-<a class="back" href="Chapter1.html">← अध्याय पर वापस जाएँ</a>
+
+<a class="back" href="chapter1.html">← अध्याय पर वापस जाएँ</a>
+
+<div class="card">
+<strong>📚 प्रश्नों का मेन्यू</strong>
+<p>नीचे दिए गए किसी भी भाग को चुनकर अभ्यास करें।</p>
+<div class="menu">
+<button class="active" onclick="showSection('mcq',this)">सही विकल्प</button>
+<button onclick="showSection('tf',this)">सत्य / असत्य</button>
+<button onclick="showSection('match',this)">सही जोड़ी</button>
+<button onclick="showSection('one',this)">एक शब्द उत्तर</button>
+<button onclick="showSection('fill',this)">रिक्त स्थान</button>
+</div>
+</div>
 
 <div class="card">
 <strong>निर्देश:</strong>
-<p>सभी प्रश्नों के सही विकल्प चुनें। अंत में अपना परिणाम देखें।</p>
+<p>सभी पाँच भागों में कुल 45 प्रश्न हैं। प्रत्येक भाग के उत्तर अलग-अलग जाँचें।</p>
 </div>
 
-<div id="quiz"></div>
-
-<div class="card" style="text-align:center">
-<button onclick="checkAnswers()">उत्तर जाँचें</button>
-<div id="score"></div>
-<button onclick="location.reload()">दोबारा हल करें</button>
+<div id="mcq" class="section active card">
+<h2>भाग 1 — सही विकल्प चुनिए</h2>
+<div id="mcqBox"></div>
+<button class="action check" onclick="checkSection('mcq')">इस भाग के उत्तर जाँचें</button>
+<div class="result" id="mcqScore"></div>
 </div>
+
+<div id="tf" class="section card">
+<h2>भाग 2 — सत्य / असत्य</h2>
+<div id="tfBox"></div>
+<button class="action check" onclick="checkSection('tf')">इस भाग के उत्तर जाँचें</button>
+<div class="result" id="tfScore"></div>
+</div>
+
+<div id="match" class="section card">
+<h2>भाग 3 — सही जोड़ी मिलाइए</h2>
+<div id="matchBox"></div>
+<button class="action check" onclick="checkSection('match')">इस भाग के उत्तर जाँचें</button>
+<div class="result" id="matchScore"></div>
+</div>
+
+<div id="one" class="section card">
+<h2>भाग 4 — एक शब्द में उत्तर दीजिए</h2>
+<div id="oneBox"></div>
+<button class="action check" onclick="checkSection('one')">इस भाग के उत्तर जाँचें</button>
+<div class="result" id="oneScore"></div>
+</div>
+
+<div id="fill" class="section card">
+<h2>भाग 5 — रिक्त स्थान भरिए</h2>
+<div id="fillBox"></div>
+<button class="action check" onclick="checkSection('fill')">इस भाग के उत्तर जाँचें</button>
+<div class="result" id="fillScore"></div>
+</div>
+
+<div class="card">
+<div id="finalScore">अभी तक कोई परिणाम नहीं।</div>
+<button class="action" onclick="resetAll()">दोबारा हल करें</button>
+</div>
+
+<a class="back" href="chapter1.html">← अध्याय पर वापस जाएँ</a>
+
 </main>
 
 <script>
-const questions = [
-{
-q:"1. निम्न में से कौन-सी संख्या अभाज्य है?",
-o:["15","21","17","27"],
-a:2
-},
-{
-q:"2. 12 का अभाज्य गुणनखंड रूप क्या है?",
-o:["2 × 6","2² × 3","3 × 4","2 × 2 × 2"],
-a:1
-},
-{
-q:"3. 60 का अभाज्य गुणनखंड रूप क्या है?",
-o:["2² × 3 × 5","2 × 3 × 10","2 × 5 × 6","3 × 20"],
-a:0
-},
-{
-q:"4. 2, 3 और 5 में से कौन-सी संख्या 1 से बड़ी सभी संख्याओं को विभाजित नहीं करती?",
-o:["2","3","5","इनमें से कोई नहीं"],
-a:3
-},
-{
-q:"5. 36 का अभाज्य गुणनखंड रूप क्या है?",
-o:["2 × 18","2² × 3²","3 × 12","6 × 6"],
-a:1
-},
-{
-q:"6. दो धनात्मक पूर्णांकों का HCF और LCM का गुणनफल किसके बराबर होता है?",
-o:["दोनों संख्याओं के योग के","दोनों संख्याओं के अंतर के","दोनों संख्याओं के गुणनफल के","दोनों संख्याओं के भागफल के"],
-a:2
-},
-{
-q:"7. 2³ × 3² का मान क्या है?",
-o:["36","72","108","144"],
-a:1
-},
-{
-q:"8. 45 का अभाज्य गुणनखंड रूप क्या है?",
-o:["3² × 5","3 × 15","5 × 9","2 × 3²"],
-a:0
-},
-{
-q:"9. किसी संख्या का अभाज्य गुणनखंड करने पर गुणनखंड कैसे होते हैं?",
-o:["केवल भाज्य","केवल अभाज्य","केवल सम","केवल विषम"],
-a:1
-},
-{
-q:"10. 2 × 2 × 3 × 5 का मान क्या है?",
-o:["30","45","60","90"],
-a:2
-}
+const mcq=[
+["निम्न में से कौन-सी संख्या अभाज्य है?",["15","21","17","27"],2],
+["12 का अभाज्य गुणनखंड रूप क्या है?",["2 × 6","2² × 3","3 × 4","2 × 2 × 2"],1],
+["60 का अभाज्य गुणनखंड रूप क्या है?",["2² × 3 × 5","2 × 3 × 10","2 × 5 × 6","3 × 20"],0],
+["36 का अभाज्य गुणनखंड रूप क्या है?",["2 × 18","2² × 3²","3 × 12","6 × 6"],1],
+["2³ × 3² का मान क्या है?",["36","72","108","144"],1],
+["45 का अभाज्य गुणनखंड रूप क्या है?",["3² × 5","3 × 15","5 × 9","2 × 3²"],0],
+["दो संख्याओं के HCF और LCM का गुणनफल किसके बराबर होता है?",["योग","अंतर","गुणनफल","भागफल"],2],
+["दो संख्याओं का HCF 6 और LCM 60 है। उनका गुणनफल कितना होगा?",["66","120","360","600"],2],
+["यदि किसी संख्या का अंतिम अंक 0 है, तो वह किससे विभाज्य होगी?",["केवल 2","केवल 5","2 और 5 दोनों","केवल 3"],2],
+["अंकगणित की आधारभूत प्रमेय किससे संबंधित है?",["अभाज्य गुणनखंड","ज्यामिति","त्रिकोणमिति","सांख्यिकी"],0]
 ];
 
-const quiz = document.getElementById("quiz");
+const tf=[
+["2 एक अभाज्य संख्या है।",true],
+["1 एक अभाज्य संख्या है।",false],
+["हर भाज्य संख्या को अभाज्य गुणनखंडों के गुणनफल के रूप में लिखा जा सकता है।",true],
+["15 का अभाज्य गुणनखंड रूप 3 × 5 है।",true],
+["24 का अभाज्य गुणनखंड रूप 2 × 3 × 4 है।",false],
+["दो सह-अभाज्य संख्याओं का HCF हमेशा 1 होता है।",true],
+["0 एक अभाज्य संख्या है।",false],
+["2 सबसे छोटी अभाज्य संख्या है।",true],
+["9 एक अभाज्य संख्या है।",false],
+["HCF और LCM का गुणनफल दोनों संख्याओं के गुणनफल के बराबर होता है।",true]
+];
 
-questions.forEach((q,i)=>{
-const div=document.createElement("div");
-div.className="card";
-div.innerHTML=`
-<div class="question">${q.q}</div>
-${q.o.map((v,j)=>`
-<label class="option">
-<input type="radio" name="q${i}" value="${j}">
-${String.fromCharCode(65+j)}. ${v}
-</label>
-`).join("")}
-<div class="result" id="result${i}"></div>
-`;
-quiz.appendChild(div);
-});
+const matches=[
+["12","2² × 3"],
+["18","2 × 3²"],
+["20","2² × 5"],
+["30","2 × 3 × 5"],
+["45","3² × 5"],
+["50","2 × 5²"],
+["28","2² × 7"],
+["72","2³ × 3²"]
+];
 
-function checkAnswers(){
+const one=[
+["2 और 3 का HCF क्या है?",["1"]],
+["सबसे छोटी अभाज्य संख्या कौन-सी है?",["2"]],
+["1 से बड़ी वह संख्या जिसके केवल दो गुणनखंड हों, क्या कहलाती है?",["अभाज्य","अभाज्य संख्या"]],
+["दो संख्याओं के सबसे बड़े सार्व गुणनखंड को क्या कहते हैं?",["महत्तम समापवर्तक","hcf"]],
+["दो संख्याओं के सबसे छोटे सार्व गुणज को क्या कहते हैं?",["लघुत्तम समापवर्त्य","lcm"]],
+["किसी संख्या को अभाज्य संख्याओं के गुणनफल में लिखने की प्रक्रिया क्या कहलाती है?",["अभाज्य गुणनखंड","अभाज्य गुणनखंडन"]],
+["15 के अभाज्य गुणनखंडों में सबसे बड़ा गुणनखंड कौन-सा है?",["5"]],
+["सबसे छोटी भाज्य संख्या कौन-सी है?",["4"]]
+];
+
+const fill=[
+["12 = 2² × ____",["3"]],
+["18 = 2 × ____²",["3"]],
+["20 = 2² × ____",["5"]],
+["सबसे छोटी अभाज्य संख्या ____ है।",["2"]],
+["1 न तो अभाज्य है और न ही ____।",["भाज्य"]],
+["दो सह-अभाज्य संख्याओं का HCF ____ होता है।",["1"]],
+["60 = 2² × 3 × ____",["5"]],
+["किसी संख्या के अभाज्य गुणनखंडों का गुणनफल मूल ____ के बराबर होता है।",["संख्या"]],
+["दो संख्याओं के HCF और LCM का गुणनफल उन संख्याओं के ____ के बराबर होता है।",["गुणनफल"]]
+];
+
+const checked={mcq:false,tf:false,match:false,one:false,fill:false};
+const scores={mcq:0,tf:0,match:0,one:0,fill:0};
+const totals={mcq:mcq.length,tf:tf.length,match:matches.length,one:one.length,fill:fill.length};
+
+function addMCQ(){
+mcqBox.innerHTML=mcq.map((q,i)=>`
+<div class="q">
+<div class="qt">${i+1}. ${q[0]}</div>
+${q[1].map((o,j)=>`<label class="option"><input type="radio" name="m${i}" value="${j}">${String.fromCharCode(65+j)}. ${o}</label>`).join("")}
+<div class="result" id="mr${i}" style="display:none"></div>
+</div>`).join("");
+}
+
+function addTF(){
+tfBox.innerHTML=tf.map((q,i)=>`
+<div class="q">
+<div class="qt">${i+1}. ${q[0]}</div>
+<label class="option"><input type="radio" name="t${i}" value="true"> सत्य</label>
+<label class="option"><input type="radio" name="t${i}" value="false"> असत्य</label>
+<div class="result" id="tr${i}" style="display:none"></div>
+</div>`).join("");
+}
+
+function addMatch(){
+const choices=matches.map(x=>x[1]).sort(()=>Math.random()-.5);
+matchBox.innerHTML=matches.map((q,i)=>`
+<div class="matchrow">
+<div class="matchleft"><strong>${i+1}. ${q[0]}</strong></div>
+<select id="ma${i}">
+<option value="">जोड़ी चुनें</option>
+${choices.map(c=>`<option value="${c}">${c}</option>`).join("")}
+</select>
+</div>
+<div class="result" id="mar${i}" style="display:none"></div>`).join("");
+}
+
+function addTextQuestions(arr,box,prefix){
+box.innerHTML=arr.map((q,i)=>`
+<div class="q">
+<div class="qt">${i+1}. ${q[0]}</div>
+<input type="text" id="${prefix}${i}" placeholder="अपना उत्तर लिखें">
+<div class="result" id="${prefix}r${i}" style="display:none"></div>
+</div>`).join("");
+}
+
+function showSection(id,btn){
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll(".menu button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+}
+
+function norm(s){
+return String(s||"").trim().toLowerCase()
+.replace(/\s+/g,"").replace(/[।,]/g,"");
+}
+
+function showResult(id,ok,text){
+const el=document.getElementById(id);
+el.style.display="block";
+el.className="result "+(ok?"correct":"wrong");
+el.textContent=text;
+}
+
+function checkSection(type){
 let score=0;
+let total=totals[type];
 
-questions.forEach((q,i)=>{
-const selected=document.querySelector(
-`input[name="q${i}"]:checked`
-);
-const options=document.querySelectorAll(
-`input[name="q${i}"]`
-);
-const result=document.getElementById("result"+i);
-
-options.forEach((input,j)=>{
-input.parentElement.classList.remove("correct","wrong");
-if(j===q.a){
-input.parentElement.classList.add("correct");
-}
-});
-
-if(selected){
-if(Number(selected.value)===q.a){
-score++;
-result.textContent="✓ सही उत्तर";
-result.style.color="green";
-}else{
-result.textContent="✗ गलत उत्तर। सही विकल्प: "+q.o[q.a];
-result.style.color="red";
-}
-}else{
-result.textContent="उत्तर नहीं चुना। सही विकल्प: "+q.o[q.a];
-result.style.color="#b45309";
-}
-});
-
-document.getElementById("score").textContent=
-"आपका परिणाम: "+score+" / "+questions.length;
-
-document.getElementById("score").scrollIntoView({
-behavior:"smooth"
+if(type==="mcq"){
+mcq.forEach((q,i)=>{
+const a=document.querySelector(`input[name="m${i}"]:checked`);
+const ok=!!a && Number(a.value)===q[2];
+if(ok)score++;
+showResult("mr"+i,ok,ok?"✓ सही उत्तर":"✗ सही उत्तर: "+q[1][q[2]]);
 });
 }
+
+if(type==="tf"){
+tf.forEach((q,i)=>{
+const a=document.querySelector(`input[name="t${i}"]:checked`);
+const ok=!!a && (a.value==="true")===q[1];
+if(ok)score++;
+showResult("tr"+i,ok,ok?"✓ सही उत्तर":"✗ सही उत्तर: "+(q[1]?"सत्य":"असत्य"));
+});
+}
+
+if(type==="match"){
+matches.forEach((q,i)=>{
+const a=document.getElementById("ma"+i).value;
+const ok=a===q[1];
+if(ok)score++;
+showResult("mar"+i,ok,ok?"✓ सही जोड़ी":"✗ सही जोड़ी: "+q[1]);
+});
+}
+
+if(type==="one"){
+one.forEach((q,i)=>{
+const a=norm(document.getElementById("o"+i).value);
+const ok=q[1].some(x=>norm(x)===a);
+if(ok)score++;
+showResult("or"+i,ok,ok?"✓ सही उत्तर":"✗ संभावित उत्तर: "+q[1][0]);
+});
+}
+
+if(type==="fill"){
+fill.forEach((q,i)=>{
+const a=norm(document.getElementById("f"+i).value);
+const ok=q[1].some(x=>norm(x)===a);
+if(ok)score++;
+showResult("fr"+i,ok,ok?"✓ सही उत्तर":"✗ सही उत्तर: "+q[1][0]);
+});
+}
+
+scores[type]=score;
+checked[type]=true;
+
+document.getElementById(type+"Score").style.display="block";
+document.getElementById(type+"Score").className="result correct";
+document.getElementById(type+"Score").textContent=
+"इस भाग का परिणाम: "+score+" / "+total+" सही उत्तर";
+
+updateTotal();
+}
+
+function updateTotal(){
+let score=0,attempted=0;
+Object.keys(checked).forEach(key=>{
+if(checked[key]){
+score+=scores[key];
+attempted+=totals[key];
+}
+});
+document.getElementById("finalScore").textContent=
+attempted===0?"अभी तक कोई परिणाम नहीं।":
+"जाँचे गए प्रश्नों का परिणाम: "+score+" / "+attempted+" अंक";
+}
+
+function resetAll(){
+if(confirm("सभी उत्तर मिटाकर दोबारा शुरू करें?")){
+location.reload();
+}
+}
+
+addMCQ();
+addTF();
+addMatch();
+addTextQuestions(one,oneBox,"o");
+addTextQuestions(fill,fillBox,"f");
 </script>
 </body>
 </html>
