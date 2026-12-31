@@ -4,406 +4,164 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>अध्याय 1 - वस्तुनिष्ठ प्रश्न</title>
-
+<title>अध्याय 1 MCQ | MP Board Online Class</title>
 <style>
 *{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:#f1f5ff;
-  color:#172554;
-}
-header{
-  background:linear-gradient(135deg,#123c83,#1d65b8);
-  color:white;
-  padding:22px 15px;
-  text-align:center;
-}
-header h1{margin:0 0 8px;font-size:23px}
-header p{margin:5px 0;font-size:14px}
-.topbar{
-  max-width:900px;
-  margin:15px auto;
-  padding:0 12px;
-}
-.back{
-  display:inline-block;
-  background:#fff;
-  color:#123c83;
-  border:1px solid #cbd5e1;
-  padding:11px 16px;
-  border-radius:9px;
-  text-decoration:none;
-  font-weight:bold;
-}
-.container{
-  max-width:900px;
-  margin:auto;
-  padding:0 12px 30px;
-}
-.section{
-  background:white;
-  border-radius:13px;
-  padding:17px;
-  margin:16px 0;
-  box-shadow:0 3px 12px #0000000c;
-  border:1px solid #e2e8f0;
-}
-.section h2{
-  color:#123c83;
-  font-size:19px;
-  margin:0 0 8px;
-}
-.instruction{
-  color:#64748b;
-  font-size:13px;
-  margin-bottom:15px;
-}
-.question{
-  padding:13px 0;
-  border-bottom:1px solid #e5e7eb;
-}
-.question:last-of-type{border-bottom:0}
-.qtitle{
-  font-weight:bold;
-  line-height:1.6;
-  margin-bottom:9px;
-}
-select,input[type="text"]{
-  width:100%;
-  padding:12px;
-  border:1px solid #cbd5e1;
-  border-radius:8px;
-  background:#fff;
-  color:#172554;
-  font-size:15px;
-  outline:none;
-}
-select:focus,input:focus{
-  border-color:#2563eb;
-}
-.check-btn{
-  width:100%;
-  border:0;
-  border-radius:9px;
-  padding:13px;
-  margin-top:16px;
-  background:#0f766e;
-  color:white;
-  font-size:16px;
-  font-weight:bold;
-  cursor:pointer;
-}
-.check-btn:active{transform:scale(.99)}
-.result{
-  display:none;
-  margin-top:13px;
-  padding:13px;
-  border-radius:9px;
-  background:#ecfdf5;
-  color:#065f46;
-  font-weight:bold;
-  line-height:1.7;
-}
-.wrong{
-  background:#fff1f2;
-  color:#9f1239;
-}
-.correct-answer{
-  color:#15803d;
-  font-size:13px;
-  margin-top:5px;
-}
-footer{
-  text-align:center;
-  padding:20px 10px;
-  color:#64748b;
-  font-size:13px;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#eef2ff;color:#172554}
+header{background:linear-gradient(135deg,#1e3a8a,#0f766e);color:white;text-align:center;padding:20px 12px}
+header h1{font-size:21px;margin:0 0 7px}
+header p{margin:0;font-size:14px}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:white;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 2px 8px #ccd5e5}
+.back{display:inline-block;text-decoration:none;background:#e2e8f0;color:#172554;padding:9px 14px;border-radius:8px;font-weight:bold;margin-bottom:12px}
+.question{font-weight:bold;font-size:17px;margin-bottom:12px}
+.option{display:block;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:8px;cursor:pointer;background:#f8fafc}
+.option input{margin-right:8px}
+.option.correct{background:#dcfce7;border-color:#16a34a}
+.option.wrong{background:#fee2e2;border-color:#dc2626}
+.result{font-weight:bold;margin-top:10px}
+button{border:0;background:#1e40af;color:white;padding:12px 20px;border-radius:8px;font-weight:bold;cursor:pointer}
+#score{font-size:19px;font-weight:bold;text-align:center;margin:18px 0}
 </style>
 </head>
-
 <body>
 
 <header>
-  <h1>कक्षा 10वीं – गणित</h1>
-  <p>अध्याय 1 : वास्तविक संख्याएँ</p>
-  <p>वस्तुनिष्ठ प्रश्न अभ्यास</p>
-  <p>शिक्षक : Rohit Yadav</p>
+<h1>➗ गणित — अध्याय 1: वास्तविक संख्याएँ</h1>
+<p>बहुविकल्पीय प्रश्न (MCQ)</p>
+<p>Teacher: Rohit Yadav</p>
 </header>
 
-<div class="topbar">
-  <a class="back" href="chapter1.html">← अध्याय पर वापस जाएँ</a>
+<main>
+<a class="back" href="Chapter1.html">← अध्याय पर वापस जाएँ</a>
+
+<div class="card">
+<strong>निर्देश:</strong>
+<p>सभी प्रश्नों के सही विकल्प चुनें। अंत में अपना परिणाम देखें।</p>
 </div>
 
-<main class="container">
+<div id="quiz"></div>
 
-  <div class="section">
-    <h2>अभ्यास के लिए निर्देश</h2>
-    <div class="instruction">
-      सभी प्रश्नों के उत्तर चुनें। प्रत्येक भाग के अंत में दिए गए
-      उत्तर जाँचें बटन से उसी भाग के सभी उत्तर जाँचें।
-      हर भाग का परिणाम अलग दिखाई देगा।
-    </div>
-  </div>
-
-  <div id="sections"></div>
-
-  <div class="topbar">
-    <a class="back" href="chapter1.html">← अध्याय पर वापस जाएँ</a>
-  </div>
-
+<div class="card" style="text-align:center">
+<button onclick="checkAnswers()">उत्तर जाँचें</button>
+<div id="score"></div>
+<button onclick="location.reload()">दोबारा हल करें</button>
+</div>
 </main>
 
-<footer>
-  © MP Board Online Class | कक्षा 10वीं गणित
-</footer>
-
 <script>
-const sections = [
+const questions = [
 {
- id:"mcq",
- title:"1. सही विकल्प चुनिए",
- type:"select",
- questions:[
-  ["96 और 404 का HCF क्या है?",["2","4","8","12"],1],
-  ["√2 कैसी संख्या है?",["परिमेय","अपरिमेय","पूर्णांक","प्राकृतिक"],1],
-  ["12 और 18 का LCM क्या है?",["24","30","36","48"],2],
-  ["सबसे छोटी अभाज्य संख्या कौन-सी है?",["0","1","2","3"],2],
-  ["दो सह-अभाज्य संख्याओं का HCF क्या होता है?",["0","1","2","उनका योग"],1],
-  ["√3 कैसी संख्या है?",["परिमेय","अपरिमेय","पूर्णांक","प्राकृतिक"],1],
-  ["17/8 का दशमलव प्रसार कैसा है?",["सांत","असांत आवर्ती","असांत अनावर्ती","इनमें से कोई नहीं"],0],
-  ["1/7 का दशमलव प्रसार कैसा है?",["सांत","असांत आवर्ती","पूर्णांक","प्राकृतिक"],1],
-  ["12, 15 और 20 का LCM क्या है?",["30","40","60","120"],2],
-  ["140 का अभाज्य गुणनखंड है:",["2²×5×7","2×5×7","2³×5","2²×7"],0]
- ]
+q:"1. निम्न में से कौन-सी संख्या अभाज्य है?",
+o:["15","21","17","27"],
+a:2
 },
 {
- id:"truefalse",
- title:"2. सत्य / असत्य बताइए",
- type:"select",
- questions:[
-  ["1 एक अभाज्य संख्या है।",["सत्य","असत्य"],1],
-  ["2 सबसे छोटी अभाज्य संख्या है।",["सत्य","असत्य"],0],
-  ["√5 एक अपरिमेय संख्या है।",["सत्य","असत्य"],0],
-  ["प्रत्येक प्राकृतिक संख्या पूर्णांक होती है।",["सत्य","असत्य"],0],
-  ["दो सह-अभाज्य संख्याओं का HCF 1 होता है।",["सत्य","असत्य"],0],
-  ["हर परिमेय संख्या का दशमलव प्रसार सांत होता है।",["सत्य","असत्य"],1],
-  ["एक सम संख्या 2 से विभाजित होती है।",["सत्य","असत्य"],0],
-  ["√9 एक अपरिमेय संख्या है।",["सत्य","असत्य"],1]
- ]
+q:"2. 12 का अभाज्य गुणनखंड रूप क्या है?",
+o:["2 × 6","2² × 3","3 × 4","2 × 2 × 2"],
+a:1
 },
 {
- id:"matching",
- title:"3. सही जोड़ियाँ मिलाइए",
- type:"select",
- questions:[
-  ["HCF (12, 18)",["6","12","18","36"],0],
-  ["LCM (4, 6)",["6","10","12","24"],2],
-  ["√2",["परिमेय","अपरिमेय","पूर्णांक","प्राकृतिक"],1],
-  ["सबसे छोटी अभाज्य संख्या",["1","2","3","5"],1],
-  ["HCF (8, 12)",["2","4","6","8"],1],
-  ["LCM (5, 10)",["5","10","15","20"],1],
-  ["√16",["2","3","4","अपरिमेय"],2],
-  ["HCF (15, 25)",["3","5","10","15"],1]
- ]
+q:"3. 60 का अभाज्य गुणनखंड रूप क्या है?",
+o:["2² × 3 × 5","2 × 3 × 10","2 × 5 × 6","3 × 20"],
+a:0
 },
 {
- id:"fill",
- title:"4. रिक्त स्थान भरिए",
- type:"select",
- questions:[
-  ["सबसे छोटी अभाज्य संख्या ____ है।",["2","3","1","0"],0],
-  ["दो सह-अभाज्य संख्याओं का HCF ____ होता है।",["0","1","2","10"],1],
-  ["√2 एक ____ संख्या है।",["परिमेय","अपरिमेय","पूर्णांक","प्राकृतिक"],1],
-  ["12 और 15 का HCF ____ है।",["2","3","5","15"],1],
-  ["4 और 6 का LCM ____ है।",["6","10","12","24"],2],
-  ["प्रत्येक सम संख्या ____ से विभाजित होती है।",["2","3","5","7"],0],
-  ["1/2 का दशमलव प्रसार ____ है।",["सांत","असांत आवर्ती","अपरिमेय","पूर्णांक"],0],
-  ["√25 का मान ____ है।",["3","4","5","6"],2]
- ]
+q:"4. 2, 3 और 5 में से कौन-सी संख्या 1 से बड़ी सभी संख्याओं को विभाजित नहीं करती?",
+o:["2","3","5","इनमें से कोई नहीं"],
+a:3
 },
 {
- id:"oneword",
- title:"5. एक शब्द / एक संख्या में उत्तर दीजिए",
- type:"text",
- questions:[
-  ["96 और 404 का HCF लिखिए।","4"],
-  ["√49 का मान लिखिए।","7"],
-  ["सबसे छोटी अभाज्य संख्या लिखिए।","2"],
-  ["12 और 18 का LCM लिखिए।","36"],
-  ["दो सह-अभाज्य संख्याओं का HCF लिखिए।","1"],
-  ["√3 किस प्रकार की संख्या है?","अपरिमेय"],
-  ["140 का अभाज्य गुणनखंड लिखिए।","2²×5×7"],
-  ["1/7 का दशमलव प्रसार किस प्रकार का है?","असांत आवर्ती"]
- ]
+q:"5. 36 का अभाज्य गुणनखंड रूप क्या है?",
+o:["2 × 18","2² × 3²","3 × 12","6 × 6"],
+a:1
+},
+{
+q:"6. दो धनात्मक पूर्णांकों का HCF और LCM का गुणनफल किसके बराबर होता है?",
+o:["दोनों संख्याओं के योग के","दोनों संख्याओं के अंतर के","दोनों संख्याओं के गुणनफल के","दोनों संख्याओं के भागफल के"],
+a:2
+},
+{
+q:"7. 2³ × 3² का मान क्या है?",
+o:["36","72","108","144"],
+a:1
+},
+{
+q:"8. 45 का अभाज्य गुणनखंड रूप क्या है?",
+o:["3² × 5","3 × 15","5 × 9","2 × 3²"],
+a:0
+},
+{
+q:"9. किसी संख्या का अभाज्य गुणनखंड करने पर गुणनखंड कैसे होते हैं?",
+o:["केवल भाज्य","केवल अभाज्य","केवल सम","केवल विषम"],
+a:1
+},
+{
+q:"10. 2 × 2 × 3 × 5 का मान क्या है?",
+o:["30","45","60","90"],
+a:2
 }
 ];
 
-function shuffle(array){
-  const a=[...array];
-  for(let i=a.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [a[i],a[j]]=[a[j],a[i]];
-  }
-  return a;
-}
+const quiz = document.getElementById("quiz");
 
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g, ch => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#039;"
-  })[ch]);
-}
-
-const questionOrders={};
-
-sections.forEach(section=>{
-  questionOrders[section.id]=shuffle(section.questions);
+questions.forEach((q,i)=>{
+const div=document.createElement("div");
+div.className="card";
+div.innerHTML=`
+<div class="question">${q.q}</div>
+${q.o.map((v,j)=>`
+<label class="option">
+<input type="radio" name="q${i}" value="${j}">
+${String.fromCharCode(65+j)}. ${v}
+</label>
+`).join("")}
+<div class="result" id="result${i}"></div>
+`;
+quiz.appendChild(div);
 });
 
-function render(){
-  const root=document.getElementById("sections");
+function checkAnswers(){
+let score=0;
 
-  root.innerHTML=sections.map(section=>{
-    const questions=questionOrders[section.id];
+questions.forEach((q,i)=>{
+const selected=document.querySelector(
+`input[name="q${i}"]:checked`
+);
+const options=document.querySelectorAll(
+`input[name="q${i}"]`
+);
+const result=document.getElementById("result"+i);
 
-    const questionHTML=questions.map((q,index)=>{
-      let control="";
-
-      if(section.type==="select"){
-        const options=q[1].map((option,i)=>
-          `<option value="${i}">${escapeHTML(option)}</option>`
-        ).join("");
-
-        control=`
-          <select id="${section.id}_${index}">
-            <option value="">उत्तर चुनें</option>
-            ${options}
-          </select>`;
-      }else{
-        control=`
-          <input type="text"
-            id="${section.id}_${index}"
-            placeholder="अपना उत्तर लिखें"
-            autocomplete="off">`;
-      }
-
-      return `
-        <div class="question" id="q_${section.id}_${index}">
-          <div class="qtitle">${index+1}. ${escapeHTML(q[0])}</div>
-          ${control}
-          <div class="correct-answer" id="answer_${section.id}_${index}"></div>
-        </div>`;
-    }).join("");
-
-    return `
-      <section class="section" id="section_${section.id}">
-        <h2>${section.title}</h2>
-        <div class="instruction">
-          इस भाग के सभी प्रश्नों के उत्तर देने के बाद नीचे बटन दबाएँ।
-        </div>
-        ${questionHTML}
-        <button class="check-btn"
-          type="button"
-          onclick="checkSection('${section.id}')">
-          उत्तर जाँचें
-        </button>
-        <div class="result" id="result_${section.id}"></div>
-      </section>`;
-  }).join("");
+options.forEach((input,j)=>{
+input.parentElement.classList.remove("correct","wrong");
+if(j===q.a){
+input.parentElement.classList.add("correct");
 }
+});
 
-function normalize(value){
-  return String(value)
-    .trim()
-    .replace(/\s+/g,"")
-    .toLowerCase();
+if(selected){
+if(Number(selected.value)===q.a){
+score++;
+result.textContent="✓ सही उत्तर";
+result.style.color="green";
+}else{
+result.textContent="✗ गलत उत्तर। सही विकल्प: "+q.o[q.a];
+result.style.color="red";
 }
-
-function checkSection(sectionId){
-  const section=sections.find(s=>s.id===sectionId);
-  if(!section)return;
-
-  const questions=questionOrders[sectionId];
-  let correct=0;
-  let answered=0;
-  let wrong=0;
-
-  questions.forEach((q,index)=>{
-    const input=document.getElementById(`${sectionId}_${index}`);
-    const answerBox=document.getElementById(`answer_${sectionId}_${index}`);
-    const questionBox=document.getElementById(`q_${sectionId}_${index}`);
-
-    let isAnswered=false;
-    let isCorrect=false;
-
-    if(section.type==="select"){
-      isAnswered=input.value!=="";
-      if(isAnswered){
-        isCorrect=Number(input.value)===q[2];
-      }
-    }else{
-      isAnswered=input.value.trim()!=="";
-      if(isAnswered){
-        isCorrect=normalize(input.value)===normalize(q[1]);
-      }
-    }
-
-    if(isAnswered)answered++;
-
-    if(isCorrect){
-      correct++;
-      questionBox.style.background="#f0fdf4";
-      answerBox.textContent="✓ सही उत्तर";
-      answerBox.style.color="#15803d";
-    }else{
-      if(isAnswered)wrong++;
-      questionBox.style.background="#fff1f2";
-
-      const correctText=section.type==="select"
-        ? q[1][q[2]]
-        : q[1];
-
-      answerBox.textContent=isAnswered
-        ? "✗ गलत उत्तर | सही उत्तर: "+correctText
-        : "उत्तर नहीं दिया | सही उत्तर: "+correctText;
-
-      answerBox.style.color="#be123c";
-    }
-
-    input.disabled=true;
-  });
-
-  const unanswered=questions.length-answered;
-  const result=document.getElementById(`result_${sectionId}`);
-
-  result.className="result "+(correct===questions.length?"":"wrong");
-  result.style.display="block";
-
-  result.innerHTML=`
-    कुल प्रश्न: ${questions.length}<br>
-    उत्तर दिए: ${answered}<br>
-    सही उत्तर: ${correct}<br>
-    गलत उत्तर: ${wrong}<br>
-    अनुत्तरित: ${unanswered}<br>
-    <strong>आपका परिणाम: ${correct} / ${questions.length}</strong>
-  `;
-
-  const button=document.querySelector(
-    `#section_${sectionId} .check-btn`
-  );
-  button.disabled=true;
-  button.textContent="जाँच पूरी हुई";
-  button.style.background="#64748b";
+}else{
+result.textContent="उत्तर नहीं चुना। सही विकल्प: "+q.o[q.a];
+result.style.color="#b45309";
 }
+});
 
-render();
+document.getElementById("score").textContent=
+"आपका परिणाम: "+score+" / "+questions.length;
+
+document.getElementById("score").scrollIntoView({
+behavior:"smooth"
+});
+}
 </script>
-
 </body>
 </html>
