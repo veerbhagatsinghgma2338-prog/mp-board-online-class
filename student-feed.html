@@ -121,7 +121,7 @@ textarea{min-height:120px;resize:vertical}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, collection, query, where, getDocs,
+  getFirestore, doc, getDoc, setDoc, collection,
   runTransaction, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
@@ -135,6 +135,7 @@ const firebaseConfig = {
   measurementId: "G-8D1V76HH4M"
 };
 
+const MAIN_ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
 const MAX_PER_MONTH = 2;
 
 const app = initializeApp(firebaseConfig);
@@ -194,7 +195,6 @@ function updateUI() {
 }
 
 async function loadState() {
-  // 1. Check global lock
   try {
     const lockSnap = await getDoc(doc(db, "feed_config", "global"));
     isLocked = lockSnap.exists() ? Boolean(lockSnap.data()?.locked) : false;
@@ -202,29 +202,23 @@ async function loadState() {
     isLocked = false;
   }
 
-  // 2. Check role (admin menu only if admin)
   try {
-    const uSnap = await getDoc(doc(db, "users", currentUser.uid));
-    isAdmin = uSnap.exists() && String(uSnap.data()?.role || "").toLowerCase() === "admin";
+    if (currentUser.uid === MAIN_ADMIN_UID) {
+      isAdmin = true;
+    } else {
+      const uSnap = await getDoc(doc(db, "users", currentUser.uid));
+      isAdmin = uSnap.exists() && String(uSnap.data()?.role || "").toLowerCase() === "admin";
+    }
   } catch {
-    isAdmin = false;
+    isAdmin = currentUser.uid === MAIN_ADMIN_UID;
   }
 
-  const adminMenuBtn = document.getElementById("adminMenuBtn");
-  adminMenuBtn.style.display = isAdmin ? "inline-block" : "none";
+  document.getElementById("adminMenuBtn").style.display = isAdmin ? "inline-block" : "none";
   document.getElementById("lockStateText").innerText = isLocked ? "🔒 LOCKED" : "🔓 UNLOCKED";
 
-  // 3. Monthly quota doc (no feedback list rendered to student)
   try {
     const qDoc = await getDoc(doc(db, "feed_quotas", `${currentUser.uid}_${monthKey}`));
-    if (qDoc.exists()) {
-      usedCount = Number(qDoc.data()?.count || 0);
-    } else {
-      const snap = await getDocs(
-        query(collection(db, "feed_posts"), where("uid", "==", currentUser.uid), where("monthKey", "==", monthKey))
-      );
-      usedCount = snap.size;
-    }
+    usedCount = qDoc.exists() ? Number(qDoc.data()?.count || 0) : 0;
   } catch {
     usedCount = 0;
   }
@@ -255,7 +249,7 @@ document.getElementById("feedForm").addEventListener("submit", async e => {
   try {
     await runTransaction(db, async tx => {
       const lockSnap = await tx.get(doc(db, "feed_config", "global"));
-      if (lockSnap.exists() && lockSnap.data()?.locked) {
+      if (lockSnap.exists() && lockSnap.data()?.locked === true) {
         throw new Error("Admin ने फ़ीडबैक लॉक कर दिया है।");
       }
 
@@ -265,12 +259,19 @@ document.getElementById("feedForm").addEventListener("submit", async e => {
         throw new Error("महीने में केवल 2 फ़ीडबैक ही भेजे जा सकते हैं।");
       }
 
-      tx.set(quotaRef, {
-        uid: currentUser.uid,
-        monthKey,
-        count: currentCount + 1,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
+      if (!qSnap.exists()) {
+        tx.set(quotaRef, {
+          uid: currentUser.uid,
+          monthKey,
+          count: 1,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        tx.update(quotaRef, {
+          count: currentCount + 1,
+          updatedAt: serverTimestamp()
+        });
+      }
 
       tx.set(postRef, {
         uid: currentUser.uid,
@@ -287,7 +288,9 @@ document.getElementById("feedForm").addEventListener("submit", async e => {
     updateUI();
     statusEl.innerText = "आपका फ़ीडबैक दर्ज हो गया। (अब इसे देखा या बदला नहीं जा सकता)";
   } catch (err) {
-    statusEl.innerText = err?.message || "फ़ीडबैक नहीं भेजा जा सका।";
+    console.error("FEED SUBMIT ERROR:", err);
+    const code = err?.code ? `[${err.code}] ` : "";
+    statusEl.innerText = code + (err?.message || "फ़ीडबैक नहीं भेजा जा सका।");
     updateUI();
   }
 });
