@@ -21,7 +21,6 @@ main{max-width:820px;margin:auto;padding:14px}
 .btn{border:0;border-radius:8px;padding:10px 15px;font-weight:bold;cursor:pointer;font-size:14px}
 .btn-primary{background:#0f766e;color:#fff}
 .btn-pay{background:#1d4ed8;color:#fff}
-.btn-outline{background:#fff;color:#0f172e;border:1px solid #99f6e4}
 .mode-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 .mode-btn{padding:11px 8px;border:1px solid #99f6e4;background:#f8fafc;color:#0f172a;border-radius:10px;font-weight:bold;cursor:pointer}
 .mode-btn.active{background:#0f766e;color:#fff;border-color:#0f766e}
@@ -130,6 +129,9 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import {
   getFirestore, collection, query, where, getDocs, addDoc, doc, updateDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import {
+  getStorage, ref, uploadBytes, getDownloadURL
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
@@ -144,6 +146,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 
 let currentUser = null;
 let activePassId = null;
@@ -265,14 +268,19 @@ async function submitDoubt() {
   }
 
   submitBtn.disabled = true;
-  msgEl.innerHTML = `<div class="muted">डाउट भेजा जा रहा है...</div>`;
+  msgEl.innerHTML = `<div class="muted">फ़ाइल और डाउट भेजा जा रहा है...</div>`;
 
   try {
-    // Rules के अनुसार छात्र सिर्फ़ used: false -> true कर सकता है
-    await updateDoc(doc(db, "doubt_passes", activePassId), {
-      used: true,
-      usedAt: serverTimestamp()
-    });
+    let attachmentUrl = "";
+    let attachmentPath = "";
+
+    if (selectedFile) {
+      const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      attachmentPath = `doubt_attachments/${currentUser.uid}/${Date.now()}_${safeName}`;
+      const storageRef = ref(storage, attachmentPath);
+      await uploadBytes(storageRef, selectedFile);
+      attachmentUrl = await getDownloadURL(storageRef);
+    }
 
     await addDoc(collection(db, "doubts"), {
       uid: currentUser.uid,
@@ -282,9 +290,16 @@ async function submitDoubt() {
       message: text || (selectedFile ? `[फ़ाइल: ${selectedFile.name}]` : ""),
       attachmentName: selectedFile ? selectedFile.name : "",
       attachmentType: selectedFile ? selectedFile.type : "",
+      attachmentUrl,
+      attachmentPath,
       status: "pending",
       reply: "",
       createdAt: serverTimestamp()
+    });
+
+    await updateDoc(doc(db, "doubt_passes", activePassId), {
+      used: true,
+      usedAt: serverTimestamp()
     });
 
     document.getElementById("doubtText").value = "";
@@ -293,56 +308,4 @@ async function submitDoubt() {
     setMode("type");
     msgEl.innerHTML = `<div class="msg-ok">✓ आपका डाउट सफलतापूर्वक भेज दिया गया है।</div>`;
     await refreshPassStatus();
-    await loadMyDoubts();
-  } catch (err) {
-    msgEl.innerHTML = `<div class="msg-err">डाउट नहीं भेजा जा सका: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
-    submitBtn.disabled = false;
-  }
-}
-
-async function loadMyDoubts() {
-  const listEl = document.getElementById("myDoubtsList");
-  try {
-    const q = query(collection(db, "doubts"), where("uid", "==", currentUser.uid));
-    const snap = await getDocs(q);
-    const items = [];
-    snap.forEach(d => items.push({ id: d.id, ...d.data() }));
-    items.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-
-    if (!items.length) {
-      listEl.textContent = "अभी आपने कोई डाउट नहीं भेजा है।";
-      return;
-    }
-
-    const modeLabel = { type: "⌨️ टाइप", camera: "📷 कैमरा", upload: "📁 फ़ाइल" };
-    listEl.innerHTML = items.map(x => `
-      <div class="doubt-item">
-        <div class="muted">
-          <strong>${escapeHtml(x.chapter || "सामान्य")}</strong> • ${escapeHtml(modeLabel[x.inputMode] || "डाउट")}
-          • स्थिति: <strong>${escapeHtml(x.status || "pending")}</strong>
-        </div>
-        <div style="margin-top:6px;white-space:pre-line">${escapeHtml(x.message || "")}</div>
-        ${x.attachmentName ? `<div class="muted" style="margin-top:4px">फ़ाइल: ${escapeHtml(x.attachmentName)}</div>` : ""}
-        ${x.reply ? `<div class="reply-box"><strong>Admin जवाब:</strong><br>${escapeHtml(x.reply)}</div>` : ""}
-      </div>
-    `).join("");
-  } catch (err) {
-    listEl.innerHTML = `<div class="msg-err">लोड नहीं हो सका: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
-  }
-}
-
-document.querySelectorAll(".mode-btn").forEach(btn => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
-document.getElementById("cameraInput").addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
-document.getElementById("uploadInput").addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
-document.getElementById("payBtn").addEventListener("click", buyDoubtPass);
-document.getElementById("submitDoubtBtn").addEventListener("click", submitDoubt);
-
-onAuthStateChanged(auth, async user => {
-  if (!user) { location.replace("index.html"); return; }
-  currentUser = user;
-  await refreshPassStatus();
-  await loadMyDoubts();
-});
-</script>
-</body>
-</html>
+    await load
