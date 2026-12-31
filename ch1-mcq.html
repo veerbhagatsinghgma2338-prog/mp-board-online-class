@@ -30,6 +30,7 @@ select{width:100%;padding:10px;border:1px solid #94a3b8;border-radius:7px;backgr
 button{cursor:pointer}
 .action{background:#1e40af;color:white;border:0;padding:12px 18px;border-radius:8px;font-weight:bold;margin:5px}
 .check{width:100%;margin:16px 0 5px}
+.reset-section{width:100%;background:#475569;margin:7px 0 5px}
 .result{font-weight:bold;margin-top:8px;padding:8px;border-radius:7px}
 .correct{background:#dcfce7!important;border-color:#16a34a!important;color:#166534}
 .wrong{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b}
@@ -69,84 +70,64 @@ body{background:white}
 <button onclick="showSection('match',this)">सही जोड़ी</button>
 <button onclick="showSection('one',this)">एक शब्द उत्तर</button>
 <button onclick="showSection('fill',this)">रिक्त स्थान</button>
-<button onclick="showSection('important',this)">महत्वपूर्ण प्रश्न</button>
 </div>
 </div>
 
 <div class="card">
 <strong>निर्देश:</strong>
-<p>कुल 50 प्रश्न हैं। पहले पाँच भागों के उत्तर अलग-अलग जाँचें। महत्वपूर्ण प्रश्न लिखित अभ्यास के लिए हैं।</p>
+<p>कुल 50 प्रश्न हैं। पहले पाँच भागों के उत्तर अलग-अलग जाँचें। महत्वपूर्ण प्रश्न लिखित अभ्यास के लिए हैं। हर भाग को दोबारा करने पर प्रश्नों का क्रम बदल जाएगा।</p>
 </div>
 
 <div id="mcq" class="section active card">
 <h2>भाग 1 — सही विकल्प चुनिए</h2>
 <div id="mcqBox"></div>
 <button class="action check" onclick="checkSection('mcq')">इस भाग के उत्तर जाँचें</button>
-<div class="result" id="mcqScore"></div>
+<div class="result" id="mcqScore" style="display:none"></div>
+<button class="action reset-section" onclick="resetSection('mcq')">↻ इस भाग को दोबारा हल करें</button>
 </div>
 
 <div id="tf" class="section card">
 <h2>भाग 2 — सत्य / असत्य</h2>
 <div id="tfBox"></div>
 <button class="action check" onclick="checkSection('tf')">इस भाग के उत्तर जाँचें</button>
-<div class="result" id="tfScore"></div>
+<div class="result" id="tfScore" style="display:none"></div>
+<button class="action reset-section" onclick="resetSection('tf')">↻ इस भाग को दोबारा हल करें</button>
 </div>
 
 <div id="match" class="section card">
 <h2>भाग 3 — सही जोड़ी मिलाइए</h2>
 <div id="matchBox"></div>
 <button class="action check" onclick="checkSection('match')">इस भाग के उत्तर जाँचें</button>
-<div class="result" id="matchScore"></div>
+<div class="result" id="matchScore" style="display:none"></div>
+<button class="action reset-section" onclick="resetSection('match')">↻ इस भाग को दोबारा हल करें</button>
 </div>
 
 <div id="one" class="section card">
 <h2>भाग 4 — एक शब्द में उत्तर दीजिए</h2>
 <div id="oneBox"></div>
 <button class="action check" onclick="checkSection('one')">इस भाग के उत्तर जाँचें</button>
-<div class="result" id="oneScore"></div>
+<div class="result" id="oneScore" style="display:none"></div>
+<button class="action reset-section" onclick="resetSection('one')">↻ इस भाग को दोबारा हल करें</button>
 </div>
 
 <div id="fill" class="section card">
 <h2>भाग 5 — रिक्त स्थान भरिए</h2>
 <div id="fillBox"></div>
 <button class="action check" onclick="checkSection('fill')">इस भाग के उत्तर जाँचें</button>
-<div class="result" id="fillScore"></div>
+<div class="result" id="fillScore" style="display:none"></div>
+<button class="action reset-section" onclick="resetSection('fill')">↻ इस भाग को दोबारा हल करें</button>
 </div>
 
 <div id="important" class="section card">
 <h2>भाग 6 — महत्वपूर्ण प्रश्न</h2>
 <p>इन प्रश्नों को अपनी कॉपी में पूरे हल सहित हल कीजिए।</p>
-
-<div class="important-q">
-<strong>प्रश्न 1.</strong>
-96 और 404 का अभाज्य गुणनखंड कीजिए तथा उनका HCF ज्ञात कीजिए।
-</div>
-
-<div class="important-q">
-<strong>प्रश्न 2.</strong>
-यूक्लिड विभाजन एल्गोरिथ्म का प्रयोग करके 135 और 225 का HCF ज्ञात कीजिए।
-</div>
-
-<div class="important-q">
-<strong>प्रश्न 3.</strong>
-सिद्ध कीजिए कि √2 एक अपरिमेय संख्या है।
-</div>
-
-<div class="important-q">
-<strong>प्रश्न 4.</strong>
-समझाइए कि किसी परिमेय संख्या का दशमलव प्रसार सांत होगा या असांत आवर्ती, यह कैसे निर्धारित किया जाता है।
-</div>
-
-<div class="important-q">
-<strong>प्रश्न 5.</strong>
-तीन घंटियाँ क्रमशः 12, 15 और 20 मिनट के अंतराल पर बजती हैं। यदि वे एक साथ बजी हैं, तो पुनः कितने समय बाद एक साथ बजेंगी?
-</div>
-
+<div id="importantBox"></div>
+<button class="action reset-section" onclick="resetSection('important')">↻ प्रश्नों का क्रम बदलें</button>
 </div>
 
 <div class="card">
 <div id="finalScore">अभी तक कोई परिणाम नहीं।</div>
-<button class="action" onclick="resetAll()">दोबारा हल करें</button>
+<button class="action" onclick="resetAll()">सभी भाग दोबारा शुरू करें</button>
 </div>
 
 <a class="back" href="chapter1.html">← अध्याय पर वापस जाएँ</a>
@@ -214,21 +195,67 @@ const fill=[
 ["दो संख्याओं के HCF और LCM का गुणनफल उन संख्याओं के ____ के बराबर होता है।",["गुणनफल"]]
 ];
 
+const important=[
+"96 और 404 का अभाज्य गुणनखंड कीजिए तथा उनका HCF ज्ञात कीजिए।",
+"यूक्लिड विभाजन एल्गोरिथ्म का प्रयोग करके 135 और 225 का HCF ज्ञात कीजिए।",
+"सिद्ध कीजिए कि √2 एक अपरिमेय संख्या है।",
+"समझाइए कि किसी परिमेय संख्या का दशमलव प्रसार सांत होगा या असांत आवर्ती, यह कैसे निर्धारित किया जाता है।",
+"तीन घंटियाँ क्रमशः 12, 15 और 20 मिनट के अंतराल पर बजती हैं। यदि वे एक साथ बजी हैं, तो पुनः कितने समय बाद एक साथ बजेंगी।"
+];
+
+let currentMcq=[];
+let currentTF=[];
+let currentMatches=[];
+let currentOne=[];
+let currentFill=[];
+let currentImportant=[];
+
 const checked={mcq:false,tf:false,match:false,one:false,fill:false};
 const scores={mcq:0,tf:0,match:0,one:0,fill:0};
-const totals={mcq:mcq.length,tf:tf.length,match:matches.length,one:one.length,fill:fill.length};
+const totals={mcq:10,tf:10,match:8,one:8,fill:9};
 
-function addMCQ(){
-mcqBox.innerHTML=mcq.map((q,i)=>`
+function shuffle(arr){
+let a=[...arr];
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+
+function makeMCQ(){
+currentMcq=shuffle(mcq.map(q=>{
+let options=q[1].map((text,index)=>({text,index}));
+options=shuffle(options);
+return {
+question:q[0],
+options:options,
+answer:options.findIndex(x=>x.index===q[2])
+};
+}));
+renderMCQ();
+}
+
+function renderMCQ(){
+mcqBox.innerHTML=currentMcq.map((q,i)=>`
 <div class="q">
-<div class="qt">${i+1}. ${q[0]}</div>
-${q[1].map((o,j)=>`<label class="option"><input type="radio" name="m${i}" value="${j}">${String.fromCharCode(65+j)}. ${o}</label>`).join("")}
+<div class="qt">${i+1}. ${q.question}</div>
+${q.options.map((o,j)=>`
+<label class="option">
+<input type="radio" name="m${i}" value="${j}">
+${String.fromCharCode(65+j)}. ${o.text}
+</label>`).join("")}
 <div class="result" id="mr${i}" style="display:none"></div>
 </div>`).join("");
 }
 
-function addTF(){
-tfBox.innerHTML=tf.map((q,i)=>`
+function makeTF(){
+currentTF=shuffle(tf);
+renderTF();
+}
+
+function renderTF(){
+tfBox.innerHTML=currentTF.map((q,i)=>`
 <div class="q">
 <div class="qt">${i+1}. ${q[0]}</div>
 <label class="option"><input type="radio" name="t${i}" value="true"> सत्य</label>
@@ -237,9 +264,14 @@ tfBox.innerHTML=tf.map((q,i)=>`
 </div>`).join("");
 }
 
-function addMatch(){
-const choices=matches.map(x=>x[1]).sort(()=>Math.random()-.5);
-matchBox.innerHTML=matches.map((q,i)=>`
+function makeMatch(){
+currentMatches=shuffle(matches);
+renderMatch();
+}
+
+function renderMatch(){
+const choices=shuffle(matches.map(x=>x[1]));
+matchBox.innerHTML=currentMatches.map((q,i)=>`
 <div class="matchrow">
 <div class="matchleft"><strong>${i+1}. ${q[0]}</strong></div>
 <select id="ma${i}">
@@ -250,12 +282,30 @@ ${choices.map(c=>`<option value="${c}">${c}</option>`).join("")}
 <div class="result" id="mar${i}" style="display:none"></div>`).join("");
 }
 
-function addTextQuestions(arr,box,prefix){
+function makeOne(){
+currentOne=shuffle(one);
+renderTextQuestions(currentOne,oneBox,"o");
+}
+
+function makeFill(){
+currentFill=shuffle(fill);
+renderTextQuestions(currentFill,fillBox,"f");
+}
+
+function renderTextQuestions(arr,box,prefix){
 box.innerHTML=arr.map((q,i)=>`
 <div class="q">
 <div class="qt">${i+1}. ${q[0]}</div>
 <input type="text" id="${prefix}${i}" placeholder="अपना उत्तर लिखें">
 <div class="result" id="${prefix}r${i}" style="display:none"></div>
+</div>`).join("");
+}
+
+function makeImportant(){
+currentImportant=shuffle(important);
+importantBox.innerHTML=currentImportant.map((q,i)=>`
+<div class="important-q">
+<strong>प्रश्न ${i+1}.</strong> ${q}
 </div>`).join("");
 }
 
@@ -283,16 +333,16 @@ let score=0;
 let total=totals[type];
 
 if(type==="mcq"){
-mcq.forEach((q,i)=>{
+currentMcq.forEach((q,i)=>{
 const a=document.querySelector(`input[name="m${i}"]:checked`);
-const ok=!!a && Number(a.value)===q[2];
+const ok=!!a && Number(a.value)===q.answer;
 if(ok)score++;
-showResult("mr"+i,ok,ok?"✓ सही उत्तर":"✗ सही उत्तर: "+q[1][q[2]]);
+showResult("mr"+i,ok,ok?"✓ सही उत्तर":"✗ सही उत्तर: "+q.options[q.answer].text);
 });
 }
 
 if(type==="tf"){
-tf.forEach((q,i)=>{
+currentTF.forEach((q,i)=>{
 const a=document.querySelector(`input[name="t${i}"]:checked`);
 const ok=!!a && (a.value==="true")===q[1];
 if(ok)score++;
@@ -301,7 +351,7 @@ showResult("tr"+i,ok,ok?"✓ सही उत्तर":"✗ सही उत्
 }
 
 if(type==="match"){
-matches.forEach((q,i)=>{
+currentMatches.forEach((q,i)=>{
 const a=document.getElementById("ma"+i).value;
 const ok=a===q[1];
 if(ok)score++;
@@ -310,7 +360,7 @@ showResult("mar"+i,ok,ok?"✓ सही जोड़ी":"✗ सही जो�
 }
 
 if(type==="one"){
-one.forEach((q,i)=>{
+currentOne.forEach((q,i)=>{
 const a=norm(document.getElementById("o"+i).value);
 const ok=q[1].some(x=>norm(x)===a);
 if(ok)score++;
@@ -319,7 +369,7 @@ showResult("or"+i,ok,ok?"✓ सही उत्तर":"✗ संभावि�
 }
 
 if(type==="fill"){
-fill.forEach((q,i)=>{
+currentFill.forEach((q,i)=>{
 const a=norm(document.getElementById("f"+i).value);
 const ok=q[1].some(x=>norm(x)===a);
 if(ok)score++;
@@ -330,10 +380,10 @@ showResult("fr"+i,ok,ok?"✓ सही उत्तर":"✗ सही उत्
 scores[type]=score;
 checked[type]=true;
 
-document.getElementById(type+"Score").style.display="block";
-document.getElementById(type+"Score").className="result correct";
-document.getElementById(type+"Score").textContent=
-"इस भाग का परिणाम: "+score+" / "+total+" सही उत्तर";
+const scoreBox=document.getElementById(type+"Score");
+scoreBox.style.display="block";
+scoreBox.className="result correct";
+scoreBox.textContent="इस भाग का परिणाम: "+score+" / "+total+" सही उत्तर";
 
 updateTotal();
 }
@@ -351,17 +401,54 @@ attempted===0?"अभी तक कोई परिणाम नहीं।":
 "जाँचे गए प्रश्नों का परिणाम: "+score+" / "+attempted+" अंक";
 }
 
-function resetAll(){
-if(confirm("सभी उत्तर मिटाकर दोबारा शुरू करें?")){
-location.reload();
+function resetSection(type){
+if(type==="mcq")makeMCQ();
+if(type==="tf")makeTF();
+if(type==="match")makeMatch();
+if(type==="one")makeOne();
+if(type==="fill")makeFill();
+if(type==="important")makeImportant();
+
+if(checked[type]!==undefined){
+checked[type]=false;
+scores[type]=0;
+const scoreBox=document.getElementById(type+"Score");
+scoreBox.style.display="none";
+scoreBox.textContent="";
+updateTotal();
 }
 }
 
-addMCQ();
-addTF();
-addMatch();
-addTextQuestions(one,oneBox,"o");
-addTextQuestions(fill,fillBox,"f");
+function resetAll(){
+if(confirm("सभी भागों के उत्तर मिटाकर नए क्रम में दोबारा शुरू करें?")){
+makeMCQ();
+makeTF();
+makeMatch();
+makeOne();
+makeFill();
+makeImportant();
+
+Object.keys(checked).forEach(key=>{
+checked[key]=false;
+scores[key]=0;
+document.getElementById(key+"Score").style.display="none";
+});
+updateTotal();
+
+document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+document.getElementById("mcq").classList.add("active");
+document.querySelectorAll(".menu button").forEach(b=>b.classList.remove("active"));
+document.querySelector(".menu button").classList.add("active");
+window.scrollTo(0,0);
+}
+}
+
+makeMCQ();
+makeTF();
+makeMatch();
+makeOne();
+makeFill();
+makeImportant();
 </script>
 </body>
 </html>
