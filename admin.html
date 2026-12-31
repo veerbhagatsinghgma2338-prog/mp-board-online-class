@@ -16,10 +16,11 @@ main{max-width:850px;margin:auto;padding:15px}
 .tile{display:block;background:#e8f0ff;padding:20px 10px;border-radius:10px;text-align:center;font-weight:bold;color:#123c83;text-decoration:none}
 .tile:hover{background:#dce9ff}
 .tile:active{background:#cbdcff}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 input{width:100%;padding:12px;margin:8px 0;border:1px solid #ccd5e5;border-radius:8px;font-size:16px}
 button{background:#1455ad;color:white;border:0;padding:12px;border-radius:8px;width:100%;font-size:16px;cursor:pointer}
 button:disabled{opacity:0.65;cursor:not-allowed}
-.logout{background:#c62828}
+.logout{background:#c62828;width:auto;padding:10px 16px}
 .hidden{display:none}
 #message{margin-top:12px;text-align:center;font-size:14px;overflow-wrap:anywhere}
 footer{text-align:center;padding:20px;color:#52627d}
@@ -28,64 +29,65 @@ footer{text-align:center;padding:20px;color:#52627d}
 <body>
 
 <header>
-<h2>ADMIN DASHBOARD</h2>
-<p>MP Board Online Class</p>
-<p>शिक्षक: Rohit Yadav</p>
+  <h2>ADMIN DASHBOARD</h2>
+  <p>MP Board Online Class</p>
+  <p>शिक्षक: Rohit Yadav</p>
 </header>
 
 <main>
-<div class="card" id="loginBox">
-<h3>Admin Login</h3>
-<input id="email" type="email" placeholder="Admin Email" autocomplete="username">
-<input id="password" type="password" placeholder="Password" autocomplete="current-password">
-<button id="loginBtn" type="button">Login करें</button>
-<p id="message"></p>
-</div>
+  <div class="card" id="loginBox">
+    <h3>Admin Login</h3>
+    <input id="email" type="email" placeholder="Admin Email" autocomplete="username">
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="loginBtn" type="button">Login करें</button>
+    <p id="message"></p>
+  </div>
 
-<div id="dashboard" class="hidden">
-<div class="card">
-<h3>स्वागत है, Main Admin!</h3>
-<p>Email: <span id="adminEmail"></span></p>
-<button class="logout" id="logoutBtn" type="button">Logout</button>
-</div>
+  <div id="dashboard" class="hidden">
+    <div class="card topbar">
+      <div>
+        <h3 style="margin:0 0 4px">स्वागत है, Main Admin!</h3>
+        <p style="margin:0">Email: <span id="adminEmail"></span></p>
+      </div>
+      <button class="logout" id="logoutBtn" type="button">Logout</button>
+    </div>
 
-<div class="card">
-<h3>मुख्य प्रबंधन</h3>
-<div class="grid">
-<a class="tile" href="student-management.html">🎓<br>विद्यार्थी प्रबंधन</a>
-<a class="tile" href="#" data-soon>👨‍🏫<br>शिक्षक प्रबंधन</a>
-<a class="tile" href="#" data-soon>📚<br>कोर्स प्रबंधन</a>
-<a class="tile" href="#" data-soon>💰<br>फीस प्रबंधन</a>
-<a class="tile" href="payment-management.html">💳<br>भुगतान जाँच</a>
-<a class="tile" href="#" data-soon>📝<br>परीक्षा प्रबंधन</a>
-<a class="tile" href="#" data-soon>📊<br>रिपोर्ट</a>
-<a class="tile" href="#" data-soon>⚙️<br>सेटिंग</a>
-<a class="tile" href="#" data-soon>👥<br>Admin प्रबंधन</a>
-<a class="tile" href="#" data-soon>👤<br>Profile</a>
-</div>
-</div>
-</div>
+    <div class="card">
+      <h3>मुख्य प्रबंधन</h3>
+      <div class="grid">
+        <a class="tile" href="student-management.html">🎓<br>विद्यार्थी प्रबंधन</a>
+        <a class="tile" href="payment-management.html">💳<br>भुगतान जाँच</a>
+        <a class="tile" href="admin-sms.html">📩<br>SMS व Ratings</a>
+        <a class="tile" href="admin-doubts.html">❓<br>Doubts प्रबंधन</a>
+        <a class="tile" href="admin-feedback.html">💡<br>Feedback &amp; Lock</a>
+        <a class="tile" href="#" data-soon>👨‍🏫<br>शिक्षक प्रबंधन</a>
+        <a class="tile" href="#" data-soon>📚<br>कोर्स प्रबंधन</a>
+        <a class="tile" href="#" data-soon>💰<br>फीस प्रबंधन</a>
+        <a class="tile" href="#" data-soon>📝<br>परीक्षा प्रबंधन</a>
+        <a class="tile" href="#" data-soon>📊<br>रिपोर्ट</a>
+        <a class="tile" href="#" data-soon>⚙️<br>सेटिंग</a>
+        <a class="tile" href="#" data-soon>👤<br>Profile</a>
+      </div>
+    </div>
+  </div>
 </main>
 
 <footer>MP Board Online Class © 2026</footer>
 
 <script type="module">
-import {initializeApp}
-from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
- getAuth,signInWithEmailAndPassword,
- onAuthStateChanged,signOut
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 const firebaseConfig = {
- apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
- authDomain: "mp-board-online-class.firebaseapp.com",
- projectId: "mp-board-online-class",
- storageBucket: "mp-board-online-class.firebasestorage.app",
- messagingSenderId: "385417987427",
- appId: "1:385417987:web:d8e5196797b3868970bf56",
- measurementId: "G-8D1V76HH4M"
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -99,74 +101,74 @@ const loginBtn = document.getElementById("loginBtn");
 const logoutBtn = document.getElementById("logoutBtn");
 
 function getHindiLoginError(error) {
- switch (error?.code) {
-  case "auth/invalid-email":
-   return "सही Admin Email लिखें।";
-  case "auth/invalid-credential":
-  case "auth/user-not-found":
-  case "auth/wrong-password":
-   return "गलत Email या Password।";
-  case "auth/too-many-requests":
-   return "बहुत ज़्यादा प्रयास हो गए हैं। थोड़ी देर बाद कोशिश करें।";
-  case "auth/network-request-failed":
-   return "इंटरनेट कनेक्शन जाँचें।";
-  default:
-   return "Login में समस्या आई। कृपया दोबारा प्रयास करें।";
- }
+  switch (error?.code) {
+    case "auth/invalid-email":
+      return "सही Admin Email लिखें।";
+    case "auth/invalid-credential":
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+      return "गलत Email या Password।";
+    case "auth/too-many-requests":
+      return "बहुत ज़्यादा प्रयास हो गए हैं। थोड़ी देर बाद कोशिश करें।";
+    case "auth/network-request-failed":
+      return "इंटरनेट कनेक्शन जाँचें।";
+    default:
+      return "Login में समस्या आई। कृपया दोबारा प्रयास करें।";
+  }
 }
 
 onAuthStateChanged(auth, async (user) => {
- if (user && user.uid === ADMIN_UID) {
-  loginBox.classList.add("hidden");
-  dashboard.classList.remove("hidden");
-  document.getElementById("adminEmail").textContent = user.email || "";
- } else {
-  dashboard.classList.add("hidden");
-  loginBox.classList.remove("hidden");
-  if (user) {
-   try { await signOut(auth); } catch (_) {}
+  if (user && user.uid === ADMIN_UID) {
+    loginBox.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+    document.getElementById("adminEmail").textContent = user.email || "";
+  } else {
+    dashboard.classList.add("hidden");
+    loginBox.classList.remove("hidden");
+    if (user) {
+      try { await signOut(auth); } catch (_) {}
+    }
   }
- }
 });
 
 loginBtn.addEventListener("click", async () => {
- const email = document.getElementById("email").value.trim();
- const password = document.getElementById("password").value;
- if (!email || !password) {
-  message.textContent = "Email और Password भरें।";
-  return;
- }
- loginBtn.disabled = true;
- message.textContent = "Login हो रहा है...";
- try {
-  const result = await signInWithEmailAndPassword(auth, email, password);
-  if (result.user.uid !== ADMIN_UID) {
-   await signOut(auth);
-   message.textContent = "Admin अनुमति नहीं है।";
-  } else {
-   message.textContent = "";
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  if (!email || !password) {
+    message.textContent = "Email और Password भरें।";
+    return;
   }
- } catch (e) {
-  message.textContent = "Login Error: " + getHindiLoginError(e);
- } finally {
-  loginBtn.disabled = false;
- }
+  loginBtn.disabled = true;
+  message.textContent = "Login हो रहा है...";
+  try {
+    const result = await signInWithEmailAndPassword(auth, email, password);
+    if (result.user.uid !== ADMIN_UID) {
+      await signOut(auth);
+      message.textContent = "Admin अनुमति नहीं है।";
+    } else {
+      message.textContent = "";
+    }
+  } catch (e) {
+    message.textContent = "Login Error: " + getHindiLoginError(e);
+  } finally {
+    loginBtn.disabled = false;
+  }
 });
 
 logoutBtn.addEventListener("click", async () => {
- logoutBtn.disabled = true;
- try {
-  await signOut(auth);
- } finally {
-  logoutBtn.disabled = false;
- }
+  logoutBtn.disabled = true;
+  try {
+    await signOut(auth);
+  } finally {
+    logoutBtn.disabled = false;
+  }
 });
 
 document.querySelectorAll("[data-soon]").forEach((link) => {
- link.addEventListener("click", (e) => {
-  e.preventDefault();
-  alert("यह प्रबंधन पेज अभी तैयार किया जा रहा है।");
- });
+  link.addEventListener("click", (e) => {
+    e.preventDefault();
+    alert("यह प्रबंधन पेज अभी तैयार किया जा रहा है।");
+  });
 });
 </script>
 </body>
