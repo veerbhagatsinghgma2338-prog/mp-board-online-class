@@ -21,7 +21,7 @@ main{max-width:780px;margin:auto;padding:14px}
 .top-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .nav-btn{text-decoration:none;background:#fff;color:var(--sms-primary);border:1px solid var(--sms-border);padding:8px 13px;border-radius:8px;font-weight:bold}
 .card{background:#fff;border:1px solid var(--sms-border);border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px #0f172a0a}
-.meta{font-size:12px;color:#475569;margin-bottom:8px}
+.meta{font-size:12px;color:#475569;margin-bottom:8px;line-height:1.5}
 .badge{display:inline-block;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:bold;margin-left:6px}
 .msg{font-size:15px;line-height:1.6;white-space:pre-line;margin:0 0 12px}
 .rating-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -66,6 +66,7 @@ const firebaseConfig = {
   appId: "1:385417987:web:d8e5196797b3868970bf56",
   measurementId: "G-8D1V76HH4M"
 };
+const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -85,8 +86,14 @@ function isAdminSms(x) {
   if (x.fromAdmin === true) return true;
   if (String(x.senderRole || "").toLowerCase() === "admin") return true;
   if (String(x.sentBy || "").toLowerCase() === "admin") return true;
-  if (x.sentBy) return true; // Admin UID से भेजे गए SMS के लिए
+  if (x.sentBy === ADMIN_UID) return true;
   return false;
+}
+
+function getSenderLabel(x) {
+  if (x.senderName) return String(x.senderName);
+  if (isAdminSms(x)) return "Admin (MP Board Online Class)";
+  return "अज्ञात प्रेषक";
 }
 
 function formatTime(ts) {
@@ -179,10 +186,16 @@ async function loadAdminSms() {
     card.className = "card";
     const timeText = formatTime(item.createdAt);
     const titleText = item.title || "Admin संदेश";
-    const scopeBadge = item.uid === "all" ? `<span class="badge">सभी छात्र</span>` : "";
+    const senderText = getSenderLabel(item);
+    const scopeBadge = item.uid === "all"
+      ? `<span class="badge">सभी छात्र</span>`
+      : `<span class="badge">व्यक्तिगत</span>`;
 
     card.innerHTML = `
-      <div class="meta"><strong>${escapeHtml(titleText)}</strong>${scopeBadge}${timeText ? ` • ${escapeHtml(timeText)}` : ""}</div>
+      <div class="meta">
+        <strong>${escapeHtml(titleText)}</strong>${scopeBadge}<br>
+        <span>प्रेषक: <strong>${escapeHtml(senderText)}</strong></span>${timeText ? ` • ${escapeHtml(timeText)}` : ""}
+      </div>
       <p class="msg">${escapeHtml(item.message || item.text || "")}</p>
       <div class="rating-row">
         <div class="stars" aria-label="1 से 5 स्टार रेटिंग">
