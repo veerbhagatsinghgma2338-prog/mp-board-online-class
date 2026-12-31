@@ -48,29 +48,29 @@ textarea{min-height:110px;resize:vertical}
 
 <header>
   <h1>❓ Doubt Box</h1>
-  <p>Razorpay से Pass लें • कैमरा, फ़ाइल अपलोड या टाइप • Admin का हल यहीं दिखेगा</p>
+  <p>₹5 में 5 डाउट • कैमरा, फ़ाइल अपलोड या टाइप • Admin का हल यहीं दिखेगा</p>
 </header>
 
 <main>
   <div class="top-bar">
-    <a id="backSourceBtn" class="nav-btn back-main" href="math.html">← गणित के अध्याय </a>
+    <a id="backSourceBtn" class="nav-btn back-main" href="math.html">← गणित के अध्याय</a>
     <a class="nav-btn" href="student.html">Student Dashboard</a>
     <a class="nav-btn" href="student-sms.html">📩 SMS Box</a>
   </div>
 
-  <!-- 1. Razorpay Payment / Pass Card -->
+  <!-- 1. Razorpay Payment / 5-Doubt Pack Card -->
   <section class="card" id="passCard">
     <div class="status-row">
       <div>
-        <strong>Doubt Pass स्थिति:</strong>
+        <strong>Doubt Pack स्थिति:</strong>
         <span id="passBadge" class="badge warn">जाँच हो रही है...</span>
       </div>
       <button id="payBtn" class="btn btn-pay" type="button" style="display:none">
-        💳 Razorpay से Pass लें (₹10)
+        💳 5 डाउट पैक लें (₹5)
       </button>
     </div>
     <p class="muted" id="passInfo" style="margin:8px 0 0">
-      Razorpay पेमेंट पूरा होने के बाद ही डाउट भेजने के विकल्प खुलेंगे।
+      5 डाउट पूरे होने के बाद अगले 5 डाउट के लिए फिर से ₹5 का पेमेंट करना होगा।
     </p>
     <div id="payMsg"></div>
   </section>
@@ -80,7 +80,7 @@ textarea{min-height:110px;resize:vertical}
     <h2 style="margin:0 0 6px;font-size:18px">नया डाउट भेजें</h2>
 
     <div id="lockBanner" class="lock-banner">
-      🔒 यह सेक्शन लॉक है। पहले ऊपर से Razorpay पेमेंट करें, तभी कैमरा, फ़ाइल अपलोड और टाइप के विकल्प खुलेंगे।
+      🔒 यह सेक्शन लॉक है। 5 डाउट का पैक (₹5) लेने के बाद ही कैमरा, फ़ाइल अपलोड और टाइप खुलेंगे।
     </div>
 
     <div id="doubtFieldsWrap" class="locked-wrap">
@@ -119,7 +119,7 @@ textarea{min-height:110px;resize:vertical}
 
       <div style="margin-top:14px">
         <button id="submitDoubtBtn" class="btn btn-primary" type="button" disabled>
-          🚀 डाउट भेजें (1 पास उपयोग होगा)
+          🚀 डाउट भेजें (1 पास कटेगा)
         </button>
       </div>
     </div>
@@ -158,7 +158,8 @@ const firebaseConfig = {
 
 // अपना Razorpay Key ID यहाँ डालें (Test या Live)
 const RAZORPAY_KEY_ID = "rzp_test_REPLACE_WITH_YOUR_KEY";
-const DOUBT_PASS_AMOUNT_INR = 10;
+const DOUBT_PACK_SIZE = 5;
+const DOUBT_PACK_AMOUNT_INR = 5;
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -167,12 +168,14 @@ const storage = getStorage(app);
 
 let currentUser = null;
 let activePassId = null;
+let remainingPasses = 0;
 let currentMode = "type";
 let selectedFile = null;
 
 const params = new URLSearchParams(location.search);
-const chParam = params.get("ch") || "";
-const fromParam = params.get("from") || "";
+const chParam = (params.get("ch") || "").trim();
+const fromParam = (params.get("from") || "").trim();
+const subjectParam = (params.get("subject") || "").trim();
 
 function resolveBackUrl() {
   const candidate = fromParam || document.referrer || "";
@@ -185,13 +188,16 @@ function resolveBackUrl() {
     }
   } catch {}
   if (chParam) return `chapter1.html?ch=${encodeURIComponent(chParam)}`;
+  if (subjectParam === "math") return "math.html";
   return "student.html";
 }
 
 const backUrl = resolveBackUrl();
 const backBtn = document.getElementById("backSourceBtn");
 backBtn.href = backUrl;
-backBtn.textContent = chParam ? `← वापस अध्याय ${chParam} पर` : "← वापस उसी पेज पर";
+backBtn.textContent = chParam
+  ? `← वापस अध्याय ${chParam} पर`
+  : (subjectParam === "math" ? "← गणित के अध्याय" : "← वापस उसी पेज पर");
 if (chParam) {
   document.getElementById("chapterInput").value = `अध्याय ${chParam}`;
 }
@@ -246,52 +252,61 @@ async function refreshPassStatus() {
   const payBtn = document.getElementById("payBtn");
 
   activePassId = null;
+  remainingPasses = 0;
+
   const q = query(
     collection(db, "doubt_passes"),
     where("uid", "==", currentUser.uid),
     where("used", "==", false)
   );
   const snap = await getDocs(q);
-  if (!snap.empty) {
+  remainingPasses = snap.size;
+
+  if (remainingPasses > 0) {
     activePassId = snap.docs[0].id;
     badge.className = "badge ok";
-    badge.textContent = `भुगतान पूर्ण (${snap.size} पास उपलब्ध)`;
-    info.textContent = "आपका Razorpay पेमेंट हो चुका है — नीचे से डाउट भेजें।";
+    badge.textContent = `${remainingPasses} डाउट बाकी`;
+    info.textContent = `आपके पास ${remainingPasses} डाउट भेजने का बैलेंस है — नीचे से डाउट पूछें।`;
     payBtn.style.display = "none";
     setFormUnlocked(true);
   } else {
     badge.className = "badge warn";
-    badge.textContent = "भुगतान बाकी है";
-    info.textContent = "डाउट पूछने के लिए पहले Razorpay से Doubt Pass लें।";
+    badge.textContent = "पैक समाप्त / भुगतान बाकी";
+    info.textContent = "5 डाउट पूरे हो चुके हैं या पैक नहीं है। अगले 5 डाउट के लिए ₹5 का पेमेंट करें।";
     payBtn.style.display = "";
     setFormUnlocked(false);
   }
 }
 
-async function recordPassAfterRazorpay(paymentId) {
+async function recordPackAfterRazorpay(paymentId) {
   const payMsg = document.getElementById("payMsg");
-  payMsg.innerHTML = `<div class="muted">पेमेंट वेरिफ़ाई होकर पास जुड़ रहा है...</div>`;
+  payMsg.innerHTML = `<div class="muted">₹5 पेमेंट वेरिफ़ाई होकर 5 डाउट जुड़ रहे हैं...</div>`;
 
   const paymentRef = await addDoc(collection(db, "payments"), {
     uid: currentUser.uid,
     gateway: "razorpay",
     razorpayPaymentId: paymentId,
-    purpose: "doubt_pass",
-    amount: DOUBT_PASS_AMOUNT_INR,
+    purpose: "doubt_pack_5",
+    passesGranted: DOUBT_PACK_SIZE,
+    amount: DOUBT_PACK_AMOUNT_INR,
+    subject: subjectParam || "general",
     chapter: chParam || "general",
     status: "paid",
     createdAt: serverTimestamp()
   });
 
-  await addDoc(collection(db, "doubt_passes"), {
-    uid: currentUser.uid,
-    paymentId: paymentRef.id,
-    razorpayPaymentId: paymentId,
-    used: false,
-    createdAt: serverTimestamp()
-  });
+  for (let i = 1; i <= DOUBT_PACK_SIZE; i++) {
+    await addDoc(collection(db, "doubt_passes"), {
+      uid: currentUser.uid,
+      paymentId: paymentRef.id,
+      razorpayPaymentId: paymentId,
+      packIndex: i,
+      used: false,
+      createdAt: serverTimestamp()
+    });
+  }
 
-  payMsg.innerHTML = `<div class="msg-ok">✓ Razorpay भुगतान सफल! अब डाउट भेजने के विकल्प खुल गए हैं।</div>`;
+  payMsg.innerHTML = `<div class="msg-ok">✓ भुगतान सफल! 5 डाउट जुड़ गए हैं।</div>`;
   await refreshPassStatus();
 }
 
@@ -307,17 +322,17 @@ function payWithRazorpay() {
   payBtn.disabled = true;
   const options = {
     key: RAZORPAY_KEY_ID,
-    amount: DOUBT_PASS_AMOUNT_INR * 100, // paise
+    amount: DOUBT_PACK_AMOUNT_INR * 100, // ₹5 = 500 paise
     currency: "INR",
     name: "MP Board Online Class",
-    description: "1 Doubt Pass",
+    description: "5 Doubt Pack (₹5)",
     prefill: { email: currentUser.email || "" },
     theme: { color: "#0f766e" },
     handler: async function (response) {
       try {
-        await recordPassAfterRazorpay(response.razorpay_payment_id);
+        await recordPackAfterRazorpay(response.razorpay_payment_id);
       } catch (err) {
-        payMsg.innerHTML = `<div class="msg-err">पास सेव नहीं हुआ: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
+        payMsg.innerHTML = `<div class="msg-err">पैक सेव नहीं हुआ: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
       } finally {
         payBtn.disabled = false;
       }
@@ -341,9 +356,9 @@ function payWithRazorpay() {
 async function submitDoubt() {
   const msgEl = document.getElementById("doubtMsg");
   const submitBtn = document.getElementById("submitDoubtBtn");
-  if (!activePassId) {
+  if (!activePassId || remainingPasses <= 0) {
     setFormUnlocked(false);
-    msgEl.innerHTML = `<div class="msg-err">पहले Razorpay पेमेंट पूरा करें।</div>`;
+    msgEl.innerHTML = `<div class="msg-err">5 डाउट पूरे हो चुके हैं — अगले 5 डाउट के लिए ₹5 का पेमेंट करें।</div>`;
     return;
   }
 
@@ -382,6 +397,7 @@ async function submitDoubt() {
       uid: currentUser.uid,
       passId: activePassId,
       inputMode: currentMode,
+      subject: subjectParam || "general",
       chapter: chapter || "सामान्य",
       returnUrl: backUrl,
       message: text || (selectedFile ? `[फ़ाइल: ${selectedFile.name}]` : ""),
