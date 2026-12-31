@@ -5,22 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>गणित — अध्याय 1</title>
 <style>
+:root{
+  --hd:#123c83;
+  --accent:#0f766e;
+  --bg:#eef2ff;
+  --border:#c7d2fe;
+}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
-header{background:#123c83;color:#fff;padding:16px;text-align:center}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#172554}
+header{background:linear-gradient(135deg,var(--hd),var(--accent));color:#fff;padding:16px;text-align:center}
 header h1{margin:0;font-size:22px}
 main{max-width:760px;margin:auto;padding:14px}
-.card{background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
+.card{background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 8px #ccd5e5;border:1px solid var(--border)}
 .back{display:inline-block;margin-bottom:10px;text-decoration:none;background:#e2e8f0;color:#0f172a;padding:8px 12px;border-radius:8px;font-weight:bold}
 .free{background:#ecfdf5;border:1px solid #86efac;padding:14px;border-radius:10px;line-height:1.6}
+.doubt-box{margin-top:14px;background:#fff7ed;border:1px solid #fdba74;padding:14px;border-radius:10px;line-height:1.6}
+.doubt-box ol{margin:6px 0 10px;padding-left:20px}
 .center-list{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:18px}
 .pack{width:100%;max-width:380px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;text-align:center}
 .pack-title{font-weight:bold;font-size:16px;margin-bottom:8px}
-.btn{border:0;padding:11px 20px;border-radius:8px;background:#1456a0;color:#fff;font-weight:bold;cursor:pointer;min-width:170px}
+.btn{display:inline-block;text-decoration:none;border:0;padding:11px 20px;border-radius:8px;background:var(--hd);color:#fff;font-weight:bold;cursor:pointer;min-width:170px}
 .btn.unlocked{background:#16834a}
+.btn.doubt-btn{background:#b45309}
 .btn:disabled{opacity:0.65;cursor:not-allowed}
 #status{text-align:center;font-weight:bold;margin-top:14px}
-.reader{margin-top:16px;background:#eff6ff;border-left:4px solid #123c83;padding:16px;border-radius:10px;display:none;white-space:pre-line;line-height:1.65}
+.reader{margin-top:16px;background:#eff6ff;border-left:4px solid var(--hd);padding:16px;border-radius:10px;display:none;white-space:pre-line;line-height:1.65}
 </style>
 </head>
 <body>
@@ -35,6 +44,16 @@ main{max-width:760px;margin:auto;padding:14px}
     <div class="free">
       <strong>🆓 मुफ़्त सामग्री (परिचय व मुख्य सूत्र)</strong>
       <p id="freeText" style="margin:8px 0 0"></p>
+    </div>
+
+    <div class="doubt-box">
+      <strong>❓ Doubt ऑप्शन (नियम व प्रक्रिया)</strong>
+      <ol>
+        <li><strong>1 पेमेंट = 1 डाउट:</strong> एक भुगतान पर केवल एक प्रश्न पूछा जा सकेगा।</li>
+        <li>पेमेंट के बाद <strong>फ़ोटो अपलोड</strong>, <strong>कैमरा</strong>, या <strong>प्रश्न टाइप</strong> का विकल्प मिलेगा।</li>
+        <li><strong>अगले डाउट के लिए दोबारा पेमेंट</strong> करनी होगी।</li>
+      </ol>
+      <a class="btn doubt-btn" id="doubtLink" href="doubt.html?sub=math&ch=1">Doubt पूछें</a>
     </div>
 
     <div id="packs" class="center-list"></div>
@@ -67,12 +86,22 @@ const db = getFirestore(app);
 
 const ch = Number(new URLSearchParams(location.search).get("ch") || 1);
 
+const CHAPTER_THEMES = {
+  1: { hd: "#1e3a8a", accent: "#0f766e", bg: "#eef2ff", border: "#c7d2fe" },
+  2: { hd: "#7c2d12", accent: "#ea580c", bg: "#fff7ed", border: "#fed7aa" },
+  3: { hd: "#4c1d95", accent: "#7e22ce", bg: "#f5f3ff", border: "#ddd6fe" },
+  4: { hd: "#064e3b", accent: "#059669", bg: "#ecfdf5", border: "#a7f3d0" }
+};
+const theme = CHAPTER_THEMES[ch] || { hd: "#123c83", accent: "#0284c7", bg: "#f0f9ff", border: "#bae6fd" };
+document.documentElement.style.setProperty("--hd", theme.hd);
+document.documentElement.style.setProperty("--accent", theme.accent);
+document.documentElement.style.setProperty("--bg", theme.bg);
+document.documentElement.style.setProperty("--border", theme.border);
+
 const CHAPTER_DATA = {
   1: {
     name: "वास्तविक संख्याएँ",
     free: "दो धनात्मक पूर्णांकों a और b के लिए HCF(a, b) × LCM(a, b) = a × b होता है। अभाज्य गुणनखंड विधि से HCF और LCM निकाले जाते हैं।",
-    mcq: "1. √2 कौन-सी संख्या है? (A) परिमेय (B) अपरिमेय (C) पूर्णांक (D) प्राकृत — उत्तर: (B)\n2. 6 और 20 का HCF क्या है? — उत्तर: 2\n3. 6 और 20 का LCM क्या है? — उत्तर: 60",
-    imp_q: "1. अभाज्य गुणनखंड विधि से 96 और 404 का HCF और LCM ज्ञात कीजिए।\n2. सिद्ध कीजिए कि √5 एक अपरिमेय संख्या है।\n3. व्याख्या कीजिए कि 7 × 11 × 13 + 13 भाज्य संख्या क्यों है?",
     imp_qa: "प्रश्न 1: 6 और 20 का HCF व LCM निकालें।\nहल: 6 = 2 × 3, 20 = 2² × 5\nHCF = 2, LCM = 2² × 3 × 5 = 60\n\nप्रश्न 2: HCF × LCM जाँचें।\nहल: 2 × 60 = 120 और 6 × 20 = 120 (सत्यापित)",
     chapter_full: "पूरा अध्याय नोट्स:\n• अंकगणित की आधारभूत प्रमेय\n• HCF व LCM के सूत्र\n• अपरिमेयता के प्रश्न\n• सभी महत्वपूर्ण बहुविकल्पीय व दीर्घ उत्तरीय प्रश्न"
   }
@@ -81,18 +110,17 @@ const CHAPTER_DATA = {
 const data = CHAPTER_DATA[ch] || {
   name: `अध्याय ${ch}`,
   free: `अध्याय ${ch} का परिचय और मुख्य सूत्र यहाँ मुफ़्त उपलब्ध हैं।`,
-  mcq: `अध्याय ${ch} के महत्वपूर्ण बहुविकल्पीय प्रश्न।`,
-  imp_q: `अध्याय ${ch} के महत्वपूर्ण प्रश्न।`,
   imp_qa: `अध्याय ${ch} के महत्वपूर्ण प्रश्न व हल।`,
   chapter_full: `अध्याय ${ch} के पूरे नोट्स।`
 };
 
 document.getElementById("pageTitle").innerText = `➗ गणित — अध्याय ${ch}: ${data.name}`;
 document.getElementById("freeText").innerText = data.free;
+document.getElementById("doubtLink").href = `doubt.html?sub=math&ch=${ch}`;
 
 const PACKS = [
-  { id: "mcq", label: "विकल्प", price: 2 },
-  { id: "imp_q", label: "महत्वपूर्ण प्रश्न", price: 3 },
+  { id: "mcq", label: "विकल्प", price: 2, file: `ch${ch}-mcq.html` },
+  { id: "imp_q", label: "महत्वपूर्ण प्रश्न", price: 3, file: `ch${ch}-imp-q.html` },
   { id: "imp_qa", label: "महत्वपूर्ण प्रश्न व हल", price: 5 },
   { id: "chapter_full", label: "पूरा चैप्टर", price: 8 }
 ];
@@ -109,6 +137,7 @@ async function refreshUnlock() {
     );
     snap.forEach(d => {
       const x = d.data();
+      if (x.active === false) return;
       if (x.itemType === "subject_full") unlocked.add("all");
       if (Number(x.chapterNo) === ch) unlocked.add(x.itemType);
     });
@@ -122,14 +151,16 @@ function renderPacks() {
 
   box.innerHTML = PACKS.map(p => {
     const ok = isAll || unlocked.has(p.id);
+    const openControl = ok
+      ? (p.file
+          ? `<a class="btn unlocked" href="${p.file}">पढ़ें</a>`
+          : `<button class="btn unlocked" type="button" data-open="${p.id}" data-label="${p.label}">पढ़ें</button>`)
+      : `<button class="btn" type="button" data-buy="${p.id}" data-price="${p.price}" data-label="${p.label}">खरीदें ₹${p.price}</button>`;
+
     return `
       <div class="pack">
         <div class="pack-title">${p.label}</div>
-        ${
-          ok
-            ? `<button class="btn unlocked" type="button" data-open="${p.id}" data-label="${p.label}">पढ़ें</button>`
-            : `<button class="btn" type="button" data-buy="${p.id}" data-price="${p.price}" data-label="${p.label}">खरीदें ₹${p.price}</button>`
-        }
+        ${openControl}
       </div>
     `;
   }).join("");
@@ -211,7 +242,7 @@ async function buy(itemType, price, label, btnEl) {
 
           await setDoc(
             doc(db, "enrollments", `${currentUser.uid}_math_${ch}_${itemType}`),
-            { uid: currentUser.uid, subjectId: "math", chapterNo: ch, itemType, unlocked: true, updatedAt: serverTimestamp() },
+            { uid: currentUser.uid, subjectId: "math", chapterNo: ch, itemType, active: true, unlocked: true, updatedAt: serverTimestamp() },
             { merge: true }
           );
 
