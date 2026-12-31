@@ -3,26 +3,127 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Feed — Student</title>
+<title>Student Feedback & Suggestion</title>
 <style>
-body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
-header{background:#123c83;color:#fff;padding:16px;text-align:center}
-main{max-width:760px;margin:auto;padding:14px}
-.card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
-.post{border-bottom:1px solid #e2e8f0;padding:10px 0}
-a.back{display:inline-block;margin-bottom:10px;text-decoration:none;background:#e2e8f0;color:#0f172a;padding:8px 12px;border-radius:8px;font-weight:bold}
+:root{
+  --fd-primary:#312e81;
+  --fd-accent:#0d9488;
+  --fd-bg:#eef2ff;
+  --fd-border:#c7d2fe;
+  --fd-warn:#b45309;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--fd-bg);color:#0f172a}
+header{background:linear-gradient(135deg,var(--fd-primary),var(--fd-accent));color:#fff;padding:16px 14px;text-align:center}
+header h1{margin:0;font-size:21px}
+header p{margin:6px 0 0;font-size:13px;opacity:0.95}
+nav.menu{max-width:820px;margin:12px auto 0;padding:0 14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.menu-item{text-decoration:none;border:1px solid var(--fd-border);background:#fff;color:var(--fd-primary);padding:9px 14px;border-radius:10px;font-weight:bold;font-size:14px;cursor:pointer}
+.menu-item.active{background:var(--fd-primary);color:#fff;border-color:var(--fd-primary)}
+.menu-item.lock-btn{background:#fff7ed;color:var(--fd-warn);border-color:#fdba74}
+main{max-width:820px;margin:auto;padding:14px}
+.card{background:#fff;border:1px solid var(--fd-border);border-radius:12px;padding:18px;box-shadow:0 2px 10px #0f172a0d;margin-bottom:14px}
+.info-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:10px;margin-bottom:14px}
+.pill{background:#e0e7ff;color:var(--fd-primary);padding:5px 11px;border-radius:999px;font-size:13px;font-weight:bold}
+.pill.locked{background:#fee2e2;color:#991b1b}
+label{display:block;font-weight:bold;margin:10px 0 6px;font-size:14px}
+select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:11px;font-family:inherit;font-size:14px}
+textarea{min-height:120px;resize:vertical}
+.btn{margin-top:14px;width:100%;border:0;background:var(--fd-primary);color:#fff;padding:12px 16px;border-radius:10px;font-weight:bold;font-size:15px;cursor:pointer}
+.btn:disabled{opacity:0.6;cursor:not-allowed}
+.status{margin-top:12px;font-weight:bold;font-size:14px;text-align:center}
+.notice{background:#fffbeb;border:1px solid #fde68a;color:#78350f;padding:12px;border-radius:10px;font-size:13px;line-height:1.6}
+.panel{display:none}
+.panel.active{display:block}
+.admin-box{border:1px dashed var(--fd-warn);background:#fff7ed;padding:14px;border-radius:10px;margin-top:12px}
+.admin-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.btn-sm{border:0;padding:9px 14px;border-radius:8px;font-weight:bold;cursor:pointer}
+.btn-lock{background:#991b1b;color:#fff}
+.btn-unlock{background:#15803d;color:#fff}
 </style>
 </head>
 <body>
-<header><h1>📰 Student Feed</h1></header>
+
+<header>
+  <h1>💡 सुझाव व फ़ीडबैक मेन्यू</h1>
+  <p>महीने में अधिकतम 2 बार • भेजने के बाद बदलाव या दोबारा देखना संभव नहीं</p>
+</header>
+
+<nav class="menu" aria-label="मुख्य मेन्यू">
+  <button class="menu-item active" type="button" data-tab="sendTab">✍️ फ़ीडबैक भेजें</button>
+  <button class="menu-item" type="button" data-tab="rulesTab">📜 नियम</button>
+  <button class="menu-item lock-btn" type="button" data-tab="adminTab" id="adminMenuBtn" style="display:none">🔐 Admin Lock</button>
+  <a class="menu-item" href="student.html">🏠 Dashboard</a>
+  <a class="menu-item" href="student-sms.html">📩 SMS Box</a>
+  <a class="menu-item" href="chapter1.html?ch=1">📘 अध्याय 1</a>
+</nav>
+
 <main>
-  <a class="back" href="student.html">← प्रोफ़ाइल पर वापस</a>
-  <div class="card" id="feedList">लोड हो रहा है...</div>
+  <!-- Tab 1: Send Feedback -->
+  <section class="card panel active" id="sendTab">
+    <div class="info-row">
+      <div><strong>माह:</strong> <span id="monthLabel">-</span></div>
+      <span class="pill" id="quotaPill">इस्तेमाल: 0 / 2</span>
+    </div>
+
+    <div class="notice">
+      • किसी भी छात्र का भेजा हुआ फ़ीडबैक यहाँ किसी को <strong>नहीं दिखता</strong>।<br>
+      • एक बार भेजने के बाद <strong>Edit / Delete / View</strong> का विकल्प नहीं है।<br>
+      • <strong>Admin Lock</strong> चालू होने पर फ़ॉर्म बंद रहेगा।
+    </div>
+
+    <form id="feedForm">
+      <label for="category">श्रेणी चुनें</label>
+      <select id="category" required>
+        <option value="">-- मेन्यू से चुनें --</option>
+        <option value="suggestion">सुझाव (Suggestion)</option>
+        <option value="app_feedback">ऐप फ़ीडबैक</option>
+        <option value="chapter_content">अध्याय सामग्री</option>
+        <option value="doubt_system">Doubt सिस्टम</option>
+      </select>
+
+      <label for="message">आपका सुझाव / फ़ीडबैक</label>
+      <textarea id="message" maxlength="600" placeholder="यहाँ अपना सुझाव लिखें..." required></textarea>
+
+      <button class="btn" id="submitBtn" type="submit">फ़ीडबैक भेजें (अंतिम)</button>
+    </form>
+
+    <div class="status" id="statusMsg"></div>
+  </section>
+
+  <!-- Tab 2: Rules -->
+  <section class="card panel" id="rulesTab">
+    <h2 style="margin-top:0;color:var(--fd-primary)">नियम व गोपनीयता</h2>
+    <ul style="line-height:1.8;padding-left:20px;margin:0">
+      <li>एक महीने में अधिकतम <strong>2 फ़ीडबैक</strong> मान्य हैं।</li>
+      <li>सबमिट होने के बाद आप अपना या किसी अन्य छात्र का फ़ीडबैक नहीं देख सकते।</li>
+      <li>संपादन (Edit) या सुधार (Correction) की अनुमति नहीं है।</li>
+      <li>Admin को फ़ीडबैक सेक्शन <strong>Lock / Unlock</strong> करने का पूरा अधिकार है।</li>
+    </ul>
+  </section>
+
+  <!-- Tab 3: Admin Lock Control -->
+  <section class="card panel" id="adminTab">
+    <h2 style="margin-top:0;color:var(--fd-warn)">🔐 Admin Lock नियंत्रण</h2>
+    <p style="margin:0;line-height:1.6">यहाँ से पूरे फ़ीडबैक सेक्शन को लॉक या अनलॉक किया जा सकता है। (नोट: छात्रों को किसी का फ़ीडबैक सूचीबद्ध नहीं दिखेगा।)</p>
+    <div class="admin-box">
+      <div><strong>वर्तमान स्थिति:</strong> <span id="lockStateText">जाँच हो रही है...</span></div>
+      <div class="admin-actions">
+        <button class="btn-sm btn-lock" id="lockBtn" type="button">🔒 फ़ीडबैक Lock करें</button>
+        <button class="btn-sm btn-unlock" id="unlockBtn" type="button">🔓 फ़ीडबैक Unlock करें</button>
+      </div>
+      <div class="status" id="adminStatus" style="text-align:left"></div>
+    </div>
+  </section>
 </main>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import {
+  getFirestore, doc, getDoc, setDoc, collection, query, where, getDocs,
+  runTransaction, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
@@ -33,19 +134,193 @@ const firebaseConfig = {
   appId: "1:385417987:web:d8e5196797b3868970bf56",
   measurementId: "G-8D1V76HH4M"
 };
+
+const MAX_PER_MONTH = 2;
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-onAuthStateChanged(auth, async u => {
-  if (!u) { location.replace("index.html"); return; }
-  const snap = await getDocs(collection(db, "feed_posts"));
-  const rows = [];
-  snap.forEach(d => {
-    const x = d.data();
-    rows.push(`<div class="post"><strong>${x.title || "अपडेट"}</strong><p style="margin:4px 0 0">${x.body || ""}</p></div>`);
+let currentUser = null;
+let isAdmin = false;
+let isLocked = false;
+let usedCount = 0;
+
+function currentMonthKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  return `${y}-${m}`;
+}
+
+const monthKey = currentMonthKey();
+document.getElementById("monthLabel").innerText = monthKey;
+
+// Menu tabs
+document.querySelectorAll(".menu-item[data-tab]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll(".menu-item[data-tab]").forEach(b => b.classList.toggle("active", b === btn));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === tab));
   });
-  document.getElementById("feedList").innerHTML = rows.join("") || "अभी कोई Feed पोस्ट नहीं है।";
+});
+
+function updateUI() {
+  const pill = document.getElementById("quotaPill");
+  const submitBtn = document.getElementById("submitBtn");
+  const category = document.getElementById("category");
+  const message = document.getElementById("message");
+
+  if (isLocked) {
+    pill.className = "pill locked";
+    pill.innerText = "Admin द्वारा Lock";
+    submitBtn.disabled = true;
+    category.disabled = true;
+    message.disabled = true;
+    return;
+  }
+
+  pill.className = "pill";
+  pill.innerText = `इस्तेमाल: ${usedCount} / ${MAX_PER_MONTH}`;
+
+  const reached = usedCount >= MAX_PER_MONTH;
+  submitBtn.disabled = reached;
+  category.disabled = reached;
+  message.disabled = reached;
+
+  if (reached) {
+    document.getElementById("statusMsg").innerText = "इस महीने की 2 फ़ीडबैक सीमा पूरी हो चुकी है।";
+  }
+}
+
+async function loadState() {
+  // 1. Check global lock
+  try {
+    const lockSnap = await getDoc(doc(db, "feed_config", "global"));
+    isLocked = lockSnap.exists() ? Boolean(lockSnap.data()?.locked) : false;
+  } catch {
+    isLocked = false;
+  }
+
+  // 2. Check role (admin menu only if admin)
+  try {
+    const uSnap = await getDoc(doc(db, "users", currentUser.uid));
+    isAdmin = uSnap.exists() && String(uSnap.data()?.role || "").toLowerCase() === "admin";
+  } catch {
+    isAdmin = false;
+  }
+
+  const adminMenuBtn = document.getElementById("adminMenuBtn");
+  adminMenuBtn.style.display = isAdmin ? "inline-block" : "none";
+  document.getElementById("lockStateText").innerText = isLocked ? "🔒 LOCKED" : "🔓 UNLOCKED";
+
+  // 3. Monthly quota doc (no feedback list rendered to student)
+  try {
+    const qDoc = await getDoc(doc(db, "feed_quotas", `${currentUser.uid}_${monthKey}`));
+    if (qDoc.exists()) {
+      usedCount = Number(qDoc.data()?.count || 0);
+    } else {
+      const snap = await getDocs(
+        query(collection(db, "feed_posts"), where("uid", "==", currentUser.uid), where("monthKey", "==", monthKey))
+      );
+      usedCount = snap.size;
+    }
+  } catch {
+    usedCount = 0;
+  }
+
+  updateUI();
+}
+
+document.getElementById("feedForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!currentUser || isLocked) return;
+
+  const statusEl = document.getElementById("statusMsg");
+  const category = document.getElementById("category").value.trim();
+  const message = document.getElementById("message").value.trim();
+
+  if (!category || !message) {
+    statusEl.innerText = "कृपया श्रेणी और संदेश भरें।";
+    return;
+  }
+
+  const submitBtn = document.getElementById("submitBtn");
+  submitBtn.disabled = true;
+  statusEl.innerText = "भेजा जा रहा है...";
+
+  const quotaRef = doc(db, "feed_quotas", `${currentUser.uid}_${monthKey}`);
+  const postRef = doc(collection(db, "feed_posts"));
+
+  try {
+    await runTransaction(db, async tx => {
+      const lockSnap = await tx.get(doc(db, "feed_config", "global"));
+      if (lockSnap.exists() && lockSnap.data()?.locked) {
+        throw new Error("Admin ने फ़ीडबैक लॉक कर दिया है।");
+      }
+
+      const qSnap = await tx.get(quotaRef);
+      const currentCount = qSnap.exists() ? Number(qSnap.data()?.count || 0) : 0;
+      if (currentCount >= MAX_PER_MONTH) {
+        throw new Error("महीने में केवल 2 फ़ीडबैक ही भेजे जा सकते हैं।");
+      }
+
+      tx.set(quotaRef, {
+        uid: currentUser.uid,
+        monthKey,
+        count: currentCount + 1,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      tx.set(postRef, {
+        uid: currentUser.uid,
+        monthKey,
+        category,
+        message,
+        lockedByAdmin: false,
+        createdAt: serverTimestamp()
+      });
+    });
+
+    usedCount += 1;
+    document.getElementById("feedForm").reset();
+    updateUI();
+    statusEl.innerText = "आपका फ़ीडबैक दर्ज हो गया। (अब इसे देखा या बदला नहीं जा सकता)";
+  } catch (err) {
+    statusEl.innerText = err?.message || "फ़ीडबैक नहीं भेजा जा सका।";
+    updateUI();
+  }
+});
+
+async function setAdminLock(locked) {
+  if (!currentUser || !isAdmin) return;
+  const st = document.getElementById("adminStatus");
+  st.innerText = "अपडेट हो रहा है...";
+  try {
+    await setDoc(doc(db, "feed_config", "global"), {
+      locked: Boolean(locked),
+      updatedBy: currentUser.uid,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    isLocked = Boolean(locked);
+    document.getElementById("lockStateText").innerText = isLocked ? "🔒 LOCKED" : "🔓 UNLOCKED";
+    updateUI();
+    st.innerText = isLocked ? "फ़ीडबैक सेक्शन Lock कर दिया गया।" : "फ़ीडबैक सेक्शन Unlock कर दिया गया।";
+  } catch (err) {
+    st.innerText = "त्रुटि: " + (err?.message || "अपडेट विफल");
+  }
+}
+
+document.getElementById("lockBtn").addEventListener("click", () => setAdminLock(true));
+document.getElementById("unlockBtn").addEventListener("click", () => setAdminLock(false));
+
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    location.replace("index.html");
+    return;
+  }
+  currentUser = user;
+  await loadState();
 });
 </script>
 </body>
