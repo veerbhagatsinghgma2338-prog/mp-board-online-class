@@ -121,8 +121,7 @@ textarea{min-height:120px;resize:vertical}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, collection,
-  runTransaction, serverTimestamp
+  getFirestore, doc, getDoc, setDoc, addDoc, collection, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -157,7 +156,6 @@ function currentMonthKey() {
 const monthKey = currentMonthKey();
 document.getElementById("monthLabel").innerText = monthKey;
 
-// Menu tabs
 document.querySelectorAll(".menu-item[data-tab]").forEach(btn => {
   btn.addEventListener("click", () => {
     const tab = btn.dataset.tab;
@@ -195,7 +193,6 @@ function updateUI() {
 }
 
 async function loadState() {
-  // 1. Check global lock
   try {
     const lockSnap = await getDoc(doc(db, "feed_config", "global"));
     isLocked = lockSnap.exists() ? Boolean(lockSnap.data()?.locked) : false;
@@ -203,7 +200,6 @@ async function loadState() {
     isLocked = false;
   }
 
-  // 2. Check role (admin menu only if admin)
   try {
     if (currentUser.uid === MAIN_ADMIN_UID) {
       isAdmin = true;
@@ -215,11 +211,9 @@ async function loadState() {
     isAdmin = currentUser.uid === MAIN_ADMIN_UID;
   }
 
-  const adminMenuBtn = document.getElementById("adminMenuBtn");
-  adminMenuBtn.style.display = isAdmin ? "inline-block" : "none";
+  document.getElementById("adminMenuBtn").style.display = isAdmin ? "inline-block" : "none";
   document.getElementById("lockStateText").innerText = isLocked ? "🔒 LOCKED" : "🔓 UNLOCKED";
 
-  // 3. Monthly quota doc (no feedback list rendered to student)
   try {
     const qDoc = await getDoc(doc(db, "feed_quotas", `${currentUser.uid}_${monthKey}`));
     usedCount = qDoc.exists() ? Number(qDoc.data()?.count || 0) : 0;
@@ -237,47 +231,46 @@ document.getElementById("feedForm").addEventListener("submit", async e => {
   const statusEl = document.getElementById("statusMsg");
   const category = document.getElementById("category").value.trim();
   const message = document.getElementById("message").value.trim();
+  const submitBtn = document.getElementById("submitBtn");
 
   if (!category || !message) {
     statusEl.innerText = "कृपया श्रेणी और संदेश भरें।";
     return;
   }
 
-  const submitBtn = document.getElementById("submitBtn");
   submitBtn.disabled = true;
   statusEl.innerText = "भेजा जा रहा है...";
 
   const quotaRef = doc(db, "feed_quotas", `${currentUser.uid}_${monthKey}`);
-  const postRef = doc(collection(db, "feed_posts"));
 
   try {
-    await runTransaction(db, async tx => {
-      const lockSnap = await tx.get(doc(db, "feed_config", "global"));
-      if (lockSnap.exists() && lockSnap.data()?.locked === true) {
-        throw new Error("Admin ने फ़ीडबैक लॉक कर दिया है।");
-      }
+    // Step 1: Lock read
+    let locked = false;
+    try {
+      const lockSnap = await getDoc(doc(db, "feed_config", "global"));
+      locked = lockSnap.exists() && lockSnap.data()?.locked === true;
+    } catch (err) {
+      throw new Error(`[feed_config/read] ${err?.code || err?.message || "error"}`);
+    }
+    if (locked) throw new Error("Admin ने फ़ीडबैक लॉक कर दिया है।");
 
-      const qSnap = await tx.get(quotaRef);
-      const currentCount = qSnap.exists() ? Number(qSnap.data()?.count || 0) : 0;
-      if (currentCount >= MAX_PER_MONTH) {
-        throw new Error("महीने में केवल 2 फ़ीडबैक ही भेजे जा सकते हैं।");
-      }
+    // Step 2: Quota read
+    let currentCount = 0;
+    let quotaExists = false;
+    try {
+      const qSnap = await getDoc(quotaRef);
+      quotaExists = qSnap.exists();
+      currentCount = quotaExists ? Number(qSnap.data()?.count || 0) : 0;
+    } catch (err) {
+      throw new Error(`[feed_quotas/read] ${err?.code || err?.message || "error"}`);
+    }
+    if (currentCount >= MAX_PER_MONTH) {
+      throw new Error("महीने में केवल 2 फ़ीडबैक ही भेजे जा सकते हैं।");
+    }
 
-      if (!qSnap.exists()) {
-        tx.set(quotaRef, {
-          uid: currentUser.uid,
-          monthKey,
-          count: 1,
-          updatedAt: serverTimestamp()
-        });
-      } else {
-        tx.update(quotaRef, {
-          count: currentCount + 1,
-          updatedAt: serverTimestamp()
-        });
-      }
-
-      tx.set(postRef, {
+    // Step 3: Post create
+    try {
+      await addDoc(collection(db, "feed_posts"), {
         uid: currentUser.uid,
         monthKey,
         category,
@@ -285,16 +278,38 @@ document.getElementById("feedForm").addEventListener("submit", async e => {
         lockedByAdmin: false,
         createdAt: serverTimestamp()
       });
-    });
+    } catch (err) {
+      throw new Error(`[feed_posts/create] ${err?.code || err?.message || "error"}`);
+    }
 
-    usedCount += 1;
+    // Step 4: Quota write
+    try {
+      if (!quotaExists) {
+        await setDoc(quotaRef, {
+          uid: currentUser.uid,
+          monthKey,
+          count: 1,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await setDoc(quotaRef, {
+          uid: currentUser.uid,
+          monthKey,
+          count: currentCount + 1,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+    } catch (err) {
+      throw new Error(`[feed_quotas/write] ${err?.code || err?.message || "error"}`);
+    }
+
+    usedCount = currentCount + 1;
     document.getElementById("feedForm").reset();
     updateUI();
     statusEl.innerText = "आपका फ़ीडबैक दर्ज हो गया। (अब इसे देखा या बदला नहीं जा सकता)";
   } catch (err) {
     console.error("FEED SUBMIT ERROR:", err);
-    const code = err?.code ? `[${err.code}] ` : "";
-    statusEl.innerText = code + (err?.message || "फ़ीडबैक नहीं भेजा जा सका।");
+    statusEl.innerText = err?.message || "फ़ीडबैक नहीं भेजा जा सका।";
     updateUI();
   }
 });
