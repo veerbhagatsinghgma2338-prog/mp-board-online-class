@@ -308,4 +308,56 @@ async function submitDoubt() {
     setMode("type");
     msgEl.innerHTML = `<div class="msg-ok">✓ आपका डाउट सफलतापूर्वक भेज दिया गया है।</div>`;
     await refreshPassStatus();
-    await load
+    await loadMyDoubts();
+  } catch (err) {
+    msgEl.innerHTML = `<div class="msg-err">डाउट नहीं भेजा जा सका: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
+    submitBtn.disabled = false;
+  }
+}
+
+async function loadMyDoubts() {
+  const listEl = document.getElementById("myDoubtsList");
+  try {
+    const q = query(collection(db, "doubts"), where("uid", "==", currentUser.uid));
+    const snap = await getDocs(q);
+    const items = [];
+    snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+    items.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+
+    if (!items.length) {
+      listEl.textContent = "अभी आपने कोई डाउट नहीं भेजा है।";
+      return;
+    }
+
+    const modeLabel = { type: "⌨️ टाइप", camera: "📷 कैमरा", upload: "📁 फ़ाइल" };
+    listEl.innerHTML = items.map(x => `
+      <div class="doubt-item">
+        <div class="muted">
+          <strong>${escapeHtml(x.chapter || "सामान्य")}</strong> • ${escapeHtml(modeLabel[x.inputMode] || "डाउट")}
+          • स्थिति: <strong>${escapeHtml(x.status || "pending")}</strong>
+        </div>
+        <div style="margin-top:6px;white-space:pre-line">${escapeHtml(x.message || "")}</div>
+        ${x.attachmentName ? `<div class="muted" style="margin-top:4px">फ़ाइल: ${escapeHtml(x.attachmentName)}</div>` : ""}
+        ${x.reply ? `<div class="reply-box"><strong>Admin जवाब:</strong><br>${escapeHtml(x.reply)}</div>` : ""}
+      </div>
+    `).join("");
+  } catch (err) {
+    listEl.innerHTML = `<div class="msg-err">लोड नहीं हो सका: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
+  }
+}
+
+document.querySelectorAll(".mode-btn").forEach(btn => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+document.getElementById("cameraInput").addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
+document.getElementById("uploadInput").addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
+document.getElementById("payBtn").addEventListener("click", buyDoubtPass);
+document.getElementById("submitDoubtBtn").addEventListener("click", submitDoubt);
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.replace("index.html"); return; }
+  currentUser = user;
+  await refreshPassStatus();
+  await loadMyDoubts();
+});
+</script>
+</body>
+</html>
