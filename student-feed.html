@@ -195,6 +195,7 @@ function updateUI() {
 }
 
 async function loadState() {
+  // 1. Check global lock
   try {
     const lockSnap = await getDoc(doc(db, "feed_config", "global"));
     isLocked = lockSnap.exists() ? Boolean(lockSnap.data()?.locked) : false;
@@ -202,6 +203,7 @@ async function loadState() {
     isLocked = false;
   }
 
+  // 2. Check role (admin menu only if admin)
   try {
     if (currentUser.uid === MAIN_ADMIN_UID) {
       isAdmin = true;
@@ -213,9 +215,11 @@ async function loadState() {
     isAdmin = currentUser.uid === MAIN_ADMIN_UID;
   }
 
-  document.getElementById("adminMenuBtn").style.display = isAdmin ? "inline-block" : "none";
+  const adminMenuBtn = document.getElementById("adminMenuBtn");
+  adminMenuBtn.style.display = isAdmin ? "inline-block" : "none";
   document.getElementById("lockStateText").innerText = isLocked ? "🔒 LOCKED" : "🔓 UNLOCKED";
 
+  // 3. Monthly quota doc (no feedback list rendered to student)
   try {
     const qDoc = await getDoc(doc(db, "feed_quotas", `${currentUser.uid}_${monthKey}`));
     usedCount = qDoc.exists() ? Number(qDoc.data()?.count || 0) : 0;
