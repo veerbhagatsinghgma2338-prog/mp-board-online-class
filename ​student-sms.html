@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin SMS Box</title>
+<style>
+:root{
+  --sms-primary:#0f766e;
+  --sms-accent:#1d4ed8;
+  --sms-bg:#f0fdfa;
+  --sms-border:#99f6e4;
+  --star-active:#f59e0b;
+  --star-idle:#cbd5e1;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--sms-bg);color:#0f172a}
+header{background:linear-gradient(135deg,var(--sms-primary),var(--sms-accent));color:#fff;padding:16px;text-align:center}
+header h1{margin:0;font-size:21px}
+main{max-width:780px;margin:auto;padding:14px}
+.top-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.nav-btn{text-decoration:none;background:#fff;color:var(--sms-primary);border:1px solid var(--sms-border);padding:8px 13px;border-radius:8px;font-weight:bold}
+.card{background:#fff;border:1px solid var(--sms-border);border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px #0f172a0a}
+.meta{font-size:12px;color:#475569;margin-bottom:8px}
+.msg{font-size:15px;line-height:1.6;white-space:pre-line;margin:0 0 12px}
+.rating-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stars{display:inline-flex;gap:4px}
+.star-btn{border:0;background:transparent;font-size:26px;line-height:1;cursor:pointer;color:var(--star-idle);padding:2px}
+.star-btn.active{color:var(--star-active)}
+.rating-status{font-size:13px;font-weight:bold;color:var(--sms-primary)}
+.empty{text-align:center;color:#475569;padding:24px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📩 Admin SMS Box</h1>
+  <p style="margin:6px 0 0;font-size:13px;opacity:0.95">केवल Admin के संदेश • 1 से 5 स्टार प्रतिक्रिया</p>
+</header>
+
+<main>
+  <div class="top-bar">
+    <a class="nav-btn" href="student.html">← Student Dashboard</a>
+    <a class="nav-btn" href="chapter1.html?ch=1">अध्याय 1</a>
+  </div>
+
+  <div id="smsList">
+    <div class="card empty">संदेश लोड हो रहे हैं...</div>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import {
+  getFirestore, collection, query, where, getDocs, doc, setDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+
+function isAdminSms(x) {
+  if (x.fromAdmin === true) return true;
+  if (String(x.senderRole || "").toLowerCase() === "admin") return true;
+  if (String(x.sentBy || "").toLowerCase() === "admin") return true;
+  return false;
+}
+
+function formatTime(ts) {
+  if (!ts) return "";
+  const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+  return isNaN(d.getTime()) ? "" : d.toLocaleString("hi-IN");
+}
+
+async function saveRating(smsId, rating, statusEl, cardEl) {
+  if (!currentUser) return;
+  statusEl.innerText = "रेटिंग सेव हो रही है...";
+  try {
+    // प्रति स्टूडेंट प्रति SMS एक प्रतिक्रिया
+    await setDoc(
+      doc(db, "student_sms", smsId, "ratings", currentUser.uid),
+      {
+        uid: currentUser.uid,
+        smsId,
+        rating: Number(rating),
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+
+    cardEl.querySelectorAll(".star-btn").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.star) <= Number(rating));
+    });
+    statusEl.innerText = `आपकी प्रतिक्रिया: ${rating} / 5 ★`;
+  } catch (err) {
+    statusEl.innerText = "रेटिंग सेव नहीं हो सकी: " + (err?.message || "त्रुटि");
+  }
+}
+
+async function loadAdminSms() {
+  const listEl = document.getElementById("smsList");
+  try {
+    // केवल इस छात्र के लिए भेजे गए या broadcast SMS
+    const snap = await getDocs(collection(db, "student_sms"));
+    const items = [];
+
+    snap.forEach(d => {
+      const x = d.data();
+      if (!isAdminSms(x)) return;
+      const targetUid = x.uid || x.studentUid || "all";
+      if (targetUid !== "all" && targetUid !== currentUser.uid) return;
+      items.push({ id: d.id, ...x });
+    });
+
+    items.sort((a, b) => {
+      const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+      const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+      return tb - ta;
+    });
+
+    if (!items.length) {
+      listEl.innerHTML = `<div class="card empty">अभी Admin की ओर से कोई SMS नहीं आया है।</div>`;
+      return;
+    }
+
+    listEl.innerHTML = "";
+
+    for (const item of items) {
+      let myRating = Number(item.ratings?.[currentUser.uid] || 0);
+      try {
+        const rSnap = await getDocs(query(collection(db, "student_sms", item.id, "ratings"), where("uid", "==", currentUser.uid)));
+        rSnap.forEach(rd => {
+          if (rd.data()?.rating) myRating = Number(rd.data().rating);
+        });
+      } catch {}
+
+      const card = document.createElement("div");
+      card.className = "card";
+      const timeText = formatTime(item.createdAt);
+      const titleText = item.title || "Admin संदेश";
+
+      card.innerHTML = `
+        <div class="meta"><strong>${titleText}</strong>${timeText ? ` • ${timeText}` : ""}</div>
+        <p class="msg">${item.message || item.text || ""}</p>
+        <div class="rating-row">
+          <div class="stars" aria-label="1 से 5 स्टार रेटिंग">
+            ${[1, 2, 3, 4, 5].map(n => `
+              <button type="button" class="star-btn ${n <= myRating ? "active" : ""}" data-star="${n}" title="${n} स्टार">★</button>
+            `).join("")}
+          </div>
+          <span class="rating-status">${myRating ? `आपकी प्रतिक्रिया: ${myRating} / 5 ★` : "1 से 5 स्टार चुनें"}</span>
+        </div>
+      `;
+
+      const statusEl = card.querySelector(".rating-status");
+      card.querySelectorAll(".star-btn").forEach(btn => {
+        btn.addEventListener("click", () => saveRating(item.id, Number(btn.dataset.star), statusEl, card));
+      });
+
+      listEl.appendChild(card);
+    }
+  } catch (err) {
+    listEl.innerHTML = `<div class="card empty">SMS लोड नहीं हो सके: ${err?.message || "त्रुटि"}</div>`;
+  }
+}
+
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    location.replace("index.html");
+    return;
+  }
+  currentUser = user;
+  await loadAdminSms();
+});
+</script>
+</body>
+</html>
