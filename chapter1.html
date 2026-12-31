@@ -19,8 +19,6 @@ main{max-width:760px;margin:auto;padding:14px}
 .card{background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 8px #ccd5e5;border:1px solid var(--border)}
 .back{display:inline-block;margin-bottom:10px;text-decoration:none;background:#e2e8f0;color:#0f172a;padding:8px 12px;border-radius:8px;font-weight:bold}
 .free{background:#ecfdf5;border:1px solid #86efac;padding:14px;border-radius:10px;line-height:1.6}
-.doubt-box{margin-top:14px;background:#fff7ed;border:1px solid #fdba74;padding:14px;border-radius:10px;line-height:1.6}
-.doubt-box ol{margin:6px 0 10px;padding-left:20px}
 .center-list{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:18px}
 .pack{width:100%;max-width:380px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;text-align:center}
 .pack-title{font-weight:bold;font-size:16px;margin-bottom:8px}
@@ -30,6 +28,8 @@ main{max-width:760px;margin:auto;padding:14px}
 .btn:disabled{opacity:0.65;cursor:not-allowed}
 #status{text-align:center;font-weight:bold;margin-top:14px}
 .reader{margin-top:16px;background:#eff6ff;border-left:4px solid var(--hd);padding:16px;border-radius:10px;display:none;white-space:pre-line;line-height:1.65}
+.doubt-box{margin-top:20px;background:#fff7ed;border:1px solid #fdba74;padding:14px;border-radius:10px;line-height:1.6}
+.doubt-box ol{margin:6px 0 10px;padding-left:20px}
 </style>
 </head>
 <body>
@@ -46,19 +46,19 @@ main{max-width:760px;margin:auto;padding:14px}
       <p id="freeText" style="margin:8px 0 0"></p>
     </div>
 
-    <div class="doubt-box">
-      <strong>❓ Doubt ऑप्शन (नियम व प्रक्रिया)</strong>
-      <ol>
-        <li><strong>1 पेमेंट = 1 डाउट:</strong> एक भुगतान पर केवल एक प्रश्न पूछा जा सकेगा।</li>
-        <li>पेमेंट के बाद <strong>फ़ोटो अपलोड</strong>, <strong>कैमरा</strong>, या <strong>प्रश्न टाइप</strong> का विकल्प मिलेगा।</li>
-        <li><strong>अगले डाउट के लिए दोबारा पेमेंट</strong> करनी होगी।</li>
-      </ol>
-      <a class="btn doubt-btn" id="doubtLink" href="doubt.html?sub=math&ch=1">Doubt पूछें</a>
-    </div>
-
     <div id="packs" class="center-list"></div>
     <p id="status"></p>
     <div id="reader" class="reader"></div>
+
+    <div class="doubt-box">
+      <strong>❓ Doubt ऑप्शन (नियम व प्रक्रिया — ₹1 / डाउट)</strong>
+      <ol>
+        <li><strong>1 पेमेंट = 1 डाउट:</strong> ₹1 के भुगतान पर केवल एक प्रश्न पूछा जा सकेगा।</li>
+        <li>पेमेंट के बाद <strong>फ़ोटो अपलोड</strong>, <strong>कैमरा</strong>, या <strong>प्रश्न टाइप</strong> का विकल्प मिलेगा।</li>
+        <li><strong>अगले डाउट के लिए दोबारा पेमेंट</strong> करनी होगी।</li>
+      </ol>
+      <a class="btn doubt-btn" id="doubtLink" href="doubt.html?sub=math&ch=1">Doubt पूछें (₹1)</a>
+    </div>
   </div>
 </main>
 
