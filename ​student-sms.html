@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -56,6 +55,11 @@ main{max-width:780px;margin:auto;padding:14px}
  border-radius:999px;
  font-size:11px;
  font-weight:bold;
+ margin-left:6px;
+}
+.badge.all{
+ background:#e0f2fe;
+ color:#0369a1;
 }
 .msg{
  font-size:15px;
@@ -126,7 +130,6 @@ import {
 }
 from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
-
 const firebaseConfig={
  apiKey:"AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
  authDomain:"mp-board-online-class.firebaseapp.com",
@@ -145,7 +148,6 @@ const db=getFirestore(app);
 
 let currentUser=null;
 
-
 function escapeHtml(str){
  return String(str??"")
  .replace(/&/g,"&amp;")
@@ -155,7 +157,6 @@ function escapeHtml(str){
  .replace(/'/g,"&#039;");
 }
 
-
 function isAdminSms(x){
  return x.fromAdmin===true ||
  String(x.senderRole||"").toLowerCase()==="admin" ||
@@ -163,33 +164,30 @@ function isAdminSms(x){
  x.sentBy===ADMIN_UID;
 }
 
-
 function formatTime(ts){
  if(!ts)return "";
  const d=typeof ts.toDate==="function"?ts.toDate():new Date(ts);
  return isNaN(d.getTime())?"":d.toLocaleString("hi-IN");
 }
 
-
 // एक बार दी गई रेटिंग बदलने नहीं देंगे
 async function saveRating(smsId,rating,statusEl,cardEl){
-
  if(!currentUser)return;
 
- const ratingRef=doc(
-  db,"student_sms",smsId,"ratings",currentUser.uid
- );
-
+ const ratingRef=doc(db,"student_sms",smsId,"ratings",currentUser.uid);
  statusEl.innerText="रेटिंग सेव हो रही है...";
 
  try{
-
-  // पहले जाँचें कि रेटिंग पहले से मौजूद तो नहीं
   const existing=await getDoc(ratingRef);
-
   if(existing.exists()){
-   statusEl.innerText=
-   "आपकी रेटिंग पहले ही दर्ज हो चुकी है।";
+   const prev=Number(existing.data().rating||0);
+   cardEl.querySelectorAll(".star-btn").forEach(btn=>{
+    btn.classList.toggle("active",Number(btn.dataset.star)<=prev);
+    btn.disabled=true;
+   });
+   statusEl.innerText=prev
+    ? `आपकी रेटिंग पहले ही दर्ज हो चुकी है: ${prev} / 5 ★ (अंतिम)`
+    : "आपकी रेटिंग पहले ही दर्ज हो चुकी है।";
    return;
   }
 
@@ -201,171 +199,144 @@ async function saveRating(smsId,rating,statusEl,cardEl){
   });
 
   cardEl.querySelectorAll(".star-btn").forEach(btn=>{
-   btn.classList.toggle(
-    "active",
-    Number(btn.dataset.star)<=Number(rating)
-   );
+   btn.classList.toggle("active",Number(btn.dataset.star)<=Number(rating));
    btn.disabled=true;
   });
 
-  statusEl.innerText=
-  `आपकी रेटिंग: ${rating} / 5 ★ (अंतिम)`;
-
+  statusEl.innerText=`आपकी रेटिंग: ${rating} / 5 ★ (अंतिम)`;
  }catch(err){
-
   console.error(err);
-  statusEl.innerText=
-  "रेटिंग सेव नहीं हुई: "+(err.message||"त्रुटि");
-
+  statusEl.innerText="रेटिंग सेव नहीं हुई: "+(err.message||"त्रुटि");
  }
-
 }
 
-
-// केवल वर्तमान विद्यार्थी के व्यक्तिगत SMS
+// व्यक्तिगत + Broadcast ("all") SMS
 async function loadAdminSms(){
-
  const listEl=document.getElementById("smsList");
+ const byId=new Map();
+ const errors=[];
 
+ // 1. Broadcast ("all") SMS
  try{
-
-  const qMine=query(
-   collection(db,"student_sms"),
-   where("uid","==",currentUser.uid)
-  );
-
-  const snapshot=await getDocs(qMine);
-
-  const items=[];
-
-  snapshot.forEach(d=>{
+  const qAll=query(collection(db,"student_sms"),where("uid","==","all"));
+  const snapAll=await getDocs(qAll);
+  snapAll.forEach(d=>{
    const x=d.data()||{};
-
-   if(isAdminSms(x)){
-    items.push({id:d.id,...x});
-   }
+   if(isAdminSms(x))byId.set(d.id,{id:d.id,...x});
   });
-
-  items.sort((a,b)=>{
-   const ta=a.createdAt?.toMillis?.()||0;
-   const tb=b.createdAt?.toMillis?.()||0;
-   return tb-ta;
-  });
-
-  if(!items.length){
-   listEl.innerHTML=`
-    <div class="card empty">
-     अभी आपके लिए Admin का कोई व्यक्तिगत संदेश नहीं आया है।
-    </div>`;
-   return;
-  }
-
-  listEl.innerHTML="";
-
-  for(const item of items){
-
-   let myRating=0;
-   let alreadyRated=false;
-
-   const ratingRef=doc(
-    db,"student_sms",item.id,"ratings",currentUser.uid
-   );
-
-   try{
-    const ratingDoc=await getDoc(ratingRef);
-
-    if(ratingDoc.exists()){
-     alreadyRated=true;
-     myRating=Number(ratingDoc.data().rating||0);
-    }
-   }catch(err){
-    console.error("Rating read error:",err);
-   }
-
-   const card=document.createElement("div");
-   card.className="card";
-
-   card.innerHTML=`
-
-    <div class="meta">
-     <strong>${escapeHtml(item.title||"Admin संदेश")}</strong>
-     <span class="badge">व्यक्तिगत संदेश</span>
-     <br>
-     प्रेषक:
-     <strong>${escapeHtml(item.senderName||"Admin (MP Board Online Class)")}</strong>
-     <br>
-     ${escapeHtml(formatTime(item.createdAt))}
-    </div>
-
-    <p class="msg">
-     ${escapeHtml(item.message||item.text||"")}
-    </p>
-
-    <div class="stars">
-     ${[1,2,3,4,5].map(n=>`
-      <button
-       type="button"
-       class="star-btn ${n<=myRating?"active":""}"
-       data-star="${n}"
-       ${alreadyRated?"disabled":""}
-       aria-label="${n} स्टार"
-      >★</button>
-     `).join("")}
-    </div>
-
-    <div class="rating-status">
-     ${alreadyRated
-      ? `आपकी रेटिंग: ${myRating} / 5 ★ (अंतिम)`
-      : "इस संदेश को 1 से 5 स्टार दें"}
-    </div>
-
-   `;
-
-   const statusEl=card.querySelector(".rating-status");
-
-   card.querySelectorAll(".star-btn").forEach(btn=>{
-    btn.addEventListener("click",()=>{
-     if(alreadyRated)return;
-
-     saveRating(
-      item.id,
-      Number(btn.dataset.star),
-      statusEl,
-      card
-     );
-    });
-   });
-
-   listEl.appendChild(card);
-
-  }
-
  }catch(err){
+  console.error("ALL SMS ERROR:",err);
+  errors.push(`All SMS: ${err.code||err.message||"त्रुटि"}`);
+ }
 
-  console.error("SMS ERROR:",err);
+ // 2. Personal SMS
+ try{
+  const qMine=query(collection(db,"student_sms"),where("uid","==",currentUser.uid));
+  const snapMine=await getDocs(qMine);
+  snapMine.forEach(d=>{
+   const x=d.data()||{};
+   if(isAdminSms(x))byId.set(d.id,{id:d.id,...x});
+  });
+ }catch(err){
+  console.error("PERSONAL SMS ERROR:",err);
+  errors.push(`Personal SMS: ${err.code||err.message||"त्रुटि"}`);
+ }
 
+ const items=Array.from(byId.values()).sort((a,b)=>{
+  const ta=a.createdAt?.toMillis?.()||0;
+  const tb=b.createdAt?.toMillis?.()||0;
+  return tb-ta;
+ });
+
+ if(!items.length){
+  const errHtml=errors.length
+   ? `<div class="error" style="margin-top:8px">${escapeHtml(errors.join(" | "))}</div>`
+   : "";
   listEl.innerHTML=`
-   <div class="card empty error">
-    संदेश लोड नहीं हुए।<br>
-    ${escapeHtml(err.message||"Firebase त्रुटि")}
+   <div class="card empty">
+    अभी आपके लिए Admin का कोई संदेश नहीं आया है।${errHtml}
+   </div>`;
+  return;
+ }
+
+ listEl.innerHTML="";
+
+ for(const item of items){
+  let myRating=0;
+  let alreadyRated=false;
+
+  const ratingRef=doc(db,"student_sms",item.id,"ratings",currentUser.uid);
+  try{
+   const ratingDoc=await getDoc(ratingRef);
+   if(ratingDoc.exists()){
+    alreadyRated=true;
+    myRating=Number(ratingDoc.data().rating||0);
+   }
+  }catch(err){
+   console.error("Rating read error:",err);
+  }
+
+  const isBroadcast=(item.uid||item.studentUid)==="all";
+  const badgeHtml=isBroadcast
+   ? `<span class="badge all">सभी छात्र</span>`
+   : `<span class="badge">व्यक्तिगत संदेश</span>`;
+
+  const card=document.createElement("div");
+  card.className="card";
+
+  card.innerHTML=`
+   <div class="meta">
+    <strong>${escapeHtml(item.title||"Admin संदेश")}</strong>
+    ${badgeHtml}
+    <br>
+    प्रेषक:
+    <strong>${escapeHtml(item.senderName||"Admin (MP Board Online Class)")}</strong>
+    <br>
+    ${escapeHtml(formatTime(item.createdAt))}
+   </div>
+
+   <p class="msg">
+    ${escapeHtml(item.message||item.text||"")}
+   </p>
+
+   <div class="stars">
+    ${[1,2,3,4,5].map(n=>`
+     <button
+      type="button"
+      class="star-btn ${n<=myRating?"active":""}"
+      data-star="${n}"
+      ${alreadyRated?"disabled":""}
+      aria-label="${n} स्टार"
+     >★</button>
+    `).join("")}
+   </div>
+
+   <div class="rating-status">
+    ${alreadyRated
+     ? `आपकी रेटिंग: ${myRating} / 5 ★ (अंतिम)`
+     : "इस संदेश को 1 से 5 स्टार दें"}
    </div>
   `;
 
- }
+  const statusEl=card.querySelector(".rating-status");
+  card.querySelectorAll(".star-btn").forEach(btn=>{
+   btn.addEventListener("click",()=>{
+    if(alreadyRated)return;
+    saveRating(item.id,Number(btn.dataset.star),statusEl,card);
+   });
+  });
 
+  listEl.appendChild(card);
+ }
 }
 
-
 onAuthStateChanged(auth,async user=>{
-
  if(!user){
   location.replace("index.html");
   return;
  }
-
  currentUser=user;
  await loadAdminSms();
-
 });
 
 </script>
