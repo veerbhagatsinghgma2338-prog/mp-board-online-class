@@ -12,7 +12,7 @@ header h1{margin:0;font-size:21px}
 header p{margin:6px 0 0;font-size:13px;opacity:.95}
 main{max-width:820px;margin:auto;padding:14px}
 .top-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.nav-btn{text-decoration:none;background:#fff;color:#0f766e;border:1px solid #99f6e4;padding:9px 13px;border-radius:8px;font-weight:bold}
+.nav-btn{text-decoration:none;background:#fff;color:#0f766e;border:1px solid #99f6e4;padding:9px 13px;border-radius:8px;font-weight:bold;cursor:pointer}
 .nav-btn.back-main{background:#0f766e;color:#fff;border-color:#0f766e}
 .card{background:#fff;border:1px solid #99f6e4;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #0f172a0a}
 .status-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -21,6 +21,7 @@ main{max-width:820px;margin:auto;padding:14px}
 .badge.warn{background:#fef3c7;color:#92400e}
 .badge.solved{background:#dbeafe;color:#1d4ed8}
 .btn{border:0;border-radius:8px;padding:10px 15px;font-weight:bold;cursor:pointer;font-size:14px}
+.btn:disabled{opacity:.65;cursor:not-allowed}
 .btn-primary{background:#0f766e;color:#fff}
 .btn-pay{background:#1d4ed8;color:#fff}
 .locked-wrap{position:relative;opacity:.55;pointer-events:none;user-select:none}
@@ -171,19 +172,29 @@ let activePassId = null;
 let remainingPasses = 0;
 let currentMode = "type";
 let selectedFile = null;
+let previewObjectUrl = null;
 
 const params = new URLSearchParams(location.search);
 const chParam = (params.get("ch") || "").trim();
 const fromParam = (params.get("from") || "").trim();
 const subjectParam = (params.get("subject") || "").trim();
 
+function isSafeRelative(raw) {
+  if (!raw) return false;
+  if (/^(https?:|javascript:|data:|\/\/)/i.test(raw)) return false;
+  return true;
+}
+
 function resolveBackUrl() {
-  const candidate = fromParam || document.referrer || "";
+  if (isSafeRelative(fromParam)) {
+    const clean = fromParam.replace(/^\/+/, "");
+    if (!clean.toLowerCase().startsWith("doubt.html")) return clean;
+  }
   try {
-    if (candidate) {
-      const u = new URL(candidate, location.origin);
-      if (u.origin === location.origin && !u.pathname.endsWith("doubt.html")) {
-        return u.pathname + u.search;
+    if (document.referrer) {
+      const u = new URL(document.referrer);
+      if (u.origin === location.origin && !u.pathname.toLowerCase().endsWith("/doubt.html")) {
+        return u.pathname.replace(/^\/+/, "") + u.search;
       }
     }
   } catch {}
@@ -198,6 +209,19 @@ backBtn.href = backUrl;
 backBtn.textContent = chParam
   ? `← वापस अध्याय ${chParam} पर`
   : (subjectParam === "math" ? "← गणित के अध्याय" : "← वापस उसी पेज पर");
+
+backBtn.addEventListener("click", e => {
+  if (!fromParam && !chParam && !subjectParam && history.length > 1 && document.referrer) {
+    try {
+      const u = new URL(document.referrer);
+      if (u.origin === location.origin) {
+        e.preventDefault();
+        history.back();
+      }
+    } catch {}
+  }
+});
+
 if (chParam) {
   document.getElementById("chapterInput").value = `अध्याय ${chParam}`;
 }
@@ -211,6 +235,19 @@ function formatTime(ts) {
   return isNaN(d.getTime()) ? "" : d.toLocaleString("hi-IN");
 }
 
+function clearPreview() {
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
+  selectedFile = null;
+  document.getElementById("cameraInput").value = "";
+  document.getElementById("uploadInput").value = "";
+  document.getElementById("previewBox").style.display = "none";
+  document.getElementById("previewImg").style.display = "none";
+  document.getElementById("previewImg").removeAttribute("src");
+}
+
 function setFormUnlocked(unlocked) {
   const wrap = document.getElementById("doubtFieldsWrap");
   const banner = document.getElementById("lockBanner");
@@ -221,28 +258,26 @@ function setFormUnlocked(unlocked) {
 
 function setMode(mode) {
   currentMode = mode;
-  selectedFile = null;
+  clearPreview();
   document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
   document.getElementById("panel-type").style.display = mode === "type" ? "" : "none";
   document.getElementById("panel-camera").style.display = mode === "camera" ? "" : "none";
   document.getElementById("panel-upload").style.display = mode === "upload" ? "" : "none";
-  document.getElementById("previewBox").style.display = "none";
-  document.getElementById("previewImg").style.display = "none";
 }
 
 function handleFileSelect(file) {
-  selectedFile = file || null;
+  clearPreview();
+  if (!file) return;
+  selectedFile = file;
   const box = document.getElementById("previewBox");
   const nameEl = document.getElementById("previewName");
   const imgEl = document.getElementById("previewImg");
-  if (!selectedFile) { box.style.display = "none"; return; }
   box.style.display = "block";
-  nameEl.textContent = `चुनी गई फ़ाइल: ${selectedFile.name} (${Math.round(selectedFile.size / 1024)} KB)`;
+  nameEl.textContent = `चुनी गई फ़ाइल: ${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`;
   if (selectedFile.type.startsWith("image/")) {
-    imgEl.src = URL.createObjectURL(selectedFile);
+    previewObjectUrl = URL.createObjectURL(selectedFile);
+    imgEl.src = previewObjectUrl;
     imgEl.style.display = "block";
-  } else {
-    imgEl.style.display = "none";
   }
 }
 
@@ -254,25 +289,33 @@ async function refreshPassStatus() {
   activePassId = null;
   remainingPasses = 0;
 
-  const q = query(
-    collection(db, "doubt_passes"),
-    where("uid", "==", currentUser.uid),
-    where("used", "==", false)
-  );
-  const snap = await getDocs(q);
-  remainingPasses = snap.size;
+  try {
+    const q = query(
+      collection(db, "doubt_passes"),
+      where("uid", "==", currentUser.uid),
+      where("used", "==", false)
+    );
+    const snap = await getDocs(q);
+    remainingPasses = snap.size;
 
-  if (remainingPasses > 0) {
-    activePassId = snap.docs[0].id;
-    badge.className = "badge ok";
-    badge.textContent = `${remainingPasses} डाउट बाकी`;
-    info.textContent = `आपके पास ${remainingPasses} डाउट भेजने का बैलेंस है — नीचे से डाउट पूछें।`;
-    payBtn.style.display = "none";
-    setFormUnlocked(true);
-  } else {
+    if (remainingPasses > 0) {
+      activePassId = snap.docs[0].id;
+      badge.className = "badge ok";
+      badge.textContent = `${remainingPasses} डाउट बाकी`;
+      info.textContent = `आपके पास ${remainingPasses} डाउट भेजने का बैलेंस है — नीचे से डाउट पूछें।`;
+      payBtn.style.display = "none";
+      setFormUnlocked(true);
+    } else {
+      badge.className = "badge warn";
+      badge.textContent = "पैक समाप्त / भुगतान बाकी";
+      info.textContent = "5 डाउट पूरे हो चुके हैं या पैक नहीं है। अगले 5 डाउट के लिए ₹5 का पेमेंट करें।";
+      payBtn.style.display = "";
+      setFormUnlocked(false);
+    }
+  } catch (err) {
     badge.className = "badge warn";
-    badge.textContent = "पैक समाप्त / भुगतान बाकी";
-    info.textContent = "5 डाउट पूरे हो चुके हैं या पैक नहीं है। अगले 5 डाउट के लिए ₹5 का पेमेंट करें।";
+    badge.textContent = "जाँच विफल";
+    info.textContent = "पास स्थिति नहीं मिली: " + (err?.code || err?.message || "त्रुटि");
     payBtn.style.display = "";
     setFormUnlocked(false);
   }
@@ -314,7 +357,7 @@ function payWithRazorpay() {
   const payMsg = document.getElementById("payMsg");
   const payBtn = document.getElementById("payBtn");
 
-  if (!window.Razorpay || RAZORPAY_KEY_ID.includes("REPLACE_WITH_YOUR_KEY")) {
+  if (typeof window.Razorpay !== "function" || RAZORPAY_KEY_ID.includes("REPLACE_WITH_YOUR_KEY")) {
     payMsg.innerHTML = `<div class="msg-err">पहले कोड में अपना Razorpay Key ID (RAZORPAY_KEY_ID) डालें।</div>`;
     return;
   }
@@ -322,7 +365,7 @@ function payWithRazorpay() {
   payBtn.disabled = true;
   const options = {
     key: RAZORPAY_KEY_ID,
-    amount: DOUBT_PACK_AMOUNT_INR * 100, // ₹5 = 500 paise
+    amount: DOUBT_PACK_AMOUNT_INR * 100,
     currency: "INR",
     name: "MP Board Online Class",
     description: "5 Doubt Pack (₹5)",
@@ -451,6 +494,10 @@ async function loadMyDoubts() {
       const badgeText = isSolved ? "हल मिल गया" : "प्रतीक्षारत";
       const repliedAtText = formatTime(x.repliedAt);
 
+      const fileLine = x.attachmentName
+        ? `<div class="muted" style="margin-top:4px">फ़ाइल: ${escapeHtml(x.attachmentName)}${x.attachmentUrl ? ` — <a href="${escapeHtml(x.attachmentUrl)}" target="_blank" rel="noopener">देखें</a>` : ""}</div>`
+        : "";
+
       const replyHtml = (x.reply && x.reply.trim())
         ? `<div class="reply-box">
              <strong>✅ Admin का हल:</strong>${repliedAtText ? ` <span class="muted">(${escapeHtml(repliedAtText)})</span>` : ""}
@@ -469,7 +516,7 @@ async function loadMyDoubts() {
             <span class="badge ${badgeClass}">${badgeText}</span>
           </div>
           <div style="margin-top:6px;white-space:pre-line">${escapeHtml(x.message || "")}</div>
-          ${x.attachmentName ? `<div class="muted" style="margin-top:4px">फ़ाइल: ${escapeHtml(x.attachmentName)}</div>` : ""}
+          ${fileLine}
           ${replyHtml}
         </div>
       `;
