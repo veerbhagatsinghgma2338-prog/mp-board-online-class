@@ -3,96 +3,93 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>महत्वपूर्ण प्रश्न | अध्याय 1 - वास्तविक संख्याएँ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>महत्वपूर्ण प्रश्न | वास्तविक संख्याएँ</title>
 
 <style>
 *{box-sizing:border-box}
 body{
-  margin:0;
-  font-family:Arial,"Noto Sans Devanagari",sans-serif;
-  background:#f1f5ff;
-  color:#172554;
-  line-height:1.7;
+ margin:0;
+ font-family:Arial,"Noto Sans Devanagari",sans-serif;
+ background:#f1f5ff;
+ color:#172554;
+ line-height:1.7;
 }
 header{
-  background:linear-gradient(135deg,#123c83,#2563eb);
-  color:white;
-  padding:24px 16px;
-  text-align:center;
+ background:linear-gradient(135deg,#123c83,#2563eb);
+ color:white;
+ text-align:center;
+ padding:25px 15px;
 }
 header h1{margin:0;font-size:25px}
-header p{margin:7px 0 0;font-size:14px}
-.container{
-  max-width:850px;
-  margin:20px auto;
-  padding:0 13px;
+header p{margin:6px 0 0;font-size:14px}
+.container{max-width:850px;margin:20px auto;padding:0 13px}
+.info,.question{
+ background:white;
+ border-radius:11px;
+ box-shadow:0 2px 8px #0000000d;
 }
-.info{
-  background:white;
-  padding:15px;
-  border-radius:12px;
-  margin-bottom:16px;
-  box-shadow:0 2px 8px #0000000d;
-}
+.info{padding:15px;margin-bottom:18px}
 .info strong{color:#1d4ed8}
+.stats{
+ display:flex;
+ gap:10px;
+ flex-wrap:wrap;
+ margin-top:12px;
+}
+.stat{
+ background:#eff6ff;
+ padding:7px 12px;
+ border-radius:8px;
+ font-size:13px;
+}
 .section-title{
-  font-size:19px;
-  margin:22px 0 12px;
-  color:#123c83;
+ color:#123c83;
+ font-size:19px;
+ margin:24px 0 12px;
 }
 .question{
-  background:white;
-  border:1px solid #dbeafe;
-  border-left:4px solid #2563eb;
-  padding:15px;
-  border-radius:10px;
-  margin-bottom:12px;
-  box-shadow:0 2px 7px #00000008;
+ padding:14px;
+ margin-bottom:11px;
+ border:1px solid #dbeafe;
+ border-left:4px solid #2563eb;
 }
-.qno{
-  color:#1d4ed8;
-  font-weight:bold;
-  margin-right:5px;
-}
+.qno{color:#1d4ed8;font-weight:bold}
 .question p{margin:0}
-.math{
-  font-weight:bold;
-  color:#172554;
-}
-footer{
-  text-align:center;
-  padding:20px;
-  color:#64748b;
-  font-size:13px;
-}
+.math{font-weight:bold}
 .buttons{
-  display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-  margin:18px 0;
+ display:flex;
+ gap:10px;
+ flex-wrap:wrap;
+ margin:22px 0;
 }
 .btn{
-  display:inline-block;
-  text-decoration:none;
-  border:0;
-  border-radius:8px;
-  padding:10px 16px;
-  background:#1d4ed8;
-  color:white;
-  font-size:14px;
-  cursor:pointer;
+ display:inline-block;
+ padding:11px 16px;
+ border:0;
+ border-radius:8px;
+ color:white;
+ background:#1d4ed8;
+ text-decoration:none;
+ font-size:14px;
+ cursor:pointer;
 }
-.btn.print{background:#15803d}
+.print{background:#15803d}
+footer{
+ text-align:center;
+ padding:20px;
+ color:#64748b;
+ font-size:13px;
+}
 @media(max-width:500px){
-  header h1{font-size:21px}
-  .question{padding:12px}
+ header h1{font-size:21px}
+ .question{padding:12px}
 }
 @media print{
-  body{background:white}
-  header{background:white;color:#111;border-bottom:2px solid #222}
-  .buttons{display:none}
-  .question,.info{box-shadow:none;break-inside:avoid}
+ body{background:white}
+ header{background:white;color:#111;border-bottom:2px solid #222}
+ .buttons{display:none}
+ .info,.question{box-shadow:none;break-inside:avoid}
 }
 </style>
 </head>
@@ -100,89 +97,154 @@ footer{
 <body>
 
 <header>
-  <h1>महत्वपूर्ण प्रश्न</h1>
-  <p>कक्षा 10वीं | गणित | अध्याय 1 : वास्तविक संख्याएँ</p>
+ <h1>महत्वपूर्ण प्रश्न</h1>
+ <p>कक्षा 10वीं | गणित | अध्याय 1 : वास्तविक संख्याएँ</p>
 </header>
 
 <div class="container">
 
-  <div class="info">
-    <strong>MP Board परीक्षा की तैयारी</strong>
-    <p>
-      नीचे दिए गए प्रश्न अध्याय के महत्वपूर्ण टॉपिक पर आधारित हैं।
-      इनका अभ्यास स्वयं करें और उत्तर अपनी कॉपी में लिखें।
-    </p>
-    <p><strong>शिक्षक:</strong> Rohit Yadav</p>
+ <div class="info">
+  <strong>MP Board परीक्षा की तैयारी</strong>
+  <p>
+   अध्याय के महत्वपूर्ण प्रश्नों का अभ्यास करें।
+   प्रत्येक बार पेज Refresh करने पर प्रश्नों का क्रम बदल जाएगा।
+   सभी प्रश्न स्वयं हल करने का प्रयास करें।
+  </p>
+  <p><strong>शिक्षक:</strong> Rohit Yadav</p>
+  <div class="stats">
+   <span class="stat">कुल प्रश्न: 50</span>
+   <span class="stat">अध्याय: 1</span>
+   <span class="stat">कक्षा: 10वीं</span>
   </div>
+ </div>
 
-  <h2 class="section-title">भाग 1 : अभाज्य गुणनखंड विधि</h2>
+ <div id="questionArea"></div>
 
-  <div class="question">
-    <p><span class="qno">प्रश्न 1.</span>
-    96 और 404 का अभाज्य गुणनखंड कीजिए तथा उनका HCF ज्ञात कीजिए।</p>
-  </div>
-
-  <div class="question">
-    <p><span class="qno">प्रश्न 2.</span>
-    135 और 225 का अभाज्य गुणनखंड कीजिए तथा उनका HCF और LCM ज्ञात कीजिए।</p>
-  </div>
-
-  <div class="question">
-    <p><span class="qno">प्रश्न 3.</span>
-    12, 15 और 21 का अभाज्य गुणनखंड कीजिए तथा उनका LCM ज्ञात कीजिए।</p>
-  </div>
-
-  <div class="question">
-    <p><span class="qno">प्रश्न 4.</span>
-    दो संख्याओं का HCF 12 तथा LCM 336 है। यदि एक संख्या 48 है, तो दूसरी संख्या ज्ञात कीजिए।</p>
-  </div>
-
-  <h2 class="section-title">भाग 2 : अपरिमेय संख्याएँ सिद्ध कीजिए</h2>
-
-  <div class="question">
-    <p><span class="qno">प्रश्न 5.</span>
-    सिद्ध कीजिए कि <span class="math">√2</span> एक अपरिमेय संख्या है।</p>
-  </div>
-
-  <div class="question">
-    <p><span class="qno">प्रश्न 6.</span>
-    सिद्ध कीजिए कि <span class="math">√3</span> एक अपरिमेय संख्या है।</p>
-  </div>
-
-  <div class="question">
-    <p><span class="qno">प्रश्न 7.</span>
-    सिद्ध कीजिए कि <span class="math">√5</span> एक अपरिमेय संख्या है।</p>
-  </div>
-
-  <div class="question">
-    <p><span class="qno">प्रश्न 8.</span>
-    सिद्ध कीजिए कि <span class="math">3 + 2√5</span> एक अपरिमेय संख्या है।</p>
-  </div>
-
-  <h2 class="section-title">भाग 3 : परीक्षा उपयोगी प्रश्न</h2>
-
-  <div class="question">
-    <p><span class="qno">प्रश्न 9.</span>
-    जाँच कीजिए कि क्या किसी धनात्मक पूर्णांक n के लिए
-    <span class="math">6ⁿ</span> का अंतिम अंक शून्य हो सकता है। कारण सहित उत्तर दीजिए।</p>
-  </div>
-
-  <div class="question">
-    <p><span class="qno">प्रश्न 10.</span>
-    समझाइए कि किसी परिमेय संख्या का दशमलव प्रसार सांत होगा या असांत आवर्ती, यह कैसे निर्धारित किया जाता है।</p>
-  </div>
-
-  <div class="buttons">
-    <a class="btn" href="Chapter1.html">← अध्याय पर वापस जाएँ</a>
-    <button class="btn print" onclick="window.print()">प्रश्न प्रिंट करें</button>
-  </div>
+ <div class="buttons">
+  <a class="btn" href="chapter1.html">← अध्याय में वापस जाएँ</a>
+  <button class="btn print" onclick="window.print()">प्रश्न प्रिंट करें</button>
+ </div>
 
 </div>
 
 <footer>
-  MP Board Online Class<br>
-  गणित की बेहतर तैयारी के लिए अभ्यास करते रहें।
+ MP Board Online Class<br>
+ गणित की बेहतर तैयारी के लिए अभ्यास करते रहें।
 </footer>
+
+<script>
+const questions = [
+
+{
+section:"भाग 1 : अभाज्य गुणनखंड विधि",
+items:[
+"96 और 404 का अभाज्य गुणनखंड कीजिए तथा उनका HCF ज्ञात कीजिए।",
+"135 और 225 का अभाज्य गुणनखंड कीजिए तथा उनका HCF और LCM ज्ञात कीजिए।",
+"12, 15 और 21 का अभाज्य गुणनखंड कीजिए तथा उनका LCM ज्ञात कीजिए।",
+"दो संख्याओं का HCF 12 तथा LCM 336 है। यदि एक संख्या 48 है, तो दूसरी संख्या ज्ञात कीजिए।",
+"26 और 91 का HCF अभाज्य गुणनखंड विधि से ज्ञात कीजिए।",
+"510 और 92 का HCF तथा LCM ज्ञात कीजिए।",
+"6, 72 और 120 का HCF ज्ञात कीजिए।",
+"12, 15 और 18 का LCM ज्ञात कीजिए।",
+"दो संख्याओं का गुणनफल 2160 है और उनका HCF 12 है। उनका LCM ज्ञात कीजिए।",
+"144 और 180 का HCF तथा LCM अभाज्य गुणनखंड विधि से ज्ञात कीजिए।",
+"96, 120 और 144 का HCF ज्ञात कीजिए।",
+"8, 12 और 20 का LCM ज्ञात कीजिए।",
+"156 और 208 का अभाज्य गुणनखंड कीजिए तथा HCF ज्ञात कीजिए।",
+"72 और 120 का HCF तथा LCM ज्ञात कीजिए।",
+"तीन घंटियाँ क्रमशः 12, 15 और 20 मिनट के अंतराल पर बजती हैं। यदि वे एक साथ बजी हैं, तो पुनः कितने समय बाद एक साथ बजेंगी?"
+]
+},
+
+{
+section:"भाग 2 : यूक्लिड विभाजन एल्गोरिथ्म",
+items:[
+"यूक्लिड विभाजन एल्गोरिथ्म का प्रयोग करके 135 और 225 का HCF ज्ञात कीजिए।",
+"196 और 38220 का HCF यूक्लिड विधि से ज्ञात कीजिए।",
+"867 और 255 का HCF यूक्लिड विभाजन एल्गोरिथ्म से ज्ञात कीजिए।",
+"यूक्लिड विभाजन प्रमेय का कथन लिखिए।",
+"दो धनात्मक पूर्णांकों का HCF ज्ञात करने की यूक्लिड विधि समझाइए।",
+"405 और 252 का HCF यूक्लिड एल्गोरिथ्म से ज्ञात कीजिए।",
+"165 और 120 का HCF यूक्लिड विधि से ज्ञात कीजिए।",
+"यदि दो संख्याओं का HCF 1 है, तो उन संख्याओं के बारे में आप क्या कह सकते हैं?"
+]
+},
+
+{
+section:"भाग 3 : अपरिमेय संख्याएँ सिद्ध कीजिए",
+items:[
+"सिद्ध कीजिए कि √2 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि √3 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि √5 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि 3 + 2√5 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि 5 - √3 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि 2√3 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि 7√5 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि √2 + √3 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि 1/√2 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि 2 + √7 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि √11 एक अपरिमेय संख्या है।",
+"सिद्ध कीजिए कि √13 एक अपरिमेय संख्या है।"
+]
+},
+
+{
+section:"भाग 4 : परिमेय एवं दशमलव प्रसार",
+items:[
+"समझाइए कि किसी परिमेय संख्या का दशमलव प्रसार सांत होगा या असांत आवर्ती, यह कैसे निर्धारित किया जाता है।",
+"क्या 13/3125 का दशमलव प्रसार सांत होगा? कारण दीजिए।",
+"क्या 17/8 का दशमलव प्रसार सांत है या असांत आवर्ती? बताइए।",
+"क्या 29/343 का दशमलव प्रसार सांत होगा? कारण सहित उत्तर दीजिए।",
+"1/7 का दशमलव प्रसार लिखिए तथा उसकी प्रकृति बताइए।",
+"क्या 6ⁿ का अंतिम अंक किसी धनात्मक पूर्णांक n के लिए शून्य हो सकता है? कारण दीजिए।",
+"संख्या 140 का अभाज्य गुणनखंड कीजिए।",
+"परिमेय संख्या की परिभाषा उदाहरण सहित लिखिए।",
+"अपरिमेय संख्या की परिभाषा उदाहरण सहित लिखिए।",
+"सांत दशमलव प्रसार और असांत आवर्ती दशमलव प्रसार में अंतर लिखिए।",
+"क्या प्रत्येक पूर्णांक एक परिमेय संख्या है? उदाहरण सहित स्पष्ट कीजिए।",
+"क्या प्रत्येक परिमेय संख्या पूर्णांक होती है? उदाहरण देकर स्पष्ट कीजिए।",
+"संख्या 2.375 को p/q के रूप में व्यक्त कीजिए।"
+]
+}
+
+];
+
+// प्रश्नों का क्रम हर बार बदलना
+function shuffle(array){
+ const a=[...array];
+ for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a;
+}
+
+const area=document.getElementById("questionArea");
+let number=1;
+
+questions.forEach(group=>{
+ const title=document.createElement("h2");
+ title.className="section-title";
+ title.textContent=group.section;
+ area.appendChild(title);
+
+ shuffle(group.items).forEach(question=>{
+  const card=document.createElement("div");
+  card.className="question";
+
+  const p=document.createElement("p");
+  const span=document.createElement("span");
+  span.className="qno";
+  span.textContent="प्रश्न "+number+". ";
+
+  p.appendChild(span);
+  p.appendChild(document.createTextNode(question));
+  card.appendChild(p);
+  area.appendChild(card);
+  number++;
+ });
+});
+</script>
 
 </body>
 </html>
