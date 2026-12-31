@@ -174,6 +174,7 @@ let remainingPasses = 0;
 let currentMode = "type";
 let selectedFile = null;
 let previewObjectUrl = null;
+let isSubmittingDoubt = false;
 
 const params = new URLSearchParams(location.search);
 const chParam = (params.get("ch") || "").trim();
@@ -373,7 +374,7 @@ async function payWithRazorpay() {
       amount: ord.amount,
       currency: ord.currency || "INR",
       name: "MP Board Online Class",
-      description: "5 Doubt Pack (₹5)",
+      description: `5 Doubt Pack (₹${DOUBT_PACK_AMOUNT_INR})`,
       order_id: ord.orderId,
       prefill: { email: currentUser.email || "" },
       theme: { color: "#0f766e" },
@@ -400,7 +401,8 @@ async function payWithRazorpay() {
           return;
         }
 
-        payMsg.innerHTML = `<div class="msg-ok">✓ भुगतान सफल! 5 डाउट जुड़ गए हैं।</div>`;
+        const granted = Number(v.passesGranted || DOUBT_PACK_SIZE);
+        payMsg.innerHTML = `<div class="msg-ok">✓ भुगतान सफल! ${granted} डाउट जुड़ गए हैं।</div>`;
         await refreshPassStatus();
         payBtn.disabled = false;
       },
@@ -426,7 +428,10 @@ async function payWithRazorpay() {
 async function submitDoubt() {
   const msgEl = document.getElementById("doubtMsg");
   const submitBtn = document.getElementById("submitDoubtBtn");
-  if (!activePassId || remainingPasses <= 0) {
+
+  if (isSubmittingDoubt) return;
+
+  if (!currentUser || !activePassId || remainingPasses <= 0) {
     setFormUnlocked(false);
     msgEl.innerHTML = `<div class="msg-err">5 डाउट पूरे हो चुके हैं — अगले 5 डाउट के लिए ₹5 का पेमेंट करें।</div>`;
     return;
@@ -448,6 +453,7 @@ async function submitDoubt() {
     return;
   }
 
+  isSubmittingDoubt = true;
   submitBtn.disabled = true;
   msgEl.innerHTML = `<div class="muted">फ़ाइल और डाउट भेजा जा रहा है...</div>`;
 
@@ -495,7 +501,11 @@ async function submitDoubt() {
     await loadMyDoubts();
   } catch (err) {
     msgEl.innerHTML = `<div class="msg-err">डाउट नहीं भेजा जा सका: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
-    submitBtn.disabled = false;
+  } finally {
+    isSubmittingDoubt = false;
+    if (remainingPasses > 0 && activePassId) {
+      submitBtn.disabled = false;
+    }
   }
 }
 
