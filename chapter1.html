@@ -30,6 +30,7 @@ main{max-width:760px;margin:auto;padding:14px}
 .reader{margin-top:16px;background:#eff6ff;border-left:4px solid var(--hd);padding:16px;border-radius:10px;display:none;white-space:pre-line;line-height:1.65}
 .doubt-box{margin-top:20px;background:#fff7ed;border:1px solid #fdba74;padding:14px;border-radius:10px;line-height:1.6}
 .doubt-box ol{margin:6px 0 10px;padding-left:20px}
+.hint{font-size:12px;color:#475569;margin-top:6px}
 </style>
 </head>
 <body>
@@ -119,8 +120,8 @@ document.getElementById("freeText").innerText = data.free;
 document.getElementById("doubtLink").href = `doubt.html?sub=math&ch=${ch}`;
 
 const PACKS = [
-  { id: "mcq", label: "विकल्प", price: 2, file: `ch${ch}-mcq.html` },
-  { id: "imp_q", label: "महत्वपूर्ण प्रश्न", price: 3, file: `ch${ch}-imp-q.html` },
+  { id: "mcq", label: "विकल्प", price: 2, file: `ch${ch}-mcq.html`, note: "25 वस्तुनिष्ठ प्रश्न" },
+  { id: "imp_q", label: "महत्वपूर्ण प्रश्न", price: 3, file: `ch${ch}-imp-q.html`, note: "repo में ch1-imp-q.html जोड़ें" },
   { id: "imp_qa", label: "महत्वपूर्ण प्रश्न व हल", price: 5 },
   { id: "chapter_full", label: "पूरा चैप्टर", price: 8 }
 ];
@@ -133,15 +134,18 @@ async function refreshUnlock() {
   if (!currentUser) return;
   try {
     const snap = await getDocs(
-      query(collection(db, "enrollments"), where("uid", "==", currentUser.uid), where("subjectId", "==", "math"))
+      query(collection(db, "enrollments"), where("uid", "==", currentUser.uid))
     );
     snap.forEach(d => {
       const x = d.data();
       if (x.active === false || x.unlocked === false) return;
+      if (x.subjectId !== "math") return;
       if (x.itemType === "subject_full") unlocked.add("all");
       if (Number(x.chapterNo) === ch) unlocked.add(x.itemType);
     });
-  } catch {}
+  } catch (err) {
+    document.getElementById("status").innerText = "एक्सेस लोड नहीं हो सका।";
+  }
   renderPacks();
 }
 
@@ -157,10 +161,15 @@ function renderPacks() {
           : `<button class="btn unlocked" type="button" data-open="${p.id}" data-label="${p.label}">पढ़ें</button>`)
       : `<button class="btn" type="button" data-buy="${p.id}" data-price="${p.price}" data-label="${p.label}">खरीदें ₹${p.price}</button>`;
 
+    const hint = p.id === "imp_q" && !ok
+      ? `<div class="hint">${p.note}</div>`
+      : "";
+
     return `
       <div class="pack">
         <div class="pack-title">${p.label}</div>
         ${openControl}
+        ${hint}
       </div>
     `;
   }).join("");
@@ -169,7 +178,7 @@ function renderPacks() {
     btn.addEventListener("click", () => {
       const r = document.getElementById("reader");
       r.style.display = "block";
-      r.innerText = `${data.name} — ${btn.dataset.label}\n\n${data[btn.dataset.open] || ""}`;
+      r.innerText = `${data.name} — ${btn.dataset.label}\n\n${data[btn.dataset.open] || "सामग्री उपलब्ध नहीं है।"}`;
       r.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
   });
@@ -226,6 +235,7 @@ async function buy(itemType, price, label, btnEl) {
           const v = await vr.json().catch(() => ({}));
           if (!vr.ok || !v.verified) throw new Error(v.error || "सत्यापन विफल।");
 
+          const paidAmount = Number(ord.amount || 0) > 0 ? Number(ord.amount) / 100 : price;
           await addDoc(collection(db, "payments"), {
             uid: currentUser.uid,
             subjectId: "math",
@@ -233,7 +243,7 @@ async function buy(itemType, price, label, btnEl) {
             chapterNo: ch,
             itemType,
             itemLabel: label,
-            amount: price,
+            amount: paidAmount,
             orderId: resp.razorpay_order_id,
             paymentId: resp.razorpay_payment_id,
             status: "paid",
