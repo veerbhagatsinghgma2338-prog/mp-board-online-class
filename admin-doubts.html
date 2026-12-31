@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Doubts प्रबंधन</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
+header{background:#123c83;color:#fff;padding:16px;text-align:center}
+header h2,header p{margin:3px 0}
+main{max-width:900px;margin:auto;padding:14px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.back{text-decoration:none;background:#fff;color:#123c83;border:1px solid #cbd5e1;padding:8px 13px;border-radius:8px;font-weight:bold}
+.logout{background:#c62828;color:#fff;border:0;padding:8px 14px;border-radius:8px;font-weight:bold;cursor:pointer}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 8px #ccd5e5}
+.item{border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:12px;margin-bottom:10px}
+.meta{font-size:12px;color:#475569;margin-bottom:6px}
+textarea{width:100%;min-height:80px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit}
+.btn{background:#1455ad;color:#fff;border:0;padding:9px 14px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:8px}
+.badge{padding:2px 8px;border-radius:999px;font-weight:bold;background:#fef3c7;color:#92400e}
+.badge.done{background:#dcfce7;color:#166534}
+</style>
+</head>
+<body>
+<header>
+  <h2>❓ Admin — Doubts प्रबंधन</h2>
+  <p>MP Board Online Class</p>
+</header>
+<main>
+  <div class="topbar">
+    <a class="back" href="admin.html">← Admin Dashboard</a>
+    <div>
+      <span id="adminEmail" style="font-size:13px;margin-right:8px"></span>
+      <button class="logout" id="logoutBtn" type="button">Logout</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">छात्रों के Doubts</h3>
+    <div id="doubtList">लोड हो रहा है...</div>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDocs, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
+const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+let currentUser = null;
+
+async function loadDoubts() {
+  const box = document.getElementById("doubtList");
+  const snap = await getDocs(collection(db, "doubts"));
+  const rows = [];
+  snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
+  rows.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  if (!rows.length) { box.innerHTML = "कोई Doubt नहीं मिला।"; return; }
+  box.innerHTML = "";
+  rows.forEach(d => {
+    const done = d.status === "answered";
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `
+      <div class="meta">UID: <code>${d.uid || "-"}</code> • Ch: ${d.chapterNo || "-"} • <span class="badge ${done ? "done" : ""}">${done ? "Answered" : "Pending"}</span></div>
+      <div style="margin-bottom:8px"><strong>प्रश्न:</strong> ${d.question || d.text || ""}</div>
+      <textarea data-ans="${d.id}" placeholder="यहाँ उत्तर लिखें...">${d.answer || ""}</textarea>
+      <button class="btn" type="button" data-save="${d.id}">उत्तर सेव करें</button>
+    `;
+    box.appendChild(div);
+  });
+  box.querySelectorAll("[data-save]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.save;
+      const answer = box.querySelector(`textarea[data-ans="${id}"]`).value.trim();
+      btn.disabled = true;
+      try {
+        await updateDoc(doc(db, "doubts", id), { answer, status: "answered", answeredBy: currentUser.uid, answeredAt: serverTimestamp() });
+        await loadDoubts();
+      } finally { btn.disabled = false; }
+    });
+  });
+}
+
+document.getElementById("logoutBtn").addEventListener("click", async () => { await signOut(auth); location.replace("admin.html"); });
+
+onAuthStateChanged(auth, async u => {
+  if (!u || u.uid !== ADMIN_UID) { location.replace("admin.html"); return; }
+  currentUser = u;
+  document.getElementById("adminEmail").textContent = u.email || "";
+  await loadDoubts();
+});
+</script>
+</body>
+</html>
