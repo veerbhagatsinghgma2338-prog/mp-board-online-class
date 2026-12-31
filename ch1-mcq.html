@@ -34,12 +34,17 @@ button{cursor:pointer}
 .correct{background:#dcfce7!important;border-color:#16a34a!important;color:#166534}
 .wrong{background:#fee2e2!important;border-color:#dc2626!important;color:#991b1b}
 #finalScore{font-size:18px;font-weight:bold;text-align:center;margin:15px}
-@media(max-width:450px){.menu{grid-template-columns:1fr 1fr}.matchrow{grid-template-columns:1fr 1fr}}
+.important-q{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin:10px 0}
+.important-q strong{color:#1e3a8a}
+@media(max-width:450px){
+.menu{grid-template-columns:1fr 1fr}
+.matchrow{grid-template-columns:1fr 1fr}
+}
 @media print{
- .back,.menu,.action{display:none!important}
- .section{display:block!important}
- body{background:white}
- .card{box-shadow:none}
+.back,.menu,.action{display:none!important}
+.section{display:block!important}
+body{background:white}
+.card{box-shadow:none}
 }
 </style>
 </head>
@@ -64,12 +69,13 @@ button{cursor:pointer}
 <button onclick="showSection('match',this)">सही जोड़ी</button>
 <button onclick="showSection('one',this)">एक शब्द उत्तर</button>
 <button onclick="showSection('fill',this)">रिक्त स्थान</button>
+<button onclick="showSection('important',this)">महत्वपूर्ण प्रश्न</button>
 </div>
 </div>
 
 <div class="card">
 <strong>निर्देश:</strong>
-<p>सभी पाँच भागों में कुल 45 प्रश्न हैं। प्रत्येक भाग के उत्तर अलग-अलग जाँचें।</p>
+<p>कुल 50 प्रश्न हैं। पहले पाँच भागों के उत्तर अलग-अलग जाँचें। महत्वपूर्ण प्रश्न लिखित अभ्यास के लिए हैं।</p>
 </div>
 
 <div id="mcq" class="section active card">
@@ -105,6 +111,37 @@ button{cursor:pointer}
 <div id="fillBox"></div>
 <button class="action check" onclick="checkSection('fill')">इस भाग के उत्तर जाँचें</button>
 <div class="result" id="fillScore"></div>
+</div>
+
+<div id="important" class="section card">
+<h2>भाग 6 — महत्वपूर्ण प्रश्न</h2>
+<p>इन प्रश्नों को अपनी कॉपी में पूरे हल सहित हल कीजिए।</p>
+
+<div class="important-q">
+<strong>प्रश्न 1.</strong>
+96 और 404 का अभाज्य गुणनखंड कीजिए तथा उनका HCF ज्ञात कीजिए।
+</div>
+
+<div class="important-q">
+<strong>प्रश्न 2.</strong>
+यूक्लिड विभाजन एल्गोरिथ्म का प्रयोग करके 135 और 225 का HCF ज्ञात कीजिए।
+</div>
+
+<div class="important-q">
+<strong>प्रश्न 3.</strong>
+सिद्ध कीजिए कि √2 एक अपरिमेय संख्या है।
+</div>
+
+<div class="important-q">
+<strong>प्रश्न 4.</strong>
+समझाइए कि किसी परिमेय संख्या का दशमलव प्रसार सांत होगा या असांत आवर्ती, यह कैसे निर्धारित किया जाता है।
+</div>
+
+<div class="important-q">
+<strong>प्रश्न 5.</strong>
+तीन घंटियाँ क्रमशः 12, 15 और 20 मिनट के अंतराल पर बजती हैं। यदि वे एक साथ बजी हैं, तो पुनः कितने समय बाद एक साथ बजेंगी?
+</div>
+
 </div>
 
 <div class="card">
