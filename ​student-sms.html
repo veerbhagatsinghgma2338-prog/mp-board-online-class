@@ -32,7 +32,7 @@ header{
  height:44px;
  border-radius:50%;
  object-fit:cover;
- border:2px solid #fff;
+ border:2px solid white;
 }
 header h1{margin:0;font-size:21px}
 header p{margin:6px 0 0;font-size:13px}
@@ -83,63 +83,70 @@ main{max-width:780px;margin:auto;padding:14px}
  overflow-wrap:anywhere;
  margin:0 0 14px;
 }
-.stars{display:flex;gap:5px}
-.star-btn{
- border:0;
- background:transparent;
- font-size:29px;
- cursor:pointer;
- color:#cbd5e1;
- padding:2px;
+.rating-area{
+ display:block;
+ padding-top:12px;
+ border-top:1px solid #e2e8f0;
 }
-.star-btn.active{color:#f59e0b}
-.star-btn:disabled{cursor:default}
-.rating-status{
- font-size:13px;
+.rating-heading{
+ font-size:14px;
  font-weight:bold;
- color:#0f766e;
- margin-top:7px;
+ color:#334155;
+ margin-bottom:8px;
 }
-.empty{text-align:center;color:#475569;padding:25px}
-.error{color:#b91c1c;font-size:13px}
- 
 .stars{
- display:flex !important;
+ display:flex;
  align-items:center;
- gap:10px;
- margin:12px 0 5px;
- min-height:45px;
- visibility:visible !important;
- opacity:1 !important;
+ gap:7px;
+ min-height:48px;
 }
 .star-btn{
- display:inline-block !important;
- visibility:visible !important;
- opacity:1 !important;
- border:0 !important;
- background:#f1f5f9 !important;
- color:#94a3b8 !important;
- font-size:32px !important;
- cursor:pointer !important;
- padding:5px 9px !important;
- border-radius:8px;
+ appearance:none;
+ -webkit-appearance:none;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ width:43px;
+ height:43px;
+ padding:0;
+ margin:0;
+ border:1px solid #cbd5e1;
+ border-radius:9px;
+ background:#f8fafc;
+ color:#94a3b8;
+ font-family:Arial,sans-serif;
+ font-size:29px;
+ line-height:1;
+ cursor:pointer;
+ visibility:visible;
+ opacity:1;
 }
 .star-btn.active{
- color:#f59e0b !important;
+ color:#f59e0b;
+ background:#fffbeb;
+ border-color:#fbbf24;
 }
 .star-btn:disabled{
- cursor:default !important;
- opacity:1 !important;
+ cursor:default;
+ opacity:1;
 }
 .rating-status{
- display:block !important;
- visibility:visible !important;
+ display:block;
  margin-top:8px;
  font-size:13px;
  font-weight:bold;
  color:#0f766e;
+ min-height:19px;
 }
-
+.empty{
+ text-align:center;
+ color:#475569;
+ padding:25px;
+}
+.error{
+ color:#b91c1c;
+ font-size:13px;
+}
 </style>
 </head>
 
@@ -208,21 +215,10 @@ const auth=getAuth(app);
 const db=getFirestore(app);
 
 let currentUser=null;
-
-// एक साथ दोबारा क्लिक रोकने के लिए
 const ratingLocks=new Set();
 
-function escapeHtml(str){
- return String(str??"")
- .replace(/&/g,"&amp;")
- .replace(/</g,"&lt;")
- .replace(/>/g,"&gt;")
- .replace(/"/g,"&quot;")
- .replace(/'/g,"&#039;");
-}
-
 function isAdminSms(x){
- const noSenderMeta =
+ const noSenderMeta=
   !x.senderRole &&
   !x.sentBy &&
   typeof x.fromAdmin==="undefined";
@@ -245,32 +241,33 @@ function formatTime(ts){
   :d.toLocaleString("hi-IN");
 }
 
-function showRating(cardEl,rating,statusEl){
- cardEl.querySelectorAll(".star-btn").forEach(btn=>{
-  const star=Number(btn.dataset.star);
+function makeText(tag,className,value){
+ const el=document.createElement(tag);
+ if(className)el.className=className;
+ el.textContent=value??"";
+ return el;
+}
 
-  btn.classList.toggle("active",star<=rating);
+function showRating(card,rating,status){
+ card.querySelectorAll(".star-btn").forEach(btn=>{
+  const n=Number(btn.dataset.star);
+  btn.classList.toggle("active",n<=rating);
   btn.disabled=true;
  });
-
- statusEl.innerText=
-  `आपकी रेटिंग: ${rating} / 5 ★ (अंतिम)`;
+ status.textContent=`आपकी रेटिंग: ${rating} / 5 ★ (अंतिम)`;
 }
 
 // रेटिंग केवल एक बार सेव होगी
-async function saveRating(smsId,rating,statusEl,cardEl){
+async function saveRating(smsId,rating,card,status){
 
- if(!currentUser)return;
-
- if(ratingLocks.has(smsId))return;
+ if(!currentUser || ratingLocks.has(smsId))return;
 
  ratingLocks.add(smsId);
 
- const buttons=cardEl.querySelectorAll(".star-btn");
-
+ const buttons=card.querySelectorAll(".star-btn");
  buttons.forEach(btn=>btn.disabled=true);
 
- statusEl.innerText="रेटिंग सेव हो रही है...";
+ status.textContent="रेटिंग सेव हो रही है...";
 
  const ratingRef=doc(
   db,
@@ -282,15 +279,14 @@ async function saveRating(smsId,rating,statusEl,cardEl){
 
  try{
 
-  // Transaction: पहले जाँच, फिर एक ही बार सेव
   const result=await runTransaction(db,async transaction=>{
 
-   const existing=await transaction.get(ratingRef);
+   const oldRating=await transaction.get(ratingRef);
 
-   if(existing.exists()){
+   if(oldRating.exists()){
     return {
      already:true,
-     rating:Number(existing.data().rating||0)
+     rating:Number(oldRating.data().rating||0)
     };
    }
 
@@ -308,10 +304,10 @@ async function saveRating(smsId,rating,statusEl,cardEl){
 
   });
 
-  showRating(cardEl,result.rating,statusEl);
+  showRating(card,result.rating,status);
 
   if(result.already){
-   statusEl.innerText=
+   status.textContent=
     `आपकी रेटिंग पहले ही दर्ज हो चुकी है: ${result.rating} / 5 ★ (अंतिम)`;
   }
 
@@ -321,26 +317,150 @@ async function saveRating(smsId,rating,statusEl,cardEl){
 
   buttons.forEach(btn=>btn.disabled=false);
 
-  statusEl.innerText=
+  status.textContent=
    "रेटिंग सेव नहीं हुई। कृपया दोबारा प्रयास करें।";
 
  }finally{
-
   ratingLocks.delete(smsId);
+ }
+}
+
+// SMS कार्ड और स्टार बनाना
+async function createSmsCard(item){
+
+ const card=document.createElement("div");
+ card.className="card";
+
+ const isBroadcast=
+  (item.uid||item.studentUid)==="all";
+
+ const meta=makeText("div","meta","");
+
+ const title=makeText(
+  "strong",
+  "",
+  item.title||"Admin संदेश"
+ );
+
+ meta.appendChild(title);
+
+ const badge=makeText(
+  "span",
+  "badge"+(isBroadcast?" all":""),
+  isBroadcast?"सभी छात्र":"व्यक्तिगत संदेश"
+ );
+
+ meta.appendChild(badge);
+ meta.appendChild(document.createElement("br"));
+ meta.append("प्रेषक: ");
+
+ const sender=makeText(
+  "strong",
+  "",
+  item.senderName||"Admin (MP Board Online Class)"
+ );
+
+ meta.appendChild(sender);
+ meta.appendChild(document.createElement("br"));
+ meta.append(document.createTextNode(formatTime(item.createdAt)));
+
+ const message=makeText(
+  "p",
+  "msg",
+  item.message||item.text||""
+ );
+
+ // रेटिंग वाला हिस्सा
+ const ratingArea=makeText("div","rating-area","");
+ const heading=makeText(
+  "div",
+  "rating-heading",
+  "इस संदेश को रेट करें"
+ );
+
+ const stars=makeText("div","stars","");
+ const status=makeText(
+  "div",
+  "rating-status",
+  "रेटिंग की जानकारी लोड हो रही है..."
+ );
+
+ ratingArea.append(heading,stars,status);
+
+ // पाँच स्टार DOM से बनाए जा रहे हैं
+ const starButtons=[];
+
+ for(let n=1;n<=5;n++){
+
+  const btn=document.createElement("button");
+  btn.type="button";
+  btn.className="star-btn";
+  btn.dataset.star=String(n);
+  btn.textContent="★";
+  btn.setAttribute("aria-label",n+" स्टार");
+  btn.title=n+" स्टार";
+
+  btn.addEventListener("click",()=>{
+   saveRating(item.id,n,card,status);
+  });
+
+  stars.appendChild(btn);
+  starButtons.push(btn);
+ }
+
+ card.append(meta,message,ratingArea);
+
+ // पहले से दी गई रेटिंग जाँचना
+ const ratingRef=doc(
+  db,
+  "student_sms",
+  item.id,
+  "ratings",
+  currentUser.uid
+ );
+
+ try{
+
+  const ratingDoc=await getDoc(ratingRef);
+
+  if(ratingDoc.exists()){
+
+   const oldRating=Number(
+    ratingDoc.data().rating||0
+   );
+
+   showRating(card,oldRating,status);
+
+  }else{
+
+   status.textContent="इस संदेश को 1 से 5 स्टार दें";
+
+  }
+
+ }catch(err){
+
+  console.error("Rating read error:",err);
+
+  status.textContent=
+   "रेटिंग लोड नहीं हुई। कृपया पेज दोबारा खोलें।";
+
+  starButtons.forEach(btn=>btn.disabled=true);
 
  }
 
+ return card;
 }
 
-// व्यक्तिगत + Broadcast SMS
+// सभी Admin SMS लोड करना
 async function loadAdminSms(){
 
  const listEl=document.getElementById("smsList");
+ listEl.innerHTML="";
 
  const byId=new Map();
  const errors=[];
 
- // 1. सभी छात्रों के लिए भेजे गए SMS
+ // Broadcast SMS
  try{
 
   const qAll=query(
@@ -360,15 +480,12 @@ async function loadAdminSms(){
 
  }catch(err){
 
-  console.error("ALL SMS ERROR:",err);
-
-  errors.push(
-   `All SMS: ${err.code||err.message||"त्रुटि"}`
-  );
+  console.error("Broadcast SMS error:",err);
+  errors.push("सभी छात्रों के SMS लोड नहीं हुए।");
 
  }
 
- // 2. व्यक्तिगत SMS
+ // Personal SMS
  try{
 
   const qMine=query(
@@ -388,167 +505,42 @@ async function loadAdminSms(){
 
  }catch(err){
 
-  console.error("PERSONAL SMS ERROR:",err);
-
-  errors.push(
-   `Personal SMS: ${err.code||err.message||"त्रुटि"}`
-  );
+  console.error("Personal SMS error:",err);
+  errors.push("व्यक्तिगत SMS लोड नहीं हुए।");
 
  }
 
  const items=Array.from(byId.values()).sort((a,b)=>{
-
   const ta=a.createdAt?.toMillis?.()||0;
   const tb=b.createdAt?.toMillis?.()||0;
-
   return tb-ta;
-
  });
 
  if(!items.length){
 
-  const errHtml=errors.length
-   ?`<div class="error" style="margin-top:8px">
-      ${escapeHtml(errors.join(" | "))}
-     </div>`
-   :"";
+  const empty=makeText(
+   "div",
+   "card empty",
+   "अभी आपके लिए Admin का कोई संदेश नहीं आया है।"
+  );
 
-  listEl.innerHTML=`
-   <div class="card empty">
-    अभी आपके लिए Admin का कोई संदेश नहीं आया है।
-    ${errHtml}
-   </div>`;
+  listEl.appendChild(empty);
+
+  if(errors.length){
+   const error=makeText(
+    "div",
+    "error",
+    errors.join(" ")
+   );
+   empty.appendChild(error);
+  }
 
   return;
  }
 
- listEl.innerHTML="";
-
  for(const item of items){
 
-  let myRating=0;
-  let alreadyRated=false;
-  let ratingReadFailed=false;
-
-  const ratingRef=doc(
-   db,
-   "student_sms",
-   item.id,
-   "ratings",
-   currentUser.uid
-  );
-
-  try{
-
-   const ratingDoc=await getDoc(ratingRef);
-
-   if(ratingDoc.exists()){
-
-    alreadyRated=true;
-
-    myRating=Number(
-     ratingDoc.data().rating||0
-    );
-
-   }
-
-  }catch(err){
-
-   console.error("Rating read error:",err);
-
-   ratingReadFailed=true;
-
-  }
-
-  const isBroadcast=
-   (item.uid||item.studentUid)==="all";
-
-  const badgeHtml=isBroadcast
-   ?`<span class="badge all">सभी छात्र</span>`
-   :`<span class="badge">व्यक्तिगत संदेश</span>`;
-
-  const card=document.createElement("div");
-
-  card.className="card";
-
-  card.innerHTML=`
-
-   <div class="meta">
-
-    <strong>
-     ${escapeHtml(item.title||"Admin संदेश")}
-    </strong>
-
-    ${badgeHtml}
-
-    <br>
-
-    प्रेषक:
-    <strong>
-     ${escapeHtml(
-      item.senderName||"Admin (MP Board Online Class)"
-     )}
-    </strong>
-
-    <br>
-
-    ${escapeHtml(formatTime(item.createdAt))}
-
-   </div>
-
-   <p class="msg">
-    ${escapeHtml(item.message||item.text||"")}
-   </p>
-
-   <div class="stars">
-
-    ${[1,2,3,4,5].map(n=>`
-
-     <button
-      type="button"
-      class="star-btn ${n<=myRating?"active":""}"
-      data-star="${n}"
-      ${alreadyRated||ratingReadFailed?"disabled":""}
-      aria-label="${n} स्टार"
-     >★</button>
-
-    `).join("")}
-
-   </div>
-
-   <div class="rating-status">
-
-    ${
-     alreadyRated
-      ?`आपकी रेटिंग: ${myRating} / 5 ★ (अंतिम)`
-      :ratingReadFailed
-       ?"रेटिंग की जानकारी लोड नहीं हुई। पेज दोबारा खोलें।"
-       :"इस संदेश को 1 से 5 स्टार दें"
-    }
-
-   </div>
-
-  `;
-
-  const statusEl=card.querySelector(".rating-status");
-
-  card.querySelectorAll(".star-btn").forEach(btn=>{
-
-   btn.addEventListener("click",()=>{
-
-    if(alreadyRated||ratingReadFailed)return;
-
-    saveRating(
-     item.id,
-     Number(btn.dataset.star),
-     statusEl,
-     card
-    );
-
-   });
-
-  });
-
+  const card=await createSmsCard(item);
   listEl.appendChild(card);
 
  }
@@ -558,16 +550,22 @@ async function loadAdminSms(){
 onAuthStateChanged(auth,async user=>{
 
  if(!user){
-
   location.replace("index.html");
-
   return;
-
  }
 
  currentUser=user;
 
- await loadAdminSms();
+ try{
+  await loadAdminSms();
+ }catch(err){
+
+  console.error(err);
+
+  document.getElementById("smsList").textContent=
+   "संदेश लोड नहीं हुए। कृपया पेज दोबारा खोलें।";
+
+ }
 
 });
 
