@@ -2,27 +2,69 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SMS Box — Student</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student SMS Box | MP Board Online Class</title>
+<link rel="icon" type="image/png" href="./assets/logo.png">
+
 <style>
-body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
-header{background:#123c83;color:#fff;padding:16px;text-align:center}
-main{max-width:760px;margin:auto;padding:14px}
-.card{background:#fff;padding:16px;border-radius:12px;box-shadow:0 2px 8px #ccd5e5}
-.msg{border-bottom:1px solid #e2e8f0;padding:10px 0}
-a.back{display:inline-block;margin-bottom:10px;text-decoration:none;background:#e2e8f0;color:#0f172a;padding:8px 12px;border-radius:8px;font-weight:bold}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#f0fdfa;color:#0f172a}
+header{background:linear-gradient(135deg,#0f766e,#1d4ed8);color:#fff;padding:18px;text-align:center}
+.header-brand{display:flex;align-items:center;justify-content:center;gap:12px}
+.site-logo{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #fff}
+header h1{margin:0;font-size:21px}
+header p{margin:6px 0 0;font-size:13px}
+main{max-width:780px;margin:auto;padding:14px}
+.nav-btn{display:inline-block;text-decoration:none;background:#fff;color:#0f766e;border:1px solid #99f6e4;padding:9px 13px;border-radius:8px;font-weight:bold;margin-bottom:12px}
+.card{background:#fff;border:1px solid #99f6e4;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px #0f172a0a}
+.meta{font-size:12px;color:#475569;margin-bottom:10px;line-height:1.7}
+.badge{display:inline-block;background:#dcfce7;color:#166534;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:bold;margin-left:6px}
+.badge.all{background:#e0f2fe;color:#0369a1}
+.msg{font-size:15px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere;margin:0 0 14px}
+.rating-box{border-top:1px dashed #cbd5e1;padding-top:10px;margin-top:8px}
+.stars{display:flex;gap:8px;align-items:center}
+.star-btn{
+  border:1px solid #e2e8f0;
+  background:#f8fafc;
+  border-radius:8px;
+  font-size:26px;
+  cursor:pointer;
+  color:#94a3b8;
+  padding:4px 8px;
+  line-height:1;
+}
+.star-btn.active{color:#f59e0b;background:#fffbeb;border-color:#fcd34d}
+.star-btn:disabled{cursor:default;opacity:.85}
+.rating-status{font-size:13px;font-weight:bold;color:#0f766e;margin-top:6px}
+.empty{text-align:center;color:#475569;padding:25px}
+.error{color:#b91c1c;font-size:13px;margin-top:8px;white-space:pre-wrap}
 </style>
 </head>
+
 <body>
-<header><h1>✉️ SMS Box</h1></header>
+<header>
+  <div class="header-brand">
+    <img src="./assets/logo.png" alt="MP Board Online Class Logo" class="site-logo" onerror="this.style.display='none'">
+    <div>
+      <h1>📩 मेरा SMS बॉक्स</h1>
+      <p>Admin द्वारा आपके लिए भेजे गए संदेश</p>
+    </div>
+  </div>
+</header>
+
 <main>
-  <a class="back" href="student.html">← प्रोफ़ाइल पर वापस</a>
-  <div class="card" id="list">लोड हो रहा है...</div>
+  <a class="nav-btn" href="student.html">← Student Dashboard</a>
+  <div id="smsList">
+    <div class="card empty">संदेश लोड हो रहे हैं...</div>
+  </div>
 </main>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import {
+  getFirestore, collection, query, where, getDocs, getDoc, doc, setDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
@@ -33,19 +75,148 @@ const firebaseConfig = {
   appId: "1:385417987:web:d8e5196797b3868970bf56",
   measurementId: "G-8D1V76HH4M"
 };
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+let currentUser = null;
 
-onAuthStateChanged(auth, async u => {
-  if (!u) { location.replace("index.html"); return; }
-  const snap = await getDocs(query(collection(db, "student_sms"), where("uid", "==", u.uid)));
-  const rows = [];
-  snap.forEach(d => {
-    const x = d.data();
-    rows.push(`<div class="msg"><strong>${x.title || "संदेश"}</strong><p style="margin:4px 0 0">${x.message || ""}</p></div>`);
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function formatTime(ts) {
+  if (!ts) return "";
+  const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+  return isNaN(d.getTime()) ? "" : d.toLocaleString("hi-IN");
+}
+
+function paintStars(cardEl, rating, lock) {
+  cardEl.querySelectorAll(".star-btn").forEach(btn => {
+    const n = Number(btn.dataset.star);
+    btn.classList.toggle("active", n <= rating);
+    if (lock) btn.disabled = true;
   });
-  document.getElementById("list").innerHTML = rows.join("") || "कोई SMS नहीं मिला।";
+}
+
+async function saveRating(smsId, rating, statusEl, cardEl) {
+  if (!currentUser) return;
+  const ratingRef = doc(db, "student_sms", smsId, "ratings", currentUser.uid);
+  statusEl.textContent = "रेटिंग सेव हो रही है...";
+  try {
+    const existing = await getDoc(ratingRef);
+    if (existing.exists()) {
+      const prev = Number(existing.data().rating || rating);
+      paintStars(cardEl, prev, true);
+      statusEl.textContent = `आपकी रेटिंग पहले ही दर्ज हो चुकी है: ${prev} / 5 ★ (अंतिम)`;
+      return;
+    }
+    await setDoc(ratingRef, {
+      uid: currentUser.uid,
+      smsId,
+      rating: Number(rating),
+      createdAt: serverTimestamp()
+    });
+    paintStars(cardEl, Number(rating), true);
+    statusEl.textContent = `आपकी रेटिंग: ${rating} / 5 ★ (अंतिम)`;
+  } catch (err) {
+    console.error("Rating save error:", err);
+    statusEl.textContent = "रेटिंग सेव नहीं हुई: " + (err.code || err.message || "त्रुटि");
+  }
+}
+
+async function loadAdminSms() {
+  const listEl = document.getElementById("smsList");
+  const byId = new Map();
+  const errors = [];
+
+  const queries = [
+    query(collection(db, "student_sms"), where("uid", "==", "all")),
+    query(collection(db, "student_sms"), where("uid", "==", currentUser.uid)),
+    query(collection(db, "student_sms"), where("studentUid", "==", currentUser.uid))
+  ];
+
+  for (const q of queries) {
+    try {
+      const snap = await getDocs(q);
+      snap.forEach(d => byId.set(d.id, { id: d.id, ...(d.data() || {}) }));
+    } catch (err) {
+      errors.push(err.code || err.message || "query error");
+    }
+  }
+
+  const items = Array.from(byId.values()).sort(
+    (a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)
+  );
+
+  if (!items.length) {
+    listEl.innerHTML = `
+      <div class="card empty">
+        अभी कोई संदेश नहीं मिला।
+        ${errors.length ? `<div class="error">${escapeHtml(errors.join(" | "))}</div>` : ""}
+      </div>`;
+    return;
+  }
+
+  listEl.innerHTML = "";
+
+  for (const item of items) {
+    const isBroadcast = (item.uid || item.studentUid) === "all";
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="meta">
+        <strong>${escapeHtml(item.title || "Admin संदेश")}</strong>
+        <span class="badge ${isBroadcast ? "all" : ""}">${isBroadcast ? "सभी छात्र" : "व्यक्तिगत संदेश"}</span><br>
+        प्रेषक: <strong>${escapeHtml(item.senderName || "Admin (MP Board Online Class)")}</strong><br>
+        ${escapeHtml(formatTime(item.createdAt))}
+      </div>
+      <p class="msg">${escapeHtml(item.message || item.text || "")}</p>
+      <div class="rating-box">
+        <div class="stars">
+          <button type="button" class="star-btn" data-star="1" aria-label="1 स्टार">★</button>
+          <button type="button" class="star-btn" data-star="2" aria-label="2 स्टार">★</button>
+          <button type="button" class="star-btn" data-star="3" aria-label="3 स्टार">★</button>
+          <button type="button" class="star-btn" data-star="4" aria-label="4 स्टार">★</button>
+          <button type="button" class="star-btn" data-star="5" aria-label="5 स्टार">★</button>
+        </div>
+        <div class="rating-status">इस संदेश को 1 से 5 स्टार दें</div>
+      </div>
+    `;
+    listEl.appendChild(card);
+
+    const statusEl = card.querySelector(".rating-status");
+    let alreadyRated = false;
+
+    try {
+      const rSnap = await getDoc(doc(db, "student_sms", item.id, "ratings", currentUser.uid));
+      if (rSnap.exists()) {
+        alreadyRated = true;
+        const prev = Number(rSnap.data().rating || 0);
+        paintStars(card, prev, true);
+        statusEl.textContent = `आपकी रेटिंग: ${prev} / 5 ★ (अंतिम)`;
+      }
+    } catch {}
+
+    card.querySelectorAll(".star-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (alreadyRated) return;
+        await saveRating(item.id, Number(btn.dataset.star), statusEl, card);
+        alreadyRated = true;
+      });
+    });
+  }
+}
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { location.replace("index.html"); return; }
+  currentUser = user;
+  await loadAdminSms();
 });
 </script>
 </body>
