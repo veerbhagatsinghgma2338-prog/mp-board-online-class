@@ -4,10 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Doubt Box | MP Board Online Class</title>
+<link rel="icon" type="image/png" href="./assets/logo.png">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#f0fdfa;color:#0f172a}
 header{background:linear-gradient(135deg,#0f766e,#1d4ed8);color:#fff;padding:18px;text-align:center}
+.header-brand{display:flex;align-items:center;justify-content:center;gap:12px}
+.site-logo{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #fff}
 header h1{margin:0;font-size:21px}
 header p{margin:6px 0 0;font-size:13px;opacity:.95}
 main{max-width:820px;margin:auto;padding:14px}
@@ -24,6 +27,8 @@ main{max-width:820px;margin:auto;padding:14px}
 .btn:disabled{opacity:.65;cursor:not-allowed}
 .btn-primary{background:#0f766e;color:#fff}
 .btn-pay{background:#1d4ed8;color:#fff}
+.btn-sm{background:#e2e8f0;color:#0f172a;border:0;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.btn-sm:hover{background:#cbd5e1}
 .locked-wrap{position:relative;opacity:.55;pointer-events:none;user-select:none}
 .lock-banner{background:#fffbeb;border:1px solid #fcd34d;color:#92400e;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:bold;margin-bottom:12px}
 .mode-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
@@ -41,6 +46,13 @@ textarea{min-height:110px;resize:vertical}
 .doubt-item:first-child{border-top:0;padding-top:0;margin-top:0}
 .reply-box{background:#eff6ff;border-left:4px solid #1d4ed8;padding:12px;border-radius:8px;margin-top:10px;font-size:14px}
 .reply-box.waiting{background:#f8fafc;border-left-color:#94a3b8;color:#475569}
+.protected-img{max-width:100%;max-height:260px;border-radius:8px;border:1px solid #cbd5e1;display:block;margin-top:8px;-webkit-user-drag:none;user-select:none}
+.actions-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:999}
+.modal.open{display:flex}
+.modal-card{background:#fff;border-radius:12px;max-width:90vw;max-height:90vh;padding:12px;position:relative;overflow:auto}
+.modal-card img{max-width:100%;max-height:78vh;display:block;border-radius:8px;-webkit-user-drag:none;user-select:none}
+.modal-close{position:sticky;top:0;float:right;background:#0f172a;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:bold;cursor:pointer;margin-bottom:8px}
 @media(max-width:560px){.mode-tabs{grid-template-columns:1fr}}
 </style>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -48,8 +60,13 @@ textarea{min-height:110px;resize:vertical}
 <body>
 
 <header>
-  <h1>❓ Doubt Box</h1>
-  <p>₹5 में 5 डाउट • कैमरा, फ़ाइल अपलोड या टाइप • Admin का हल यहीं दिखेगा</p>
+  <div class="header-brand">
+    <img src="./assets/logo.png" alt="MP Board Online Class Logo" class="site-logo" onerror="this.style.display='none'">
+    <div>
+      <h1>❓ Doubt Box</h1>
+      <p>₹5 में 5 डाउट • कैमरा, फ़ाइल अपलोड या टाइप • Admin का हल यहीं दिखेगा</p>
+    </div>
+  </div>
 </header>
 
 <main>
@@ -137,11 +154,19 @@ textarea{min-height:110px;resize:vertical}
   </section>
 </main>
 
+<!-- View-only Image Modal (no download button) -->
+<div class="modal" id="imgModal" aria-hidden="true">
+  <div class="modal-card" oncontextmenu="return false">
+    <button type="button" class="modal-close" id="closeModalBtn">✕ बंद करें</button>
+    <img id="modalImg" alt="Admin उत्तर फ़ोटो">
+  </div>
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 import {
-  getFirestore, collection, query, where, getDocs, addDoc, doc, updateDoc, serverTimestamp
+  getFirestore, collection, query, where, getDocs, getDoc, addDoc, doc, updateDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 import {
   getStorage, ref, uploadBytes, getDownloadURL
@@ -169,6 +194,7 @@ const db = getFirestore(app);
 const storage = getStorage(app);
 
 let currentUser = null;
+let studentProfile = { name: "", phone: "", className: "" };
 let activePassId = null;
 let remainingPasses = 0;
 let currentMode = "type";
@@ -212,18 +238,6 @@ backBtn.textContent = chParam
   ? `← वापस अध्याय ${chParam} पर`
   : (subjectId === "math" ? "← गणित के अध्याय" : "← वापस उसी पेज पर");
 
-backBtn.addEventListener("click", e => {
-  if (!fromParam && !chParam && !rawSubject && history.length > 1 && document.referrer) {
-    try {
-      const u = new URL(document.referrer);
-      if (u.origin === location.origin) {
-        e.preventDefault();
-        history.back();
-      }
-    } catch {}
-  }
-});
-
 if (chParam) document.getElementById("chapterInput").value = `अध्याय ${chParam}`;
 
 const escapeHtml = s => String(s ?? "")
@@ -233,6 +247,48 @@ function formatTime(ts) {
   if (!ts) return "";
   const d = typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
   return isNaN(d.getTime()) ? "" : d.toLocaleString("hi-IN");
+}
+
+function isImageUrl(url, name = "") {
+  const s = `${url} ${name}`.toLowerCase();
+  return /\.(png|jpg|jpeg|webp|gif|bmp)(\?|$)/.test(s) || s.includes("image");
+}
+
+function openImageModal(url) {
+  const modal = document.getElementById("imgModal");
+  const img = document.getElementById("modalImg");
+  img.src = url;
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+}
+
+function closeImageModal() {
+  const modal = document.getElementById("imgModal");
+  const img = document.getElementById("modalImg");
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  img.removeAttribute("src");
+}
+
+document.getElementById("closeModalBtn").addEventListener("click", closeImageModal);
+document.getElementById("imgModal").addEventListener("click", e => {
+  if (e.target.id === "imgModal") closeImageModal();
+});
+
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  const old = btn.textContent;
+  btn.textContent = "✅ कॉपी हो गया";
+  setTimeout(() => (btn.textContent = old), 1500);
 }
 
 function clearPreview() {
@@ -285,6 +341,23 @@ function handleFileSelect(file) {
   }
 }
 
+async function loadStudentProfile(uid) {
+  studentProfile = {
+    name: currentUser?.displayName || "",
+    phone: currentUser?.phoneNumber || "",
+    className: ""
+  };
+  try {
+    const snap = await getDoc(doc(db, "users", uid));
+    if (snap.exists()) {
+      const u = snap.data();
+      studentProfile.name = u.name || u.fullName || studentProfile.name;
+      studentProfile.phone = u.phone || u.mobile || studentProfile.phone;
+      studentProfile.className = u.className || u.class || "";
+    }
+  } catch {}
+}
+
 async function refreshPassStatus() {
   const badge = document.getElementById("passBadge");
   const info = document.getElementById("passInfo");
@@ -323,12 +396,9 @@ async function refreshPassStatus() {
       setFormUnlocked(false);
     }
   } catch (err) {
-    console.error("refreshPassStatus error:", err);
     badge.className = "badge warn";
     badge.textContent = err?.message === "timeout" ? "समय समाप्त" : "जाँच विफल";
-    info.textContent = err?.message === "timeout"
-      ? "Firestore से जवाब आने में देरी हो रही है। अगले 5 डाउट के लिए ₹5 का पेमेंट करें।"
-      : `पास स्थिति नहीं मिली (${err?.code || err?.message || "त्रुटि"})।`;
+    info.textContent = "पास स्थिति नहीं मिली। अगले 5 डाउट के लिए ₹5 का पेमेंट करें।";
     payBtn.style.display = "";
     setFormUnlocked(false);
   }
@@ -337,37 +407,18 @@ async function refreshPassStatus() {
 async function payWithRazorpay() {
   const payMsg = document.getElementById("payMsg");
   const payBtn = document.getElementById("payBtn");
-
-  if (!currentUser) {
-    payMsg.innerHTML = `<div class="msg-err">कृपया पहले लॉगिन करें।</div>`;
-    return;
-  }
-  if (typeof window.Razorpay !== "function") {
-    payMsg.innerHTML = `<div class="msg-err">Razorpay विंडो लोड नहीं हुई। पेज रिफ़्रेश करें।</div>`;
-    return;
-  }
-
+  if (!currentUser || typeof window.Razorpay !== "function") return;
   payBtn.disabled = true;
   payMsg.innerHTML = `<div class="muted">ऑर्डर बन रहा है...</div>`;
-
   try {
     const token = await currentUser.getIdToken(true);
     const res = await fetch(`${WORKER_BASE}/create-order`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + token
-      },
-      body: JSON.stringify({
-        itemType: "doubt_pack_5",
-        subjectId,
-        chapterNo: Number(chParam) || 0
-      })
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ itemType: "doubt_pack_5", subjectId, chapterNo: Number(chParam) || 0 })
     });
     const ord = await res.json().catch(() => ({}));
-    if (!res.ok || !ord.orderId || !ord.keyId) {
-      throw new Error(ord.error || "ऑर्डर नहीं बन पाया।");
-    }
+    if (!res.ok || !ord.orderId || !ord.keyId) throw new Error(ord.error || "ऑर्डर नहीं बन पाया।");
 
     const rzp = new window.Razorpay({
       key: ord.keyId,
@@ -379,20 +430,11 @@ async function payWithRazorpay() {
       prefill: { email: currentUser.email || "" },
       theme: { color: "#0f766e" },
       handler: async resp => {
-        payMsg.innerHTML = `<div class="muted">पेमेंट वेरिफ़ाई हो रहा है...</div>`;
         const t2 = await currentUser.getIdToken(true);
         const vr = await fetch(`${WORKER_BASE}/verify-payment`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + t2
-          },
-          body: JSON.stringify({
-            ...resp,
-            itemType: "doubt_pack_5",
-            subjectId,
-            chapterNo: Number(chParam) || 0
-          })
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + t2 },
+          body: JSON.stringify({ ...resp, itemType: "doubt_pack_5", subjectId, chapterNo: Number(chParam) || 0 })
         });
         const v = await vr.json().catch(() => ({}));
         if (!vr.ok || !v.verified) {
@@ -400,23 +442,11 @@ async function payWithRazorpay() {
           payBtn.disabled = false;
           return;
         }
-
-        const granted = Number(v.passesGranted || DOUBT_PACK_SIZE);
-        payMsg.innerHTML = `<div class="msg-ok">✓ भुगतान सफल! ${granted} डाउट जुड़ गए हैं।</div>`;
+        payMsg.innerHTML = `<div class="msg-ok">✓ भुगतान सफल! ${Number(v.passesGranted || DOUBT_PACK_SIZE)} डाउट जुड़ गए हैं।</div>`;
         await refreshPassStatus();
         payBtn.disabled = false;
       },
-      modal: {
-        ondismiss: () => {
-          payMsg.innerHTML = `<div class="muted">पेमेंट रद्द कर दिया गया।</div>`;
-          payBtn.disabled = false;
-        }
-      }
-    });
-
-    rzp.on("payment.failed", resp => {
-      payMsg.innerHTML = `<div class="msg-err">पेमेंट विफल: ${escapeHtml(resp?.error?.description || "त्रुटि")}</div>`;
-      payBtn.disabled = false;
+      modal: { ondismiss: () => { payBtn.disabled = false; } }
     });
     rzp.open();
   } catch (err) {
@@ -428,14 +458,7 @@ async function payWithRazorpay() {
 async function submitDoubt() {
   const msgEl = document.getElementById("doubtMsg");
   const submitBtn = document.getElementById("submitDoubtBtn");
-
-  if (isSubmittingDoubt) return;
-
-  if (!currentUser || !activePassId || remainingPasses <= 0) {
-    setFormUnlocked(false);
-    msgEl.innerHTML = `<div class="msg-err">5 डाउट पूरे हो चुके हैं — अगले 5 डाउट के लिए ₹5 का पेमेंट करें।</div>`;
-    return;
-  }
+  if (isSubmittingDoubt || !currentUser || !activePassId || remainingPasses <= 0) return;
 
   const chapter = document.getElementById("chapterInput").value.trim();
   const text = currentMode === "type"
@@ -460,7 +483,6 @@ async function submitDoubt() {
   try {
     let attachmentUrl = "";
     let attachmentPath = "";
-
     if (selectedFile) {
       const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       attachmentPath = `doubt_attachments/${currentUser.uid}/${Date.now()}_${safeName}`;
@@ -469,21 +491,30 @@ async function submitDoubt() {
       attachmentUrl = await getDownloadURL(storageRef);
     }
 
+    const messageText = text || (selectedFile ? `[फ़ाइल: ${selectedFile.name}]` : "");
     await addDoc(collection(db, "doubts"), {
       uid: currentUser.uid,
+      studentName: studentProfile.name || "",
+      studentEmail: currentUser.email || "",
+      studentPhone: studentProfile.phone || "",
+      studentClass: studentProfile.className || "",
       passId: activePassId,
       inputMode: currentMode,
       subject: subjectId,
       chapter: chapter || "सामान्य",
+      chapterNo: Number(chParam) || 0,
       returnUrl: backUrl,
-      message: text || (selectedFile ? `[फ़ाइल: ${selectedFile.name}]` : ""),
+      question: messageText,
+      message: messageText,
       attachmentName: selectedFile ? selectedFile.name : "",
       attachmentType: selectedFile ? selectedFile.type : "",
       attachmentUrl,
       attachmentPath,
       status: "pending",
       reply: "",
+      answer: "",
       replyAttachmentUrl: "",
+      answerFileUrl: "",
       createdAt: serverTimestamp()
     });
 
@@ -503,9 +534,7 @@ async function submitDoubt() {
     msgEl.innerHTML = `<div class="msg-err">डाउट नहीं भेजा जा सका: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
   } finally {
     isSubmittingDoubt = false;
-    if (remainingPasses > 0 && activePassId) {
-      submitBtn.disabled = false;
-    }
+    if (remainingPasses > 0 && activePassId) submitBtn.disabled = false;
   }
 }
 
@@ -524,40 +553,87 @@ async function loadMyDoubts() {
     }
 
     const modeLabel = { type: "⌨️ टाइप", camera: "📷 कैमरा", upload: "📁 फ़ाइल" };
-    listEl.innerHTML = items.map(x => {
+    listEl.innerHTML = "";
+
+    items.forEach(x => {
+      const replyText = (x.reply || x.answer || "").trim();
+      const replyFileUrl = x.replyAttachmentUrl || x.answerFileUrl || "";
+      const replyFileName = x.answerFileName || "";
       const status = x.status || "pending";
-      const isSolved = Boolean(x.reply && x.reply.trim()) || status === "answered" || status === "resolved";
-      const badgeClass = isSolved ? "solved" : "warn";
-      const badgeText = isSolved ? "हल मिल गया" : "प्रतीक्षारत";
-      const repliedAtText = formatTime(x.repliedAt);
+      const isSolved = Boolean(replyText) || Boolean(replyFileUrl) || status === "answered" || status === "resolved";
+      const questionText = x.message || x.question || x.text || "";
+      const repliedAtText = formatTime(x.repliedAt || x.answeredAt);
 
-      const fileLine = x.attachmentName
-        ? `<div class="muted" style="margin-top:4px">फ़ाइल: ${escapeHtml(x.attachmentName)}${x.attachmentUrl ? ` — <a href="${escapeHtml(x.attachmentUrl)}" target="_blank" rel="noopener">देखें</a>` : ""}</div>`
-        : "";
+      const div = document.createElement("div");
+      div.className = "doubt-item";
 
-      const replyHtml = (x.reply && x.reply.trim())
+      let replyFileHtml = "";
+      if (replyFileUrl) {
+        if (isImageUrl(replyFileUrl, replyFileName)) {
+          replyFileHtml = `
+            <img src="${escapeHtml(replyFileUrl)}" alt="Admin Answer Image" class="protected-img" oncontextmenu="return false">
+            <div class="actions-row">
+              <button type="button" class="btn-sm" data-view-img="${escapeHtml(replyFileUrl)}">👁️ पूरा देखें</button>
+            </div>
+          `;
+        } else {
+          replyFileHtml = `
+            <div class="actions-row">
+              <a class="btn-sm" href="${escapeHtml(replyFileUrl)}" target="_blank" rel="noopener noreferrer">👁️ फ़ाइल देखें</a>
+            </div>
+          `;
+        }
+      }
+
+      let studentFileHtml = "";
+      if (x.attachmentUrl) {
+        studentFileHtml = `
+          <div class="actions-row">
+            <button type="button" class="btn-sm" data-view-img="${escapeHtml(x.attachmentUrl)}">👁️ अपनी फ़ाइल देखें</button>
+          </div>
+        `;
+      }
+
+      const replyHtml = (replyText || replyFileUrl)
         ? `<div class="reply-box">
-             <strong>✅ Admin का हल:</strong>${repliedAtText ? ` <span class="muted">(${escapeHtml(repliedAtText)})</span>` : ""}
-             <div style="margin-top:6px;white-space:pre-line">${escapeHtml(x.reply)}</div>
-             ${x.replyAttachmentUrl ? `<div style="margin-top:8px"><a href="${escapeHtml(x.replyAttachmentUrl)}" target="_blank" rel="noopener">📎 हल की फ़ाइल देखें / डाउनलोड करें</a></div>` : ""}
+             <div class="status-row">
+               <strong>✅ Admin का हल:</strong>
+               ${replyText ? `<button type="button" class="btn-sm" data-copy-reply="${x.id}">📋 उत्तर कॉपी</button>` : ""}
+             </div>
+             ${repliedAtText ? `<div class="muted" style="margin-top:4px">${escapeHtml(repliedAtText)}</div>` : ""}
+             ${replyText ? `<div style="margin-top:6px;white-space:pre-line">${escapeHtml(replyText)}</div>` : ""}
+             ${replyFileHtml}
            </div>`
         : `<div class="reply-box waiting">⏳ अभी Admin का हल नहीं आया है।</div>`;
 
-      return `
-        <div class="doubt-item">
-          <div class="status-row">
-            <div class="muted">
-              <strong>${escapeHtml(x.chapter || "सामान्य")}</strong> • ${escapeHtml(modeLabel[x.inputMode] || "डाउट")}
-              ${formatTime(x.createdAt) ? ` • ${escapeHtml(formatTime(x.createdAt))}` : ""}
-            </div>
-            <span class="badge ${badgeClass}">${badgeText}</span>
+      div.innerHTML = `
+        <div class="status-row">
+          <div class="muted">
+            <strong>${escapeHtml(x.chapter || "सामान्य")}</strong> • ${escapeHtml(modeLabel[x.inputMode] || "डाउट")}
+            ${formatTime(x.createdAt) ? ` • ${escapeHtml(formatTime(x.createdAt))}` : ""}
           </div>
-          <div style="margin-top:6px;white-space:pre-line">${escapeHtml(x.message || "")}</div>
-          ${fileLine}
-          ${replyHtml}
+          <span class="badge ${isSolved ? "solved" : "warn"}">${isSolved ? "हल मिल गया" : "प्रतीक्षारत"}</span>
         </div>
+        <div style="margin-top:6px;white-space:pre-line">${escapeHtml(questionText)}</div>
+        <div class="actions-row">
+          ${questionText ? `<button type="button" class="btn-sm" data-copy-q="${x.id}">📋 प्रश्न कॉपी</button>` : ""}
+        </div>
+        ${studentFileHtml}
+        ${replyHtml}
       `;
-    }).join("");
+
+      listEl.appendChild(div);
+
+      const copyQBtn = div.querySelector(`[data-copy-q="${x.id}"]`);
+      if (copyQBtn) copyQBtn.addEventListener("click", () => copyText(questionText, copyQBtn));
+
+      const copyRBtn = div.querySelector(`[data-copy-reply="${x.id}"]`);
+      if (copyRBtn) copyRBtn.addEventListener("click", () => copyText(replyText, copyRBtn));
+
+      div.querySelectorAll("[data-view-img]").forEach(btn => {
+        btn.addEventListener("click", () => openImageModal(btn.dataset.viewImg));
+      });
+    });
   } catch (err) {
     listEl.innerHTML = `<div class="msg-err">लोड नहीं हो सका: ${escapeHtml(err?.code || err?.message || "त्रुटि")}</div>`;
   }
@@ -573,6 +649,7 @@ document.getElementById("refreshDoubtsBtn").addEventListener("click", loadMyDoub
 onAuthStateChanged(auth, async user => {
   if (!user) { location.replace("index.html"); return; }
   currentUser = user;
+  await loadStudentProfile(user.uid);
   await refreshPassStatus();
   await loadMyDoubts();
 });
