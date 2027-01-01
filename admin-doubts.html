@@ -78,7 +78,7 @@ textarea{width:100%;min-height:85px;padding:10px;border:1px solid #cbd5e1;border
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDocs, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-storage.js";
 
 const firebaseConfig = {
@@ -361,8 +361,37 @@ async function loadDoubts() {
   box.textContent = "लोड हो रहा है...";
   try {
     const snap = await getDocs(collection(db, "doubts"));
-    allDoubts = [];
-    snap.forEach(d => allDoubts.push({ id: d.id, ...d.data() }));
+    const rows = [];
+    const uidSet = new Set();
+
+    snap.forEach(d => {
+      const data = { id: d.id, ...d.data() };
+      rows.push(data);
+      if (data.uid) uidSet.add(data.uid);
+    });
+
+    // पुराने doubts के लिए users/{uid} से fallback profile
+    const userMap = new Map();
+    await Promise.all(
+      [...uidSet].map(async uid => {
+        try {
+          const uSnap = await getDoc(doc(db, "users", uid));
+          if (uSnap.exists()) userMap.set(uid, uSnap.data());
+        } catch {}
+      })
+    );
+
+    allDoubts = rows.map(d => {
+      const u = userMap.get(d.uid) || {};
+      return {
+        ...d,
+        studentName: d.studentName || u.name || u.fullName || "",
+        studentEmail: d.studentEmail || u.email || "",
+        studentPhone: d.studentPhone || u.phone || u.mobile || "",
+        studentClass: d.studentClass || u.className || u.class || ""
+      };
+    });
+
     allDoubts.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     renderDoubts();
   } catch (err) {
