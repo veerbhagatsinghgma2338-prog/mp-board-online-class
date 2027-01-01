@@ -409,7 +409,8 @@ async function createSmsCard(item){
  }
 
  card.append(meta,message,ratingArea);
-
+console.log("RATING AREA:", ratingArea.outerHTML);
+console.log("STAR BUTTONS:", stars.children.length);
  // पहले से दी गई रेटिंग जाँचना
  const ratingRef=doc(
   db,
