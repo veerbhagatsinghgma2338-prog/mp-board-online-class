@@ -49,6 +49,7 @@ textarea{min-height:76px;resize:vertical}
 .badge.archived{background:#e2e8f0;color:#475569}
 .badge.locked{background:#fee2e2;color:#991b1b}
 .badge.unlocked{background:#e0f2fe;color:#0369a1}
+.ch-list{margin:8px 0 0;padding-left:18px;font-size:13px;color:#334155}
 .msg{font-size:13px;font-weight:bold;margin-top:8px;color:#15803d}
 .err{font-size:13px;font-weight:bold;margin-top:8px;color:#b91c1c}
 .log-row{font-size:13px;padding:9px 11px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -348,6 +349,15 @@ function fmtDate(ts) {
   return isNaN(d.getTime()) ? "-" : d.toLocaleString("hi-IN");
 }
 
+function normalizeStatus(c) {
+  const s = String(c.status || "").trim().toLowerCase();
+  if (s === "published" || s === "publish" || s === "public" || s === "live" || c.isPublished === true) {
+    return "published";
+  }
+  if (s === "archived") return "archived";
+  return "draft";
+}
+
 async function writeLog(action, targetName, details = "") {
   try {
     await addDoc(collection(db, "admin_logs"), {
@@ -440,9 +450,12 @@ function populateCourseDropdowns() {
 
 function updateStats() {
   document.getElementById("statTotal").textContent = allCourses.length;
-  document.getElementById("statPublished").textContent = allCourses.filter(c => c.status === "published").length;
-  document.getElementById("statLocked").textContent = allCourses.filter(c => Boolean(c.isLocked)).length;
-  document.getElementById("statFree").textContent = allCourses.filter(c => Number(c.price || 0) === 0).length;
+  document.getElementById("statPublished").textContent =
+    allCourses.filter(c => normalizeStatus(c) === "published").length;
+  document.getElementById("statLocked").textContent =
+    allCourses.filter(c => Boolean(c.isLocked)).length;
+  document.getElementById("statFree").textContent =
+    allCourses.filter(c => Number(c.price || 0) === 0).length;
 }
 
 function renderCourses() {
@@ -451,7 +464,8 @@ function renderCourses() {
   const st = document.getElementById("statusFilter").value;
 
   const list = allCourses.filter(c => {
-    if (st !== "all" && (c.status || "draft") !== st) return false;
+    const norm = normalizeStatus(c);
+    if (st !== "all" && norm !== st) return false;
     if (!q) return true;
     return [c.title, c.subject, c.className, c.medium, c.sessionYear].join(" ").toLowerCase().includes(q);
   });
@@ -460,9 +474,10 @@ function renderCourses() {
   box.innerHTML = "";
 
   list.forEach(c => {
-    const status = c.status || "draft";
+    const status = normalizeStatus(c);
     const locked = Boolean(c.isLocked);
     const price = Number(c.price || 0);
+    const chs = c.chapters || [];
     const div = document.createElement("div");
     div.className = "item-box";
     div.innerHTML = `
@@ -472,7 +487,7 @@ function renderCourses() {
           <span class="badge ${esc(status)}">${esc(status.toUpperCase())}</span>
           <span class="badge ${locked ? "locked" : "unlocked"}">${locked ? "LOCKED" : "UNLOCKED"}</span>
           <div class="small-meta">
-            ${esc(c.className || "")} • ${esc(c.subject || "")} • ${price === 0 ? "Free" : `₹${price}`} •
+            ${esc(c.className || "")} • ${esc(c.subject || "")} • ${price === 0 ? "Free" : `₹${price}`} • Chapters: ${chs.length} •
             जोड़ा गया: ${esc(fmtDate(c.createdAt))} • अपडेट: ${esc(fmtDate(c.updatedAt))}
           </div>
         </div>
@@ -484,13 +499,14 @@ function renderCourses() {
           <button type="button" class="btn btn-danger" data-del="${c.id}">🗑️ Delete</button>
         </div>
       </div>
+      ${chs.length ? `<ul class="ch-list">${chs.map(ch => `<li>${esc(ch.order || "-")}. ${esc(ch.title || "Untitled")} ${ch.isFreeDemo ? "(Demo)" : ""}</li>`).join("")}</ul>` : ""}
     `;
     box.appendChild(div);
 
     div.querySelector(`[data-edit="${c.id}"]`).addEventListener("click", () => fillFormForEdit(c));
     div.querySelector(`[data-pub="${c.id}"]`).addEventListener("click", async () => {
       const next = status === "published" ? "draft" : "published";
-      await setDoc(doc(db, "courses", c.id), { status: next, updatedAt: serverTimestamp(), updatedBy: currentUser.uid }, { merge: true });
+      await setDoc(doc(db, "courses", c.id), { status: next, isPublished: next === "published", updatedAt: serverTimestamp(), updatedBy: currentUser.uid }, { merge: true });
       await writeLog("STATUS_CHANGE", c.title, `Status -> ${next}`);
       await loadCourses();
     });
@@ -504,7 +520,7 @@ function renderCourses() {
         title: `${c.title} (Copy)`, className: c.className || "", subject: c.subject || "",
         medium: c.medium || "Hindi", sessionYear: c.sessionYear || "2026-27", price: Number(c.price || 0),
         validity: c.validity || "", thumbnailUrl: c.thumbnailUrl || "", description: c.description || "",
-        status: "draft", isLocked: locked, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: currentUser.uid
+        status: "draft", isPublished: false, isLocked: locked, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: currentUser.uid
       });
       await syncChapters(ref.id, c.chapters || []);
       await writeLog("COURSE_DUPLICATE", c.title, `New ID: ${ref.id}`);
@@ -533,7 +549,7 @@ function fillFormForEdit(c) {
   document.getElementById("sessionYear").value = c.sessionYear || "2026-27";
   document.getElementById("price").value = Number(c.price || 0);
   document.getElementById("validity").value = c.validity || "";
-  document.getElementById("status").value = c.status || "draft";
+  document.getElementById("status").value = normalizeStatus(c);
   document.getElementById("isLocked").value = String(Boolean(c.isLocked));
   document.getElementById("thumbnailUrl").value = c.thumbnailUrl || "";
   document.getElementById("description").value = c.description || "";
@@ -546,17 +562,25 @@ function fillFormForEdit(c) {
 async function loadCourses() {
   const box = document.getElementById("courseList");
   box.textContent = "लोड हो रहा है...";
-  const snap = await getDocs(collection(db, "courses"));
-  const rows = [];
-  for (const d of snap.docs) {
-    const chapters = await loadChapters(d.id);
-    rows.push({ id: d.id, ...d.data(), chapters });
+  try {
+    const snap = await getDocs(collection(db, "courses"));
+    const rows = await Promise.all(snap.docs.map(async d => {
+      let chapters = [];
+      try {
+        chapters = await loadChapters(d.id);
+      } catch (e) {
+        console.warn("Chapters read skipped:", d.id, e);
+      }
+      return { id: d.id, ...d.data(), chapters };
+    }));
+    rows.sort((a, b) => (b.updatedAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || 0));
+    allCourses = rows;
+    updateStats();
+    populateCourseDropdowns();
+    renderCourses();
+  } catch (err) {
+    box.innerHTML = `<div class="err">लोड करने में त्रुटि: ${esc(err.message || err)}</div>`;
   }
-  rows.sort((a, b) => (b.updatedAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || 0));
-  allCourses = rows;
-  updateStats();
-  populateCourseDropdowns();
-  renderCourses();
 }
 
 // Files Tab
@@ -571,7 +595,7 @@ function renderFilesTab() {
     <div class="item-box">
       <div class="item-head">
         <div>
-          <strong>${esc(ch.order)}. ${esc(ch.title || "Untitled")}</strong> ${ch.isFreeDemo ? '<span class="badge unlocked">Demo</span>' : ""}
+          <strong>${esc(ch.order || "-")}. ${esc(ch.title || "Untitled")}</strong> ${ch.isFreeDemo ? '<span class="badge unlocked">Demo</span>' : ""}
           <div class="small-meta">
             Notes: ${esc(ch.notesUrl || "-")} | Video: ${esc(ch.videoUrl || "-")} | MCQ: ${esc(ch.mcqUrl || "-")}
           </div>
@@ -615,8 +639,13 @@ document.getElementById("addSingleChapterBtn").addEventListener("click", async (
 
 // Lock / Access Tab
 async function loadAccessList() {
-  const snap = await getDocs(collection(db, "course_access"));
-  allAccess = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  try {
+    const snap = await getDocs(collection(db, "course_access"));
+    allAccess = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (err) {
+    document.getElementById("accessList").innerHTML = `<div class="err">Access लोड त्रुटि: ${esc(err.message || err)}</div>`;
+    return;
+  }
   const box = document.getElementById("accessList");
   if (!allAccess.length) { box.innerHTML = "कोई Access रिकॉर्ड नहीं है।"; return; }
   box.innerHTML = allAccess.map(a => `
@@ -680,10 +709,14 @@ document.getElementById("sendSmsBtn").addEventListener("click", async () => {
 
 // History Tab
 async function loadLogs() {
-  const snap = await getDocs(collection(db, "admin_logs"));
-  allLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-  renderLogs();
+  try {
+    const snap = await getDocs(collection(db, "admin_logs"));
+    allLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    renderLogs();
+  } catch (err) {
+    document.getElementById("historyList").innerHTML = `<div class="err">History लोड त्रुटि: ${esc(err.message || err)}</div>`;
+  }
 }
 
 function renderLogs() {
@@ -726,6 +759,7 @@ document.getElementById("courseForm").addEventListener("submit", async e => {
   try {
     const id = document.getElementById("courseId").value.trim();
     const chapters = readChaptersFromForm();
+    const statusVal = document.getElementById("status").value;
     const payload = {
       title: document.getElementById("title").value.trim(),
       className: document.getElementById("className").value.trim(),
@@ -734,7 +768,8 @@ document.getElementById("courseForm").addEventListener("submit", async e => {
       sessionYear: document.getElementById("sessionYear").value.trim(),
       price: Number(document.getElementById("price").value || 0),
       validity: document.getElementById("validity").value.trim(),
-      status: document.getElementById("status").value,
+      status: statusVal,
+      isPublished: statusVal === "published",
       isLocked: document.getElementById("isLocked").value === "true",
       thumbnailUrl: document.getElementById("thumbnailUrl").value.trim(),
       description: document.getElementById("description").value.trim(),
