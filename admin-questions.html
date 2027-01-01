@@ -1,432 +1,347 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin Question Control | MP Board Online Class</title>
 
 <style>
 *{box-sizing:border-box}
-:root{
- --blue:#17458b;
- --dark:#102f63;
- --green:#087e65;
- --red:#dc3545;
- --orange:#d97706;
- --bg:#f3f6fc;
- --text:#172b4d;
- --muted:#64748b;
- --border:#e2e8f0;
-}
 body{
- margin:0;
- font-family:Arial,"Noto Sans Devanagari",sans-serif;
- background:var(--bg);
- color:var(--text);
+  margin:0;
+  font-family:Arial,"Noto Sans Devanagari",sans-serif;
+  background:#f1f5ff;
+  color:#172554;
 }
-.top-menu{
- background:linear-gradient(120deg,#102f63,#1d55a0);
- color:white;
- padding:15px 22px;
- display:flex;
- flex-wrap:wrap;
- align-items:center;
- justify-content:space-between;
- gap:14px;
- position:sticky;
- top:0;
- z-index:30;
- box-shadow:0 4px 15px #102f6330;
+header{
+  background:#123c83;
+  color:white;
+  text-align:center;
+  padding:18px 12px;
 }
-.brand{font-size:19px;font-weight:800}
-.menu-links{display:flex;flex-wrap:wrap;gap:8px}
-.menu-btn{
- background:#ffffff20;
- color:white;
- border:1px solid #ffffff25;
- padding:10px 14px;
- border-radius:9px;
- cursor:pointer;
- font-size:14px;
- font-weight:700;
+header h2{margin:4px}
+header p{margin:5px}
+main{max-width:1000px;margin:auto;padding:15px}
+.card,.panel,.login-box{
+  background:white;
+  padding:18px;
+  margin:14px 0;
+  border-radius:13px;
+  box-shadow:0 2px 9px #ccd5e5;
 }
-.menu-btn.active{background:var(--green)}
-.menu-btn.danger{background:var(--red)}
-.container{max-width:1050px;margin:28px auto;padding:0 16px}
-.panel,.list-panel{
- background:white;
- padding:24px;
- border-radius:16px;
- border:1px solid #e8edf5;
- box-shadow:0 5px 20px rgba(30,60,100,.06);
- margin-bottom:22px;
+.login-box{max-width:430px;margin:35px auto}
+h3{margin-top:0;color:#123c83}
+input,select,textarea{
+  width:100%;
+  padding:12px;
+  margin:7px 0 14px;
+  border:1px solid #cbd5e1;
+  border-radius:8px;
+  font-size:16px;
+  background:white;
+  color:#172554;
 }
-h2,h3{color:var(--dark);margin-top:0;font-weight:800}
-h2{font-size:23px}
-h3{font-size:20px}
-.form-group{margin-bottom:18px}
-label{
- display:block;
- margin-bottom:8px;
- font-size:14px;
- font-weight:700;
- color:#334155;
+textarea{min-height:100px;resize:vertical}
+label{font-weight:bold;font-size:14px}
+button{
+  border:0;
+  border-radius:8px;
+  padding:12px 16px;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+  background:#1455ad;
+  color:white;
 }
-select,input,textarea{
- width:100%;
- padding:13px 14px;
- border:1px solid #d5deeb;
- border-radius:10px;
- font-size:15px;
- color:var(--text);
- background:#fbfdff;
- outline:none;
-}
-select:focus,input:focus,textarea:focus{
- border-color:#2563eb;
- box-shadow:0 0 0 3px #2563eb18;
-}
-textarea{min-height:105px;resize:vertical;line-height:1.6}
-.btn{
- background:var(--blue);
- color:white;
- border:0;
- padding:12px 18px;
- border-radius:9px;
- cursor:pointer;
- font-size:14px;
- font-weight:700;
-}
-.btn:disabled{opacity:.6;cursor:not-allowed}
-.btn-green{background:var(--green)}
-.btn-danger{background:var(--red)}
-.btn-edit{background:var(--orange)}
+button:disabled{opacity:.6;cursor:not-allowed}
+.btn-green{background:#16834a}
+.btn-red{background:#c62828}
 .btn-gray{background:#64748b}
-.btn-full{width:100%}
-.msg{
- background:#e8f1ff;
- color:var(--blue);
- padding:13px 16px;
- border-radius:10px;
- font-weight:700;
- margin-bottom:18px;
- border-left:4px solid #2563eb;
- overflow-wrap:anywhere;
-}
-.msg:empty{display:none}
+.btn-orange{background:#d97706}
 .hidden{display:none!important}
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.logout{background:#c62828}
+.nav{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:9px;
+  margin:15px 0;
+}
+.nav button{background:#dce9ff;color:#123c83}
+.nav button.active{background:#123c83;color:white}
+.form-group{margin-bottom:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.question-card{
+  border:1px solid #dbe4f0;
+  padding:14px;
+  border-radius:10px;
+  margin:12px 0;
+  background:#fbfdff;
+}
+.question-card h4{margin:5px 0 10px}
+.small{font-size:13px;color:#64748b}
+.tag{
+  display:inline-block;
+  background:#e8f0ff;
+  color:#123c83;
+  padding:5px 9px;
+  border-radius:20px;
+  font-size:12px;
+  margin:3px;
+}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1;min-width:90px}
 .filter-bar{
- display:grid;
- grid-template-columns:1fr 1fr 1.3fr;
- gap:12px;
- margin-bottom:20px;
+  display:grid;
+  grid-template-columns:1fr 1fr 1.5fr;
+  gap:8px;
 }
-.question-item{
- background:#fbfdff;
- border:1px solid var(--border);
- border-radius:12px;
- padding:16px;
- margin:12px 0;
- display:flex;
- justify-content:space-between;
- align-items:flex-start;
- gap:14px;
+.status{
+  padding:10px;
+  border-radius:8px;
+  background:#eff6ff;
+  color:#123c83;
+  margin:10px 0;
+  overflow-wrap:anywhere;
 }
-.question-info{
- flex:1;
- min-width:0;
- line-height:1.7;
- overflow-wrap:anywhere;
+.checkline{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin:10px 0;
 }
-.question-info small{
- display:inline-block;
- margin-top:7px;
- color:var(--muted);
-}
-.question-actions{display:flex;gap:7px;flex-wrap:wrap}
-.question-actions button{white-space:nowrap}
-.badge{
- display:inline-block;
- padding:4px 9px;
- border-radius:20px;
- font-size:11px;
- font-weight:bold;
- background:#e0edff;
- color:#17458b;
- margin:3px 0;
-}
-.price-item{
- display:flex;
- justify-content:space-between;
- gap:10px;
- padding:13px;
- border:1px solid var(--border);
- border-radius:10px;
- margin:9px 0;
-}
-.muted{color:var(--muted);font-size:13px}
-#loginCard{
- max-width:430px;
- margin:55px auto;
- padding:30px;
-}
-#loginCard h2{text-align:center}
-#loginMessage{color:#dc2626;overflow-wrap:anywhere}
-.stats{
- display:grid;
- grid-template-columns:repeat(3,1fr);
- gap:12px;
- margin-bottom:18px;
-}
-.stat{
- background:#f5f8ff;
- border:1px solid #e0eaff;
- border-radius:12px;
- padding:15px;
-}
-.stat strong{display:block;font-size:23px;color:var(--blue)}
-.stat span{font-size:12px;color:var(--muted)}
-@media(max-width:700px){
- .top-menu{padding:13px;align-items:flex-start}
- .brand{width:100%;font-size:17px}
- .menu-links{width:100%;display:grid;grid-template-columns:repeat(2,1fr)}
- .menu-btn{padding:11px 7px;font-size:13px}
- .container{margin:16px auto;padding:0 11px}
- .panel,.list-panel{padding:17px;border-radius:13px}
- h2{font-size:20px}
- h3{font-size:18px}
- .filter-bar{grid-template-columns:1fr}
- .question-item{flex-direction:column}
- .question-actions{width:100%}
- .question-actions button{flex:1}
- #loginCard{margin:30px auto;padding:22px}
- .stats{grid-template-columns:1fr 1fr}
+.checkline input{width:auto;margin:0}
+footer{text-align:center;padding:20px;color:#64748b}
+@media(max-width:650px){
+  .nav{grid-template-columns:repeat(2,1fr)}
+  .filter-bar{grid-template-columns:1fr}
+  main{padding:10px}
 }
 </style>
 </head>
 
 <body>
 
-<header class="top-menu">
- <div class="brand">MP BOARD • ADMIN CONTROL</div>
- <nav class="menu-links">
-  <button type="button" class="menu-btn active" data-section="addSection">प्रश्न जोड़ें</button>
-  <button type="button" class="menu-btn" data-section="listSection">प्रश्न सूची</button>
-  <button type="button" class="menu-btn" data-section="priceSection">कीमत</button>
-  <button type="button" class="menu-btn" id="backupBtn">JSON Backup</button>
-  <button type="button" class="menu-btn danger" id="logoutBtn">Logout</button>
- </nav>
+<header>
+  <h2>MP BOARD ADMIN</h2>
+  <p>Question Control Center</p>
+  <p>शिक्षक: Rohit Yadav</p>
 </header>
 
-<main class="container">
+<main>
 
- <div id="statusMsg" class="msg"></div>
+<!-- LOGIN -->
+<section class="login-box" id="loginBox">
+  <h3>Admin Login</h3>
+  <p class="small">प्रश्न प्रबंधन के लिए Admin Login करें।</p>
 
- <!-- LOGIN -->
- <section class="panel" id="loginCard">
-  <h2>Admin Login</h2>
-  <p class="muted" style="text-align:center">MP Board Online Class</p>
+  <label>Admin Email</label>
+  <input id="email" type="email" placeholder="Admin Email"
+         autocomplete="username">
 
-  <div class="form-group">
-   <label>Admin Email</label>
-   <input id="loginEmail" type="email" placeholder="Admin Email" autocomplete="username">
-  </div>
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Password"
+         autocomplete="current-password">
 
-  <div class="form-group">
-   <label>Password</label>
-   <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password">
-  </div>
+  <button id="loginBtn" style="width:100%">Login करें</button>
+  <div id="loginMessage" class="status"></div>
+</section>
 
-  <button type="button" class="btn btn-green btn-full" id="loginBtn">Login करें</button>
-  <p id="loginMessage"></p>
- </section>
+<!-- ADMIN AREA -->
+<div id="adminArea" class="hidden">
 
- <!-- ADMIN APP -->
- <div id="appBody" class="hidden">
-
-  <section class="panel">
-   <h2 style="margin-bottom:5px">Question Control Center</h2>
-   <div class="muted" id="adminEmail"></div>
-   <p class="muted">प्रश्नों और उनकी कीमतों का प्रबंधन</p>
-
-   <div class="stats">
-    <div class="stat">
-     <strong id="totalQuestions">0</strong>
-     <span>कुल प्रश्न</span>
+  <section class="card topbar">
+    <div>
+      <h3 style="margin:0 0 5px">Question Control Center</h3>
+      <div class="small">Admin: <span id="adminEmail"></span></div>
     </div>
-    <div class="stat">
-     <strong id="totalPrices">0</strong>
-     <span>निर्धारित कीमतें</span>
-    </div>
-    <div class="stat">
-     <strong id="activeQuestions">0</strong>
-     <span>सक्रिय प्रश्न</span>
-    </div>
-   </div>
+    <button class="logout" id="logoutBtn">Logout</button>
   </section>
+
+  <!-- NAVIGATION -->
+  <nav class="nav">
+    <button class="active" data-tab="addSection">प्रश्न जोड़ें</button>
+    <button data-tab="listSection">प्रश्न सूची</button>
+    <button data-tab="priceSection">कीमत प्रबंधन</button>
+    <button data-tab="backupSection">JSON Backup</button>
+  </nav>
+
+  <div id="appMessage" class="status">डेटा लोड हो रहा है...</div>
 
   <!-- ADD QUESTION -->
   <section class="panel" id="addSection">
-   <h2 id="formTitle">नया प्रश्न जोड़ें</h2>
+    <h3 id="formTitle">प्रश्न जोड़ें (Add Question)</h3>
 
-   <input type="hidden" id="editId">
+    <form id="questionForm">
 
-   <div class="form-group">
-    <label>विषय चुनें</label>
-    <select id="subjectSelect">
-     <option value="">विषय लोड हो रहा है...</option>
-    </select>
-   </div>
+      <div class="form-group">
+        <label>विषय चुनें:</label>
+        <select id="subjectSelect" required>
+          <option value="">विषय चुनें</option>
+        </select>
+      </div>
 
-   <div class="form-group">
-    <label>अध्याय चुनें</label>
-    <select id="chapterSelect">
-     <option value="">पहले विषय चुनें</option>
-    </select>
-   </div>
+      <div class="form-group">
+        <label>अध्याय चुनें:</label>
+        <select id="chapterSelect" required>
+          <option value="">पहले विषय चुनें</option>
+        </select>
+      </div>
 
-   <div class="form-group">
-    <label>प्रश्न की श्रेणी</label>
-    <select id="categorySelect">
-     <option value="important">महत्वपूर्ण प्रश्न बिना हल</option>
-     <option value="important_solution">महत्वपूर्ण प्रश्न हल सहित</option>
-     <option value="mcq">MCQ / सही विकल्प</option>
-    </select>
-   </div>
+      <div class="form-group">
+        <label>कैटेगरी चुनें:</label>
+        <select id="categorySelect" required>
+          <option value="important">Most Important</option>
+          <option value="important_solution">Most Important + हल</option>
+          <option value="mcq">MCQ</option>
+        </select>
+      </div>
 
-   <div class="form-group">
-    <label>प्रश्न लिखें</label>
-    <textarea id="questionText" placeholder="यहाँ पूरा प्रश्न लिखें"></textarea>
-   </div>
+      <div class="form-group">
+        <label>प्रश्न:</label>
+        <textarea id="questionText" required
+          placeholder="यहाँ प्रश्न लिखें..."></textarea>
+      </div>
 
-   <div class="form-group hidden" id="optionsBox">
-    <label>MCQ विकल्प (हर विकल्प अलग लाइन में)</label>
-    <textarea id="optionsText" placeholder="विकल्प A&#10;विकल्प B&#10;विकल्प C&#10;विकल्प D"></textarea>
-   </div>
+      <div class="form-group" id="optionsGroup">
+        <label>विकल्प (हर विकल्प नई लाइन में):</label>
+        <textarea id="optionsText"
+          placeholder="विकल्प 1&#10;विकल्प 2&#10;विकल्प 3&#10;विकल्प 4"></textarea>
+      </div>
 
-   <div class="form-group hidden" id="answerBox">
-    <label>सही उत्तर</label>
-    <input id="answerText" placeholder="सही विकल्प या उत्तर लिखें">
-   </div>
+      <div class="form-group" id="answerGroup">
+        <label>सही उत्तर:</label>
+        <input id="answerText" placeholder="सही उत्तर लिखें">
+      </div>
 
-   <div class="form-group hidden" id="solutionBox">
-    <label>हल / व्याख्या</label>
-    <textarea id="solutionText" placeholder="प्रश्न का पूरा हल लिखें"></textarea>
-   </div>
+      <div class="form-group" id="solutionGroup">
+        <label>हल / समाधान:</label>
+        <textarea id="solutionText"
+          placeholder="प्रश्न का पूरा हल लिखें..."></textarea>
+      </div>
 
-   <div class="form-group">
-    <label>क्रम संख्या</label>
-    <input id="sortOrder" type="number" min="0" value="0">
-   </div>
+      <div class="form-group">
+        <label>क्रम संख्या:</label>
+        <input id="sortOrder" type="number" value="1" min="1">
+      </div>
 
-   <div class="form-group">
-    <label>स्थिति</label>
-    <select id="activeSelect">
-     <option value="true">चालू</option>
-     <option value="false">बंद</option>
-    </select>
-   </div>
+      <div class="checkline">
+        <input type="checkbox" id="activeCheck" checked>
+        <label for="activeCheck">विद्यार्थियों को प्रश्न दिखाएँ</label>
+      </div>
 
-   <div style="display:flex;gap:9px;flex-wrap:wrap">
-    <button type="button" class="btn btn-green" id="saveQuestionBtn">प्रश्न सेव करें</button>
-    <button type="button" class="btn btn-gray hidden" id="cancelEditBtn">एडिट रद्द करें</button>
-   </div>
+      <button type="submit" class="btn-green" id="saveQuestionBtn">
+        प्रश्न सेव करें
+      </button>
+      <button type="button" class="btn-gray hidden" id="cancelEditBtn">
+        एडिट रद्द करें
+      </button>
+    </form>
   </section>
 
   <!-- QUESTION LIST -->
-  <section class="list-panel hidden" id="listSection">
-   <h3>प्रश्न सूची</h3>
+  <section class="panel hidden" id="listSection">
+    <h3>मौजूदा प्रश्न (Manage Questions)</h3>
 
-   <div class="filter-bar">
-    <select id="filterSubject">
-     <option value="">सभी विषय</option>
-    </select>
+    <div class="filter-bar">
+      <select id="filterSubject">
+        <option value="">सभी विषय</option>
+      </select>
 
-    <select id="filterCategory">
-     <option value="">सभी श्रेणियाँ</option>
-     <option value="important">महत्वपूर्ण प्रश्न बिना हल</option>
-     <option value="important_solution">महत्वपूर्ण प्रश्न हल सहित</option>
-     <option value="mcq">MCQ</option>
-    </select>
+      <select id="filterCategory">
+        <option value="">सभी कैटेगरी</option>
+        <option value="important">Most Important</option>
+        <option value="important_solution">Most Important + हल</option>
+        <option value="mcq">MCQ</option>
+      </select>
 
-    <input id="searchBox" type="search" placeholder="प्रश्न खोजें...">
-   </div>
+      <input id="searchBox" type="search"
+        placeholder="प्रश्न खोजें...">
+    </div>
 
-   <button type="button" class="btn btn-gray btn-full" id="refreshBtn">Refresh सूची</button>
-   <div id="questionList" style="margin-top:15px"></div>
+    <div id="questionList"></div>
   </section>
 
   <!-- PRICE MANAGEMENT -->
   <section class="panel hidden" id="priceSection">
-   <h3>कीमत प्रबंधन</h3>
+    <h3>कीमत प्रबंधन (question_prices)</h3>
 
-   <div class="form-group">
-    <label>विषय</label>
+    <label>विषय:</label>
     <select id="priceSubject">
-     <option value="">विषय चुनें</option>
+      <option value="">विषय चुनें</option>
     </select>
-   </div>
 
-   <div class="form-group">
-    <label>श्रेणी</label>
+    <label>कैटेगरी:</label>
     <select id="priceCategory">
-     <option value="important">महत्वपूर्ण प्रश्न बिना हल</option>
-     <option value="important_solution">महत्वपूर्ण प्रश्न हल सहित</option>
-     <option value="mcq">MCQ</option>
+      <option value="important">Most Important</option>
+      <option value="important_solution">Most Important + हल</option>
+      <option value="mcq">MCQ</option>
     </select>
-   </div>
 
-   <div class="form-group">
-    <label>कीमत (₹)</label>
-    <input id="priceAmount" type="number" min="0" step="1" placeholder="जैसे 5">
-   </div>
+    <label>कीमत (₹):</label>
+    <input id="priceAmount" type="number" min="0" placeholder="0 = Free">
 
-   <button type="button" class="btn btn-green btn-full" id="savePriceBtn">कीमत सेव करें</button>
+    <button type="button" class="btn-green" id="savePriceBtn">
+      कीमत सेव करें
+    </button>
 
-   <h3 style="margin-top:25px">सेव की गई कीमतें</h3>
-   <div id="priceList"></div>
+    <div id="priceList" style="margin-top:16px"></div>
   </section>
 
- </div>
+  <!-- BACKUP -->
+  <section class="panel hidden" id="backupSection">
+    <h3>JSON Backup</h3>
+    <p>Question Bank और Price Data का बैकअप डाउनलोड करें।</p>
+    <button id="backupBtn" class="btn-green">
+      JSON Backup डाउनलोड करें
+    </button>
+    <div id="backupMessage" class="status"></div>
+  </section>
+
+</div>
 </main>
 
+<footer>MP Board Online Class © 2027</footer>
+
 <script type="module">
-
-import {initializeApp}
-from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
 import {
- getAuth,
- signInWithEmailAndPassword,
- signOut,
- onAuthStateChanged
-}
-from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
- getFirestore,
- collection,
- addDoc,
- getDocs,
- doc,
- setDoc,
- updateDoc,
- deleteDoc,
- serverTimestamp
-}
-from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+  getFirestore,
+  collection,
+  getDocs,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 
-/* FIREBASE CONFIG */
+/* FIREBASE CONFIG - ADMIN.HTML SAME PROJECT */
 const firebaseConfig = {
- apiKey:"AIzaSyCs7hNvfzSeixBFkKOWktGhNA2Y9F1nPNs4",
- authDomain:"mp-board-online-class.firebaseapp.com",
- projectId:"mp-board-online-class",
- storageBucket:"mp-board-online-class.firebasestorage.app",
- messagingSenderId:"385417987427",
- appId:"1:385417987427:web:d8e5196797b3868970bf56",
- measurementId:"G-8D1V76HH4M"
+  apiKey: "AIzaSyCs7hNvfzSeixBFkKOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987427:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -435,537 +350,655 @@ const db = getFirestore(app);
 
 const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
 
-const $ = id => document.getElementById(id);
 
-let allQuestions = [];
-let allPrices = [];
-let allSubjects = [];
-let busy = false;
+/* ELEMENTS */
+const loginBox = document.getElementById("loginBox");
+const adminArea = document.getElementById("adminArea");
+const loginBtn = document.getElementById("loginBtn");
+const logoutBtn = document.getElementById("logoutBtn");
 
-const categoryNames = {
- important:"महत्वपूर्ण प्रश्न बिना हल",
- important_solution:"महत्वपूर्ण प्रश्न हल सहित",
- mcq:"MCQ / सही विकल्प"
-};
+const loginMessage = document.getElementById("loginMessage");
+const appMessage = document.getElementById("appMessage");
 
-function setMsg(message){
- $("statusMsg").textContent = message;
+const subjectSelect = document.getElementById("subjectSelect");
+const chapterSelect = document.getElementById("chapterSelect");
+
+const questionForm = document.getElementById("questionForm");
+const questionList = document.getElementById("questionList");
+
+let subjects = [];
+let chapters = [];
+let questions = [];
+let prices = [];
+let editingQuestionId = null;
+let currentAdmin = null;
+
+
+/* HELPERS */
+function showMessage(message, type="info") {
+  appMessage.textContent = message;
+  appMessage.style.background = type === "error" ? "#fee2e2" : "#eff6ff";
+  appMessage.style.color = type === "error" ? "#991b1b" : "#123c83";
 }
 
-function escapeHTML(value){
- return String(value ?? "").replace(/[&<>"']/g,c=>({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#039;"
- }[c]));
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  })[char]);
 }
 
-function loginError(e){
- const code=e?.code || "";
- if(code==="auth/invalid-email") return "Email सही नहीं है।";
- if(code==="auth/invalid-credential" || code==="auth/wrong-password" || code==="auth/user-not-found") return "Email या Password गलत है।";
- if(code==="auth/too-many-requests") return "बहुत प्रयास हुए हैं। कुछ देर बाद कोशिश करें।";
- if(code==="auth/network-request-failed") return "Internet कनेक्शन जाँचें।";
- if(code==="auth/api-key-not-valid") return "Firebase API Key स्वीकार नहीं हुई। Firebase Console में Web App Config जाँचें।";
- return e?.message || "Login में समस्या आई।";
+function categoryName(category) {
+  const names = {
+    important: "Most Important",
+    important_solution: "Most Important + हल",
+    mcq: "MCQ"
+  };
+  return names[category] || category;
+}
+
+function subjectName(item) {
+  return item.name || item.subjectName || item.title || item.subject || item.id;
+}
+
+function chapterName(item) {
+  return item.chapterName || item.name || item.title ||
+         item.chapterTitle || item.chapterNo || item.id;
 }
 
 
-/* AUTH */
-$("loginBtn").addEventListener("click",async()=>{
- const email=$("loginEmail").value.trim();
- const pass=$("loginPass").value;
-
- if(!email || !pass){
-  $("loginMessage").textContent="Email और Password भरें।";
-  return;
- }
-
- $("loginBtn").disabled=true;
- $("loginMessage").textContent="Login हो रहा है...";
-
- try{
-  const result=await signInWithEmailAndPassword(auth,email,pass);
-
-  if(result.user.uid!==ADMIN_UID){
-   await signOut(auth);
-   $("loginMessage").textContent="इस अकाउंट को Admin अनुमति नहीं है।";
-  }else{
-   $("loginMessage").textContent="";
+/* LOGIN ERROR */
+function getHindiLoginError(error) {
+  switch (error?.code) {
+    case "auth/invalid-email":
+      return "सही Admin Email लिखें।";
+    case "auth/invalid-credential":
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+      return "गलत Email या Password।";
+    case "auth/too-many-requests":
+      return "बहुत अधिक प्रयास हुए हैं। थोड़ी देर बाद कोशिश करें।";
+    case "auth/network-request-failed":
+      return "इंटरनेट कनेक्शन जाँचें।";
+    default:
+      return "Login में समस्या आई। " + (error?.message || "");
   }
- }catch(e){
-  $("loginMessage").textContent=loginError(e);
- }finally{
-  $("loginBtn").disabled=false;
- }
-});
+}
 
-$("loginPass").addEventListener("keydown",e=>{
- if(e.key==="Enter") $("loginBtn").click();
-});
 
-$("logoutBtn").addEventListener("click",async()=>{
- try{await signOut(auth)}catch(e){setMsg(e.message)}
-});
+/* LOGIN */
+loginBtn.addEventListener("click", async () => {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
 
-onAuthStateChanged(auth,async user=>{
- if(user && user.uid===ADMIN_UID){
-  $("loginCard").classList.add("hidden");
-  $("appBody").classList.remove("hidden");
-  $("adminEmail").textContent="Login: "+(user.email || "");
-
-  try{
-   await Promise.all([loadSubjects(),loadQuestions(),loadPrices()]);
-  }catch(e){
-   setMsg("डेटा लोड करने में समस्या: "+e.message);
+  if (!email || !password) {
+    loginMessage.textContent = "Email और Password भरें।";
+    return;
   }
- }else{
-  $("loginCard").classList.remove("hidden");
-  $("appBody").classList.add("hidden");
-  if(user){
-   try{await signOut(auth)}catch(e){}
-   $("loginMessage").textContent="Admin अनुमति नहीं है।";
+
+  loginBtn.disabled = true;
+  loginMessage.textContent = "Login हो रहा है...";
+
+  try {
+    const result = await signInWithEmailAndPassword(auth, email, password);
+
+    if (result.user.uid !== ADMIN_UID) {
+      await signOut(auth);
+      loginMessage.textContent = "इस खाते को Admin अनुमति नहीं है।";
+    }
+  } catch (error) {
+    loginMessage.textContent = getHindiLoginError(error);
+  } finally {
+    loginBtn.disabled = false;
   }
- }
 });
 
 
-/* MENU */
-document.querySelectorAll("[data-section]").forEach(btn=>{
- btn.addEventListener("click",()=>{
-  document.querySelectorAll("[data-section]").forEach(b=>b.classList.remove("active"));
-  btn.classList.add("active");
+/* AUTH CHECK */
+onAuthStateChanged(auth, async user => {
+  if (user && user.uid === ADMIN_UID) {
+    currentAdmin = user;
 
-  ["addSection","listSection","priceSection"].forEach(id=>{
-   $(id).classList.toggle("hidden",id!==btn.dataset.section);
+    loginBox.classList.add("hidden");
+    adminArea.classList.remove("hidden");
+
+    document.getElementById("adminEmail").textContent = user.email || "";
+
+    showMessage("Admin Login सफल। डेटा लोड हो रहा है...");
+
+    try {
+      await loadAllData();
+      showMessage("सभी डेटा सफलतापूर्वक लोड हो गए।");
+    } catch (error) {
+      console.error(error);
+      showMessage("डेटा लोड नहीं हुआ: " + error.message, "error");
+    }
+
+  } else {
+    currentAdmin = null;
+    adminArea.classList.add("hidden");
+    loginBox.classList.remove("hidden");
+
+    if (user) {
+      try {
+        await signOut(auth);
+      } catch (_) {}
+      loginMessage.textContent = "Admin अनुमति नहीं है।";
+    }
+  }
+});
+
+
+/* LOGOUT */
+logoutBtn.addEventListener("click", async () => {
+  logoutBtn.disabled = true;
+  try {
+    await signOut(auth);
+    document.getElementById("password").value = "";
+    loginMessage.textContent = "आप Logout हो गए हैं।";
+  } catch (error) {
+    showMessage("Logout में समस्या: " + error.message, "error");
+  } finally {
+    logoutBtn.disabled = false;
+  }
+});
+
+
+/* NAVIGATION */
+document.querySelectorAll("[data-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-tab]").forEach(btn =>
+      btn.classList.remove("active")
+    );
+
+    document.querySelectorAll("#adminArea > .panel").forEach(panel =>
+      panel.classList.add("hidden")
+    );
+
+    button.classList.add("active");
+    document.getElementById(button.dataset.tab).classList.remove("hidden");
   });
- });
 });
+
+
+/* LOAD ALL DATA */
+async function loadAllData() {
+  await loadSubjects();
+  await loadQuestions();
+  await loadPrices();
+}
 
 
 /* SUBJECTS */
-async function loadSubjects(){
- const snap=await getDocs(collection(db,"courses"));
- allSubjects=snap.docs.map(d=>({
-  id:d.id,
-  ...d.data()
- }));
+async function loadSubjects() {
+  const snapshot = await getDocs(collection(db, "courses"));
 
- fillSubjectSelects();
-}
+  subjects = snapshot.docs.map(item => ({
+    id: item.id,
+    ...item.data()
+  }));
 
-function fillSubjectSelects(){
- const subjectSelect=$("subjectSelect");
- const filterSelect=$("filterSubject");
- const priceSelect=$("priceSubject");
+  const options = subjects.map(item =>
+    `<option value="${escapeHTML(item.id)}">${escapeHTML(subjectName(item))}</option>`
+  ).join("");
 
- subjectSelect.innerHTML='<option value="">विषय चुनें</option>';
- filterSelect.innerHTML='<option value="">सभी विषय</option>';
- priceSelect.innerHTML='<option value="">विषय चुनें</option>';
+  subjectSelect.innerHTML = '<option value="">विषय चुनें</option>' + options;
 
- allSubjects.forEach(s=>{
-  const title=s.title || s.subject || s.id;
+  document.getElementById("priceSubject").innerHTML =
+    '<option value="">विषय चुनें</option>' + options;
 
-  [subjectSelect,filterSelect,priceSelect].forEach((select,index)=>{
-   const option=document.createElement("option");
-   option.value=s.id;
-   option.textContent=title;
-   select.appendChild(option);
-  });
- });
+  document.getElementById("filterSubject").innerHTML =
+    '<option value="">सभी विषय</option>' + options;
 }
 
 
-/* CHAPTERS */
-$("subjectSelect").addEventListener("change",async()=>{
- const subjectId=$("subjectSelect").value;
- $("chapterSelect").innerHTML='<option value="">अध्याय चुनें</option>';
+/* LOAD CHAPTERS */
+async function loadChapters(subjectId, selectedChapterId="") {
+  chapterSelect.innerHTML = '<option value="">अध्याय चुनें</option>';
+  chapters = [];
 
- if(!subjectId) return;
+  if (!subjectId) return;
 
- try{
-  const snap=await getDocs(collection(db,"courses",subjectId,"chapters"));
+  const snapshot = await getDocs(
+    collection(db, "courses", subjectId, "chapters")
+  );
 
-  snap.docs.forEach(d=>{
-   const option=document.createElement("option");
-   option.value=d.id;
-   option.textContent=d.data().title || d.id;
-   $("chapterSelect").appendChild(option);
-  });
- }catch(e){
-  setMsg("अध्याय लोड नहीं हुए: "+e.message);
- }
+  chapters = snapshot.docs.map(item => ({
+    id: item.id,
+    ...item.data()
+  }));
+
+  chapterSelect.innerHTML =
+    '<option value="">अध्याय चुनें</option>' +
+    chapters.map(item =>
+      `<option value="${escapeHTML(item.id)}">
+        ${escapeHTML(chapterName(item))}
+      </option>`
+    ).join("");
+
+  if (selectedChapterId) {
+    chapterSelect.value = selectedChapterId;
+  }
+}
+
+subjectSelect.addEventListener("change", async () => {
+  try {
+    await loadChapters(subjectSelect.value);
+  } catch (error) {
+    showMessage("अध्याय लोड नहीं हुए: " + error.message, "error");
+  }
 });
 
 
 /* CATEGORY FIELDS */
-function toggleOptions(){
- const category=$("categorySelect").value;
- $("optionsBox").classList.toggle("hidden",category!=="mcq");
- $("answerBox").classList.toggle("hidden",category!=="mcq");
- $("solutionBox").classList.toggle("hidden",category!=="important_solution");
-}
-$("categorySelect").addEventListener("change",toggleOptions);
+const categorySelect = document.getElementById("categorySelect");
 
+function updateCategoryFields() {
+  const category = categorySelect.value;
 
-/* RESET FORM */
-function resetForm(){
- $("editId").value="";
- $("subjectSelect").value="";
- $("chapterSelect").innerHTML='<option value="">पहले विषय चुनें</option>';
- $("categorySelect").value="important";
- $("questionText").value="";
- $("optionsText").value="";
- $("answerText").value="";
- $("solutionText").value="";
- $("sortOrder").value="0";
- $("activeSelect").value="true";
- $("formTitle").textContent="नया प्रश्न जोड़ें";
- $("saveQuestionBtn").textContent="प्रश्न सेव करें";
- $("cancelEditBtn").classList.add("hidden");
- toggleOptions();
+  document.getElementById("optionsGroup")
+    .classList.toggle("hidden", category !== "mcq");
+
+  document.getElementById("answerGroup")
+    .classList.toggle("hidden", category !== "mcq");
+
+  document.getElementById("solutionGroup")
+    .classList.toggle("hidden", category !== "important_solution");
 }
 
-$("cancelEditBtn").addEventListener("click",resetForm);
+categorySelect.addEventListener("change", updateCategoryFields);
+updateCategoryFields();
 
 
 /* SAVE QUESTION */
-$("saveQuestionBtn").addEventListener("click",async()=>{
- if(busy) return;
+questionForm.addEventListener("submit", async event => {
+  event.preventDefault();
 
- const user=auth.currentUser;
- if(!user || user.uid!==ADMIN_UID){
-  setMsg("Admin Login आवश्यक है।");
-  return;
- }
-
- const id=$("editId").value;
- const subjectId=$("subjectSelect").value;
- const chapterId=$("chapterSelect").value;
- const category=$("categorySelect").value;
- const question=$("questionText").value.trim();
- const options=$("optionsText").value.split("\n").map(x=>x.trim()).filter(Boolean);
- const answer=$("answerText").value.trim();
- const solution=$("solutionText").value.trim();
- const sortOrder=Number($("sortOrder").value || 0);
- const active=$("activeSelect").value==="true";
-
- if(!subjectId || !chapterId || !question){
-  setMsg("विषय, अध्याय और प्रश्न भरना आवश्यक है।");
-  return;
- }
-
- if(category==="mcq" && options.length<2){
-  setMsg("MCQ के कम से कम दो विकल्प लिखें।");
-  return;
- }
-
- if(category==="mcq" && !answer){
-  setMsg("MCQ का सही उत्तर लिखें।");
-  return;
- }
-
- if(category==="important_solution" && !solution){
-  setMsg("प्रश्न का हल लिखना आवश्यक है।");
-  return;
- }
-
- const subject=allSubjects.find(s=>s.id===subjectId);
-
- const data={
-  subjectId,
-  subjectName:subject?.title || subject?.subject || subjectId,
-  chapterId,
-  category,
-  categoryName:categoryNames[category],
-  question,
-  options:category==="mcq"?options:[],
-  answer:category==="mcq"?answer:"",
-  solution:category==="important_solution"?solution:"",
-  sortOrder,
-  active,
-  updatedAt:serverTimestamp(),
-  updatedBy:user.uid
- };
-
- busy=true;
- $("saveQuestionBtn").disabled=true;
- $("saveQuestionBtn").textContent="सेव हो रहा है...";
-
- try{
-  if(id){
-   await updateDoc(doc(db,"question_bank",id),data);
-   setMsg("प्रश्न सफलतापूर्वक अपडेट हो गया।");
-  }else{
-   data.createdAt=serverTimestamp();
-   data.createdBy=user.uid;
-   await addDoc(collection(db,"question_bank"),data);
-   setMsg("नया प्रश्न सफलतापूर्वक सेव हो गया।");
+  if (!currentAdmin || currentAdmin.uid !== ADMIN_UID) {
+    alert("पहले Admin Login करें।");
+    return;
   }
 
-  resetForm();
-  await loadQuestions();
- }catch(e){
-  setMsg("प्रश्न सेव नहीं हुआ: "+e.message);
- }finally{
-  busy=false;
-  $("saveQuestionBtn").disabled=false;
-  $("saveQuestionBtn").textContent=id?"अपडेट करें":"प्रश्न सेव करें";
- }
+  const subjectId = subjectSelect.value;
+  const chapterId = chapterSelect.value;
+  const category = categorySelect.value;
+  const question = document.getElementById("questionText").value.trim();
+
+  if (!subjectId || !chapterId || !question) {
+    alert("विषय, अध्याय और प्रश्न भरें।");
+    return;
+  }
+
+  const selectedSubject = subjects.find(item => item.id === subjectId);
+  const selectedChapter = chapters.find(item => item.id === chapterId);
+
+  const options = document.getElementById("optionsText").value
+    .split("\n")
+    .map(item => item.trim())
+    .filter(Boolean);
+
+  if (category === "mcq" && options.length < 2) {
+    alert("MCQ के कम से कम दो विकल्प लिखें।");
+    return;
+  }
+
+  const questionData = {
+    subjectId,
+    subjectName: subjectName(selectedSubject),
+    chapterId,
+    category,
+    categoryName: categoryName(category),
+    question,
+    options: category === "mcq" ? options : [],
+    answer: category === "mcq"
+      ? document.getElementById("answerText").value.trim()
+      : "",
+    solution: category === "important_solution"
+      ? document.getElementById("solutionText").value.trim()
+      : "",
+    sortOrder: Number(document.getElementById("sortOrder").value) || 1,
+    active: document.getElementById("activeCheck").checked,
+    updatedAt: serverTimestamp(),
+    updatedBy: currentAdmin.uid
+  };
+
+  const saveButton = document.getElementById("saveQuestionBtn");
+  saveButton.disabled = true;
+  saveButton.textContent = "सेव हो रहा है...";
+
+  try {
+    if (editingQuestionId) {
+      await updateDoc(
+        doc(db, "question_bank", editingQuestionId),
+        questionData
+      );
+      showMessage("प्रश्न सफलतापूर्वक अपडेट हो गया।");
+    } else {
+      questionData.createdAt = serverTimestamp();
+      questionData.createdBy = currentAdmin.uid;
+
+      await addDoc(collection(db, "question_bank"), questionData);
+      showMessage("नया प्रश्न सफलतापूर्वक सेव हो गया।");
+    }
+
+    resetQuestionForm();
+    await loadQuestions();
+
+  } catch (error) {
+    console.error(error);
+    showMessage("प्रश्न सेव नहीं हुआ: " + error.message, "error");
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "प्रश्न सेव करें";
+  }
 });
+
+
+/* RESET FORM */
+function resetQuestionForm() {
+  editingQuestionId = null;
+  questionForm.reset();
+
+  document.getElementById("sortOrder").value = 1;
+  document.getElementById("activeCheck").checked = true;
+
+  document.getElementById("formTitle").textContent =
+    "प्रश्न जोड़ें (Add Question)";
+
+  document.getElementById("saveQuestionBtn").textContent =
+    "प्रश्न सेव करें";
+
+  document.getElementById("cancelEditBtn").classList.add("hidden");
+
+  chapterSelect.innerHTML = '<option value="">पहले विषय चुनें</option>';
+
+  updateCategoryFields();
+}
+
+document.getElementById("cancelEditBtn").addEventListener("click", resetQuestionForm);
 
 
 /* LOAD QUESTIONS */
-async function loadQuestions(){
- $("questionList").textContent="प्रश्न लोड हो रहे हैं...";
+async function loadQuestions() {
+  const snapshot = await getDocs(collection(db, "question_bank"));
 
- const snap=await getDocs(collection(db,"question_bank"));
+  questions = snapshot.docs.map(item => ({
+    id: item.id,
+    ...item.data()
+  }));
 
- allQuestions=snap.docs.map(d=>({
-  id:d.id,
-  ...d.data()
- }));
-
- filterQuestions();
- updateStats();
+  filterQuestions();
 }
 
 
-/* FILTER */
-function filterQuestions(){
- const sub=$("filterSubject").value;
- const cat=$("filterCategory").value;
- const search=$("searchBox").value.trim().toLowerCase();
+/* FILTER QUESTIONS */
+function filterQuestions() {
+  const subjectId = document.getElementById("filterSubject").value;
+  const category = document.getElementById("filterCategory").value;
+  const search = document.getElementById("searchBox").value.toLowerCase().trim();
 
- const filtered=allQuestions.filter(q=>
-  (!sub || q.subjectId===sub) &&
-  (!cat || q.category===cat) &&
-  (!search || String(q.question || "").toLowerCase().includes(search))
- );
+  const filtered = questions.filter(item => {
+    const matchesSubject = !subjectId || item.subjectId === subjectId;
+    const matchesCategory = !category || item.category === category;
+    const matchesSearch = !search ||
+      String(item.question || "").toLowerCase().includes(search);
 
- renderQuestions(filtered);
+    return matchesSubject && matchesCategory && matchesSearch;
+  });
+
+  if (!filtered.length) {
+    questionList.innerHTML =
+      '<p class="status">कोई प्रश्न नहीं मिला।</p>';
+    return;
+  }
+
+  questionList.innerHTML = filtered.map(item => `
+    <div class="question-card">
+      <span class="tag">${escapeHTML(item.subjectName || "")}</span>
+      <span class="tag">${escapeHTML(categoryName(item.category))}</span>
+      <span class="tag">${item.active ? "Active" : "Hidden"}</span>
+
+      <h4>${escapeHTML(item.question)}</h4>
+
+      ${item.options?.length ? `
+        <div class="small">
+          ${item.options.map((option,index) =>
+            `<div>${index+1}. ${escapeHTML(option)}</div>`
+          ).join("")}
+        </div>
+      ` : ""}
+
+      ${item.answer ? `<p><b>उत्तर:</b> ${escapeHTML(item.answer)}</p>` : ""}
+      ${item.solution ? `<p><b>हल:</b><br>${escapeHTML(item.solution).replace(/\n/g,"<br>")}</p>` : ""}
+
+      <div class="small">क्रम संख्या: ${Number(item.sortOrder) || 1}</div>
+
+      <div class="actions">
+        <button class="btn-orange" data-edit="${escapeHTML(item.id)}">
+          Edit
+        </button>
+        <button class="btn-gray" data-toggle="${escapeHTML(item.id)}">
+          ${item.active ? "Hide" : "Show"}
+        </button>
+        <button class="btn-red" data-delete="${escapeHTML(item.id)}">
+          Delete
+        </button>
+      </div>
+    </div>
+  `).join("");
+
+  questionList.querySelectorAll("[data-edit]").forEach(button => {
+    button.addEventListener("click", () => editQuestion(button.dataset.edit));
+  });
+
+  questionList.querySelectorAll("[data-toggle]").forEach(button => {
+    button.addEventListener("click", () => toggleQuestion(button.dataset.toggle));
+  });
+
+  questionList.querySelectorAll("[data-delete]").forEach(button => {
+    button.addEventListener("click", () => deleteQuestion(button.dataset.delete));
+  });
 }
 
-$("filterSubject").addEventListener("change",filterQuestions);
-$("filterCategory").addEventListener("change",filterQuestions);
-$("searchBox").addEventListener("input",filterQuestions);
-$("refreshBtn").addEventListener("click",async()=>{
- try{
-  await loadQuestions();
-  setMsg("प्रश्न सूची अपडेट हो गई।");
- }catch(e){setMsg(e.message)}
-});
-
-
-/* RENDER QUESTIONS */
-function renderQuestions(list){
- const box=$("questionList");
-
- if(!list.length){
-  box.innerHTML="<p class='muted'>कोई प्रश्न नहीं मिला।</p>";
-  return;
- }
-
- list.sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0));
-
- box.innerHTML=list.map(q=>`
-  <div class="question-item">
-   <div class="question-info">
-    <span class="badge">${escapeHTML(q.categoryName || categoryNames[q.category] || q.category)}</span>
-    <strong>${escapeHTML(q.question)}</strong>
-    <br>
-    <small>
-     विषय: ${escapeHTML(q.subjectName || q.subjectId)}
-     | अध्याय: ${escapeHTML(q.chapterId || "-")}
-     | क्रम: ${Number(q.sortOrder)||0}
-    </small>
-    <br>
-    <small>स्थिति: ${q.active===false?"बंद":"चालू"}</small>
-   </div>
-   <div class="question-actions">
-    <button class="btn btn-edit" data-edit="${escapeHTML(q.id)}">एडिट</button>
-    <button class="btn btn-danger" data-delete="${escapeHTML(q.id)}">हटाएँ</button>
-   </div>
-  </div>
- `).join("");
-
- box.querySelectorAll("[data-edit]").forEach(btn=>{
-  btn.addEventListener("click",()=>editQuestion(btn.dataset.edit));
- });
-
- box.querySelectorAll("[data-delete]").forEach(btn=>{
-  btn.addEventListener("click",()=>deleteQuestion(btn.dataset.delete));
- });
-}
+document.getElementById("filterSubject").addEventListener("change", filterQuestions);
+document.getElementById("filterCategory").addEventListener("change", filterQuestions);
+document.getElementById("searchBox").addEventListener("input", filterQuestions);
 
 
 /* EDIT QUESTION */
-async function editQuestion(id){
- const q=allQuestions.find(item=>item.id===id);
- if(!q) return;
+async function editQuestion(id) {
+  const item = questions.find(question => question.id === id);
+  if (!item) return;
 
- $("editId").value=q.id;
- $("subjectSelect").value=q.subjectId || "";
+  editingQuestionId = id;
 
- $("chapterSelect").innerHTML='<option value="">अध्याय लोड हो रहे हैं...</option>';
+  subjectSelect.value = item.subjectId;
+  await loadChapters(item.subjectId, item.chapterId);
 
- try{
-  const snap=await getDocs(collection(db,"courses",q.subjectId,"chapters"));
-  $("chapterSelect").innerHTML='<option value="">अध्याय चुनें</option>';
+  categorySelect.value = item.category || "important";
+  document.getElementById("questionText").value = item.question || "";
+  document.getElementById("optionsText").value = (item.options || []).join("\n");
+  document.getElementById("answerText").value = item.answer || "";
+  document.getElementById("solutionText").value = item.solution || "";
+  document.getElementById("sortOrder").value = item.sortOrder || 1;
+  document.getElementById("activeCheck").checked = item.active !== false;
 
-  snap.docs.forEach(d=>{
-   const option=document.createElement("option");
-   option.value=d.id;
-   option.textContent=d.data().title || d.id;
-   $("chapterSelect").appendChild(option);
-  });
+  document.getElementById("formTitle").textContent = "प्रश्न संपादित करें";
+  document.getElementById("saveQuestionBtn").textContent = "अपडेट करें";
+  document.getElementById("cancelEditBtn").classList.remove("hidden");
 
-  $("chapterSelect").value=q.chapterId || "";
- }catch(e){
-  setMsg("अध्याय लोड नहीं हुए: "+e.message);
-  return;
- }
+  updateCategoryFields();
 
- $("categorySelect").value=q.category || "important";
- $("questionText").value=q.question || "";
- $("optionsText").value=(q.options || []).join("\n");
- $("answerText").value=q.answer || "";
- $("solutionText").value=q.solution || "";
- $("sortOrder").value=q.sortOrder ?? 0;
- $("activeSelect").value=q.active===false?"false":"true";
+  document.querySelectorAll("[data-tab]").forEach(btn =>
+    btn.classList.remove("active")
+  );
+  document.querySelector('[data-tab="addSection"]').classList.add("active");
 
- $("formTitle").textContent="प्रश्न संपादित करें";
- $("saveQuestionBtn").textContent="अपडेट करें";
- $("cancelEditBtn").classList.remove("hidden");
+  document.querySelectorAll("#adminArea > .panel").forEach(panel =>
+    panel.classList.add("hidden")
+  );
+  document.getElementById("addSection").classList.remove("hidden");
 
- toggleOptions();
- document.querySelector('[data-section="addSection"]').click();
- window.scrollTo({top:0,behavior:"smooth"});
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 
-/* DELETE */
-async function deleteQuestion(id){
- if(!confirm("क्या आप यह प्रश्न हटाना चाहते हैं?")) return;
+/* SHOW / HIDE QUESTION */
+async function toggleQuestion(id) {
+  if (!currentAdmin) return;
 
- try{
-  await deleteDoc(doc(db,"question_bank",id));
-  setMsg("प्रश्न हटा दिया गया।");
-  await loadQuestions();
- }catch(e){
-  setMsg("प्रश्न हटाने में समस्या: "+e.message);
- }
+  const item = questions.find(question => question.id === id);
+  if (!item) return;
+
+  try {
+    await updateDoc(doc(db, "question_bank", id), {
+      active: item.active === false,
+      updatedAt: serverTimestamp(),
+      updatedBy: currentAdmin.uid
+    });
+
+    await loadQuestions();
+    showMessage("प्रश्न की स्थिति अपडेट हो गई।");
+  } catch (error) {
+    showMessage("स्थिति अपडेट नहीं हुई: " + error.message, "error");
+  }
 }
 
 
-/* PRICE MANAGEMENT */
-$("savePriceBtn").addEventListener("click",async()=>{
- const user=auth.currentUser;
- if(!user || user.uid!==ADMIN_UID){
-  setMsg("Admin Login आवश्यक है।");
-  return;
- }
+/* DELETE QUESTION */
+async function deleteQuestion(id) {
+  if (!currentAdmin) return;
+  if (!confirm("क्या आप यह प्रश्न स्थायी रूप से हटाना चाहते हैं?")) return;
 
- const subjectId=$("priceSubject").value;
- const category=$("priceCategory").value;
- const amountText=$("priceAmount").value;
- const price=Number(amountText);
-
- if(!subjectId || amountText==="" || !Number.isFinite(price) || price<0){
-  setMsg("सही विषय और कीमत भरें।");
-  return;
- }
-
- const subject=allSubjects.find(s=>s.id===subjectId);
- const id=subjectId+"_"+category;
-
- $("savePriceBtn").disabled=true;
-
- try{
-  await setDoc(doc(db,"question_prices",id),{
-   subjectId,
-   subjectName:subject?.title || subject?.subject || subjectId,
-   category,
-   categoryName:categoryNames[category],
-   price,
-   updatedAt:serverTimestamp(),
-   updatedBy:user.uid
-  },{merge:true});
-
-  $("priceAmount").value="";
-  setMsg("कीमत सफलतापूर्वक सेव हो गई।");
-  await loadPrices();
- }catch(e){
-  setMsg("कीमत सेव नहीं हुई: "+e.message);
- }finally{
-  $("savePriceBtn").disabled=false;
- }
-});
+  try {
+    await deleteDoc(doc(db, "question_bank", id));
+    await loadQuestions();
+    showMessage("प्रश्न हटा दिया गया।");
+  } catch (error) {
+    showMessage("प्रश्न हटाया नहीं गया: " + error.message, "error");
+  }
+}
 
 
 /* LOAD PRICES */
-async function loadPrices(){
- $("priceList").textContent="कीमतें लोड हो रही हैं...";
+async function loadPrices() {
+  const snapshot = await getDocs(collection(db, "question_prices"));
 
- const snap=await getDocs(collection(db,"question_prices"));
+  prices = snapshot.docs.map(item => ({
+    id: item.id,
+    ...item.data()
+  }));
 
- allPrices=snap.docs.map(d=>({
-  id:d.id,
-  ...d.data()
- }));
-
- renderPrices();
- updateStats();
-}
-
-function renderPrices(){
- if(!allPrices.length){
-  $("priceList").innerHTML="<p class='muted'>अभी कोई कीमत निर्धारित नहीं है।</p>";
-  return;
- }
-
- $("priceList").innerHTML=allPrices.map(p=>`
-  <div class="price-item">
-   <div>
-    <strong>${escapeHTML(p.subjectName || p.subjectId)}</strong>
-    <div class="muted">${escapeHTML(p.categoryName || categoryNames[p.category] || p.category)}</div>
-   </div>
-   <strong>₹${Number(p.price)||0}</strong>
-  </div>
- `).join("");
+  renderPrices();
 }
 
 
-/* STATS */
-function updateStats(){
- $("totalQuestions").textContent=allQuestions.length;
- $("totalPrices").textContent=allPrices.length;
- $("activeQuestions").textContent=allQuestions.filter(q=>q.active!==false).length;
+/* SAVE PRICE */
+document.getElementById("savePriceBtn").addEventListener("click", async () => {
+  if (!currentAdmin || currentAdmin.uid !== ADMIN_UID) return;
+
+  const subjectId = document.getElementById("priceSubject").value;
+  const category = document.getElementById("priceCategory").value;
+  const price = Number(document.getElementById("priceAmount").value);
+
+  if (!subjectId) {
+    alert("विषय चुनें।");
+    return;
+  }
+
+  if (!Number.isFinite(price) || price < 0) {
+    alert("सही कीमत लिखें।");
+    return;
+  }
+
+  const selectedSubject = subjects.find(item => item.id === subjectId);
+  const priceId = `${subjectId}_${category}`;
+
+  try {
+    await setDoc(doc(db, "question_prices", priceId), {
+      subjectId,
+      subjectName: subjectName(selectedSubject),
+      category,
+      categoryName: categoryName(category),
+      price,
+      updatedAt: serverTimestamp(),
+      updatedBy: currentAdmin.uid
+    }, {merge:true});
+
+    document.getElementById("priceAmount").value = "";
+
+    await loadPrices();
+    showMessage("कीमत सफलतापूर्वक सेव हो गई।");
+
+  } catch (error) {
+    showMessage("कीमत सेव नहीं हुई: " + error.message, "error");
+  }
+});
+
+
+/* RENDER PRICES */
+function renderPrices() {
+  const box = document.getElementById("priceList");
+
+  if (!prices.length) {
+    box.innerHTML = '<p class="status">अभी कोई कीमत सेव नहीं है।</p>';
+    return;
+  }
+
+  box.innerHTML = prices.map(item => `
+    <div class="question-card">
+      <b>${escapeHTML(item.subjectName || item.subjectId)}</b>
+      <p>${escapeHTML(categoryName(item.category))}</p>
+      <h3 style="margin:5px 0">₹${Number(item.price) || 0}</h3>
+    </div>
+  `).join("");
 }
 
 
 /* JSON BACKUP */
-$("backupBtn").addEventListener("click",()=>{
- const backup={
-  exportedAt:new Date().toISOString(),
-  questions:allQuestions,
-  prices:allPrices
- };
+document.getElementById("backupBtn").addEventListener("click", async () => {
+  if (!currentAdmin || currentAdmin.uid !== ADMIN_UID) return;
 
- const blob=new Blob(
-  [JSON.stringify(backup,null,2)],
-  {type:"application/json"}
- );
+  const button = document.getElementById("backupBtn");
+  const message = document.getElementById("backupMessage");
 
- const url=URL.createObjectURL(blob);
- const a=document.createElement("a");
- a.href=url;
- a.download="mp-board-question-bank-backup.json";
- a.click();
+  button.disabled = true;
+  message.textContent = "Backup तैयार हो रहा है...";
 
- setTimeout(()=>URL.revokeObjectURL(url),1000);
+  try {
+    await loadQuestions();
+    await loadPrices();
+
+    const backupData = {
+      project: "MP Board Online Class",
+      backupDate: new Date().toISOString(),
+      questions,
+      prices
+    };
+
+    const blob = new Blob(
+      [JSON.stringify(backupData, null, 2)],
+      {type:"application/json"}
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "mp-board-question-backup.json";
+    link.click();
+
+    URL.revokeObjectURL(url);
+    message.textContent = "JSON Backup डाउनलोड हो गया।";
+
+  } catch (error) {
+    message.textContent = "Backup में समस्या: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 </script>
