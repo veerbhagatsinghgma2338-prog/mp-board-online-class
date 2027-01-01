@@ -111,6 +111,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
   margin:10px 0;
   overflow-wrap:anywhere;
 }
+.status:empty{display:none}
 .checkline{
   display:flex;
   align-items:center;
@@ -142,15 +143,17 @@ footer{text-align:center;padding:20px;color:#64748b}
   <h3>Admin Login</h3>
   <p class="small">प्रश्न प्रबंधन के लिए Admin Login करें।</p>
 
-  <label>Admin Email</label>
-  <input id="email" type="email" placeholder="Admin Email"
-         autocomplete="username">
+  <form id="loginForm">
+    <label for="email">Admin Email</label>
+    <input id="email" type="email" placeholder="Admin Email"
+           autocomplete="username" required>
 
-  <label>Password</label>
-  <input id="password" type="password" placeholder="Password"
-         autocomplete="current-password">
+    <label for="password">Password</label>
+    <input id="password" type="password" placeholder="Password"
+           autocomplete="current-password" required>
 
-  <button id="loginBtn" style="width:100%">Login करें</button>
+    <button type="submit" id="loginBtn" style="width:100%">Login करें</button>
+  </form>
   <div id="loginMessage" class="status"></div>
 </section>
 
@@ -162,15 +165,15 @@ footer{text-align:center;padding:20px;color:#64748b}
       <h3 style="margin:0 0 5px">Question Control Center</h3>
       <div class="small">Admin: <span id="adminEmail"></span></div>
     </div>
-    <button class="logout" id="logoutBtn">Logout</button>
+    <button type="button" class="logout" id="logoutBtn">Logout</button>
   </section>
 
   <!-- NAVIGATION -->
   <nav class="nav">
-    <button class="active" data-tab="addSection">प्रश्न जोड़ें</button>
-    <button data-tab="listSection">प्रश्न सूची</button>
-    <button data-tab="priceSection">कीमत प्रबंधन</button>
-    <button data-tab="backupSection">JSON Backup</button>
+    <button type="button" class="active" data-tab="addSection">प्रश्न जोड़ें</button>
+    <button type="button" data-tab="listSection">प्रश्न सूची</button>
+    <button type="button" data-tab="priceSection">कीमत प्रबंधन</button>
+    <button type="button" data-tab="backupSection">JSON Backup</button>
   </nav>
 
   <div id="appMessage" class="status">डेटा लोड हो रहा है...</div>
@@ -299,7 +302,7 @@ footer{text-align:center;padding:20px;color:#64748b}
   <section class="panel hidden" id="backupSection">
     <h3>JSON Backup</h3>
     <p>Question Bank और Price Data का बैकअप डाउनलोड करें।</p>
-    <button id="backupBtn" class="btn-green">
+    <button type="button" id="backupBtn" class="btn-green">
       JSON Backup डाउनलोड करें
     </button>
     <div id="backupMessage" class="status"></div>
@@ -315,6 +318,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebas
 
 import {
   getAuth,
+  setPersistence,
+  browserLocalPersistence,
   signInWithEmailAndPassword,
   onAuthStateChanged,
   signOut
@@ -333,14 +338,14 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 
-/* FIREBASE CONFIG - ADMIN.HTML SAME PROJECT */
+/* FIREBASE CONFIG - FIXED API KEY */
 const firebaseConfig = {
-  apiKey: "AIzaSyCs7hNvfzSeixBFkKOWktGhNA2Y9F1nPNs4",
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
   authDomain: "mp-board-online-class.firebaseapp.com",
   projectId: "mp-board-online-class",
   storageBucket: "mp-board-online-class.firebasestorage.app",
   messagingSenderId: "385417987427",
-  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  appId: "1:385417987427:web:d8e5196797b3868970bf56",
   measurementId: "G-8D1V76HH4M"
 };
 
@@ -350,9 +355,17 @@ const db = getFirestore(app);
 
 const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
 
+/* KEEP SESSION ACROSS REFRESH / MOBILE */
+try {
+  await setPersistence(auth, browserLocalPersistence);
+} catch (e) {
+  console.warn("Persistence fallback:", e);
+}
+
 
 /* ELEMENTS */
 const loginBox = document.getElementById("loginBox");
+const loginForm = document.getElementById("loginForm");
 const adminArea = document.getElementById("adminArea");
 const loginBtn = document.getElementById("loginBtn");
 const logoutBtn = document.getElementById("logoutBtn");
@@ -372,6 +385,7 @@ let questions = [];
 let prices = [];
 let editingQuestionId = null;
 let currentAdmin = null;
+let suppressUnauthorizedMsg = false;
 
 
 /* HELPERS */
@@ -379,6 +393,12 @@ function showMessage(message, type="info") {
   appMessage.textContent = message;
   appMessage.style.background = type === "error" ? "#fee2e2" : "#eff6ff";
   appMessage.style.color = type === "error" ? "#991b1b" : "#123c83";
+}
+
+function showLoginMessage(message, type="info") {
+  loginMessage.textContent = message;
+  loginMessage.style.background = type === "error" ? "#fee2e2" : "#eff6ff";
+  loginMessage.style.color = type === "error" ? "#991b1b" : "#123c83";
 }
 
 function escapeHTML(value) {
@@ -401,12 +421,12 @@ function categoryName(category) {
 }
 
 function subjectName(item) {
-  return item.name || item.subjectName || item.title || item.subject || item.id;
+  return item?.name || item?.subjectName || item?.title || item?.subject || item?.id || "";
 }
 
 function chapterName(item) {
-  return item.chapterName || item.name || item.title ||
-         item.chapterTitle || item.chapterNo || item.id;
+  return item?.chapterName || item?.name || item?.title ||
+         item?.chapterTitle || item?.chapterNo || item?.id || "";
 }
 
 
@@ -430,27 +450,31 @@ function getHindiLoginError(error) {
 
 
 /* LOGIN */
-loginBtn.addEventListener("click", async () => {
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
   if (!email || !password) {
-    loginMessage.textContent = "Email और Password भरें।";
+    showLoginMessage("Email और Password भरें।", "error");
     return;
   }
 
   loginBtn.disabled = true;
-  loginMessage.textContent = "Login हो रहा है...";
+  showLoginMessage("Login हो रहा है...");
 
   try {
     const result = await signInWithEmailAndPassword(auth, email, password);
 
     if (result.user.uid !== ADMIN_UID) {
+      suppressUnauthorizedMsg = true;
       await signOut(auth);
-      loginMessage.textContent = "इस खाते को Admin अनुमति नहीं है।";
+      showLoginMessage("इस खाते को Admin अनुमति नहीं है।", "error");
+    } else {
+      showLoginMessage("");
     }
   } catch (error) {
-    loginMessage.textContent = getHindiLoginError(error);
+    showLoginMessage(getHindiLoginError(error), "error");
   } finally {
     loginBtn.disabled = false;
   }
@@ -460,6 +484,7 @@ loginBtn.addEventListener("click", async () => {
 /* AUTH CHECK */
 onAuthStateChanged(auth, async user => {
   if (user && user.uid === ADMIN_UID) {
+    suppressUnauthorizedMsg = false;
     currentAdmin = user;
 
     loginBox.classList.add("hidden");
@@ -483,10 +508,13 @@ onAuthStateChanged(auth, async user => {
     loginBox.classList.remove("hidden");
 
     if (user) {
+      suppressUnauthorizedMsg = true;
       try {
         await signOut(auth);
       } catch (_) {}
-      loginMessage.textContent = "Admin अनुमति नहीं है।";
+      showLoginMessage("Admin अनुमति नहीं है।", "error");
+    } else if (!suppressUnauthorizedMsg && !loginMessage.textContent) {
+      showLoginMessage("");
     }
   }
 });
@@ -496,9 +524,10 @@ onAuthStateChanged(auth, async user => {
 logoutBtn.addEventListener("click", async () => {
   logoutBtn.disabled = true;
   try {
+    suppressUnauthorizedMsg = true;
     await signOut(auth);
     document.getElementById("password").value = "";
-    loginMessage.textContent = "आप Logout हो गए हैं।";
+    showLoginMessage("आप Logout हो गए हैं।");
   } catch (error) {
     showMessage("Logout में समस्या: " + error.message, "error");
   } finally {
@@ -633,7 +662,6 @@ questionForm.addEventListener("submit", async event => {
   }
 
   const selectedSubject = subjects.find(item => item.id === subjectId);
-  const selectedChapter = chapters.find(item => item.id === chapterId);
 
   const options = document.getElementById("optionsText").value
     .split("\n")
@@ -777,13 +805,13 @@ function filterQuestions() {
       <div class="small">क्रम संख्या: ${Number(item.sortOrder) || 1}</div>
 
       <div class="actions">
-        <button class="btn-orange" data-edit="${escapeHTML(item.id)}">
+        <button type="button" class="btn-orange" data-edit="${escapeHTML(item.id)}">
           Edit
         </button>
-        <button class="btn-gray" data-toggle="${escapeHTML(item.id)}">
+        <button type="button" class="btn-gray" data-toggle="${escapeHTML(item.id)}">
           ${item.active ? "Hide" : "Show"}
         </button>
-        <button class="btn-red" data-delete="${escapeHTML(item.id)}">
+        <button type="button" class="btn-red" data-delete="${escapeHTML(item.id)}">
           Delete
         </button>
       </div>
