@@ -1,89 +1,232 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin Question Bank | MP Board Online Class</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Question Management | Admin Control</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#eef4ff;color:#0f172a}
-header{background:linear-gradient(135deg,#123c83,#0f766e);color:#fff;text-align:center;padding:18px 14px}
-header h2,header p{margin:3px 0}
-main{max-width:1040px;margin:auto;padding:14px}
-.card{background:#fff;padding:16px;margin:12px 0;border-radius:12px;box-shadow:0 2px 10px rgba(15,23,42,.08);border:1px solid #dbeafe}
-h3{margin:0 0 12px;color:#123c83}
-input,select,textarea{width:100%;padding:11px 12px;margin:6px 0 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:#fff;color:#0f172a}
-textarea{min-height:92px;resize:vertical}
-label{display:block;font-size:13px;font-weight:bold;color:#334155;margin-top:4px}
-button{border:0;border-radius:8px;padding:11px 14px;font-size:14px;font-weight:bold;cursor:pointer;background:#123c83;color:#fff}
-button:disabled{opacity:.6;cursor:not-allowed}
-.btn-green{background:#0f766e}
-.btn-red{background:#dc2626}
-.btn-gray{background:#475569}
-.btn-orange{background:#d97706}
-.btn-light{background:#e2e8f0;color:#0f172a}
-.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.row-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
-.stat{background:#fff;border:1px solid #dbeafe;border-radius:12px;padding:12px;text-align:center}
-.stat strong{display:block;font-size:22px;color:#123c83}
-.stat span{font-size:12px;color:#475569}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.actions button{flex:1;min-width:90px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:20;background:#fff;padding:10px;border-radius:12px;border:1px solid #dbeafe;margin:12px 0}
-.tabs button{flex:1;min-width:120px;background:#f1f5f9;color:#0f172a}
-.tabs button.tab-active{background:#123c83;color:#fff}
-.hidden{display:none!important}
-.msg-box{text-align:center;margin:10px 0;padding:11px 14px;border-radius:10px;background:#dbeafe;color:#123c83;font-weight:bold;overflow-wrap:anywhere}
-.msg-box:empty{display:none}
-.question{border:1px solid #dbeafe;padding:14px;border-radius:10px;margin:10px 0;background:#f8fafc}
-.question p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.meta{font-size:12px;color:#475569}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:bold;margin-left:6px}
-.badge-on{background:#dcfce7;color:#166534}
-.badge-off{background:#fee2e2;color:#991b1b}
-.topbar-flex{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-@media(max-width:760px){
-  .stats{grid-template-columns:repeat(2,1fr)}
-  .row-3{grid-template-columns:1fr}
-}
-@media(max-width:600px){
-  .row{grid-template-columns:1fr}
-}
+  * { box-sizing: border-box; }
+  body { font-family: sans-serif; background: #f4f6f9; color: #333; padding: 20px; }
+  .container { max-width: 800px; margin: 0 auto; }
+  .panel, .list-panel { background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+  h2, h3 { color: #123c83; margin-top: 0; }
+  .form-group { margin-bottom: 15px; }
+  label { display: block; margin-bottom: 5px; font-weight: bold; }
+  select, input, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+  textarea { min-height: 80px; }
+  .btn { background: #123c83; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; }
+  .btn-danger { background: #d9534f; }
+  .btn-edit { background: #f0ad4e; color: #fff; margin-right: 5px; }
+  .filter-bar { display: flex; gap: 10px; margin-bottom: 15px; }
+  .question-item { border-bottom: 1px solid #eee; padding: 10px 0; display: flex; justify-content: space-between; align-items: flex-start; }
+  .question-info { flex-grow: 1; margin-right: 15px; }
 </style>
 </head>
-
 <body>
 
-<header>
-  <h2>ADMIN QUESTION BANK</h2>
-  <p>MP Board Online Class • Control Center</p>
-  <p style="font-size:13px;opacity:.92">शिक्षक: Rohit Yadav</p>
-</header>
-
-<main>
-
-  <!-- LOGIN -->
-  <div class="card" id="loginBox" style="max-width:460px;margin:24px auto">
-    <h3>Admin Login</h3>
-    <label for="email">Admin Email</label>
-    <input id="email" type="email" placeholder="admin@example.com" autocomplete="username">
-    <label for="password">Password</label>
-    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
-    <button id="loginBtn" type="button" style="width:100%">Login करें</button>
-    <p id="loginMessage" class="meta" style="margin-top:10px"></p>
+<div class="container">
+  <!-- प्रश्न जोड़ने / एडिट करने का पैनल -->
+  <div class="panel">
+    <h2 id="formTitle">प्रश्न जोड़ें (Add Question)</h2>
+    <input type="hidden" id="editId">
+    <div class="form-group">
+      <label>विषय चुने:</label>
+      <select id="subjectSelect"></select>
+    </div>
+    <div class="form-group">
+      <label>अध्याय चुने:</label>
+      <select id="chapterSelect"></select>
+    </div>
+    <div class="form-group">
+      <label>कैटेगरी चुने:</label>
+      <select id="categorySelect" onchange="toggleOptions()">
+        <option value="important">Most Important</option>
+        <option value="important_solution">Most Important + हल</option>
+        <option value="mcq">MCQ</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>प्रश्न:</label>
+      <textarea id="questionText"></textarea>
+    </div>
+    <div class="form-group" id="optionsBox" style="display:none;">
+      <label>विकल्प (लाइन से लिखें):</label>
+      <textarea id="optionsText"></textarea>
+    </div>
+    <div class="form-group" id="solutionBox" style="display:none;">
+      <label>हल / उत्तर:</label>
+      <textarea id="solutionText"></textarea>
+    </div>
+    <button class="btn" onclick="saveQuestion()">सेव करें</button>
   </div>
 
-  <!-- ADMIN PANEL -->
-  <div id="adminPanel" class="hidden">
+  <!-- फ़िल्टर और सूची का पैनल -->
+  <div class="list-panel">
+    <h3>मौजूदा प्रश्न (Manage Questions)</h3>
+    <div class="filter-bar">
+      <select id="filterSubject" onchange="filterQuestions()">
+        <option value="">सभी विषय</option>
+      </select>
+      <select id="filterCategory" onchange="filterQuestions()">
+        <option value="">सभी कैटेगरी</option>
+        <option value="important">Most Important</option>
+        <option value="important_solution">Most Important + हल</option>
+        <option value="mcq">MCQ</option>
+      </select>
+    </div>
+    <div id="questionList"></div>
+  </div>
+</div>
 
-    <div class="card">
-      <div class="topbar-flex">
-        <div>
-          <h3 style="margin:0">Question Control Center</h3>
-          <p id="adminEmail" class="meta" style="margin:4px 0 0"></p>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+  import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+    authDomain: "mp-board-online-class.firebaseapp.com",
+    projectId: "mp-board-online-class",
+    storageBucket: "mp-board-online-class.firebasestorage.app",
+    messagingSenderId: "385417987427",
+    appId: "1:385417987:web:d8e5196797b3868970bf56",
+    measurementId: "G-8D1V76HH4M"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
+
+  let allQuestions = [];
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user && user.uid === ADMIN_UID) {
+      await loadSubjects();
+      await loadQuestions();
+    }
+  });
+
+  async function loadSubjects() {
+    const subjects = await getDocs(collection(db, "courses"));
+    const subSelect = document.getElementById('subjectSelect');
+    const filterSub = document.getElementById('filterSubject');
+    
+    subSelect.innerHTML = '<option value="">चुने</option>';
+    subjects.forEach(doc => {
+      const opt = `<option value="${doc.id}">${doc.data().title}</option>`;
+      subSelect.innerHTML += opt;
+      filterSub.innerHTML += opt;
+    });
+  }
+
+  document.getElementById('subjectSelect').addEventListener('change', async (e) => {
+    const chapters = await getDocs(collection(db, "courses", e.target.value, "chapters"));
+    const chapSelect = document.getElementById('chapterSelect');
+    chapSelect.innerHTML = '<option value="">चुने</option>';
+    chapters.forEach(doc => {
+      chapSelect.innerHTML += `<option value="${doc.id}">${doc.data().title}</option>`;
+    });
+  });
+
+  window.toggleOptions = function() {
+    const cat = document.getElementById('categorySelect').value;
+    document.getElementById('optionsBox').style.display = (cat === 'mcq') ? 'block' : 'none';
+    document.getElementById('solutionBox').style.display = (cat !== 'important') ? 'block' : 'none';
+  };
+
+  window.saveQuestion = async function() {
+    const id = document.getElementById('editId').value;
+    const data = {
+      subjectId: document.getElementById('subjectSelect').value,
+      chapterId: document.getElementById('chapterSelect').value,
+      category: document.getElementById('categorySelect').value,
+      question: document.getElementById('questionText').value,
+      options: document.getElementById('optionsText').value.split('\n'),
+      solution: document.getElementById('solutionText').value,
+      updatedAt: serverTimestamp()
+    };
+
+    if (id) {
+      await updateDoc(doc(db, "question_bank", id), data);
+      alert("प्रश्न अपडेट हो गया!");
+    } else {
+      data.createdAt = serverTimestamp();
+      await addDoc(collection(db, "question_bank"), data);
+      alert("प्रश्न जुड़ गया!");
+    }
+    resetForm();
+    await loadQuestions();
+  };
+
+  async function loadQuestions() {
+    const snap = await getDocs(collection(db, "question_bank"));
+    allQuestions = [];
+    snap.forEach(doc => allQuestions.push({ id: doc.id, ...doc.data() }));
+    renderQuestions(allQuestions);
+  }
+
+  window.filterQuestions = function() {
+    const sub = document.getElementById('filterSubject').value;
+    const cat = document.getElementById('filterCategory').value;
+    
+    const filtered = allQuestions.filter(q => {
+      return (!sub || q.subjectId === sub) && (!cat || q.category === cat);
+    });
+    renderQuestions(filtered);
+  };
+
+  function renderQuestions(list) {
+    const container = document.getElementById('questionList');
+    container.innerHTML = '';
+    
+    list.forEach(q => {
+      container.innerHTML += `
+        <div class="question-item">
+          <div class="question-info">
+            <strong>${q.question}</strong><br>
+            <small>कैटेगरी: ${q.category}</small>
+          </div>
+          <div>
+            <button class="btn btn-edit" onclick="editQuestion('${q.id}')">एडिट</button>
+            <button class="btn btn-danger" onclick="deleteQuestion('${q.id}')">हटाए</button>
+          </div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button id="exportJsonBtn" type="button" class="btn-light">JSON Backup</button>
-          <button id="logoutBtn" type="button" class
+      `;
+    });
+  }
+
+  window.editQuestion = function(id) {
+    const q = allQuestions.find(item => item.id === id);
+    if (!q) return;
+    
+    document.getElementById('editId').value = q.id;
+    document.getElementById('editId').value = q.id;
+    document.getElementById('subjectSelect').value = q.subjectId;
+    document.getElementById('categorySelect').value = q.category;
+    document.getElementById('questionText').value = q.question;
+    document.getElementById('optionsText').value = (q.options || []).join('\n');
+    document.getElementById('solutionText').value = q.solution || '';
+    document.getElementById('formTitle').textContent = "प्रश्न एडिट करें";
+    toggleOptions();
+  };
+
+  window.deleteQuestion = async function(id) {
+    if (confirm("क्या आप यह प्रश्न हटाना चाहते हैं?")) {
+      await deleteDoc(doc(db, "question_bank", id));
+      await loadQuestions();
+    }
+  };
+
+  function resetForm() {
+    document.getElementById('editId').value = '';
+    document.getElementById('questionForm').reset();
+    document.getElementById('formTitle').textContent = "प्रश्न जोड़ें";
+    toggleOptions();
+  }
+</script>
+
+</body>
+</html>
+
