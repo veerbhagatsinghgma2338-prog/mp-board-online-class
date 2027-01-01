@@ -21,14 +21,23 @@ main{max-width:780px;margin:auto;padding:14px}
 .badge{display:inline-block;background:#dcfce7;color:#166534;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:bold;margin-left:6px}
 .badge.all{background:#e0f2fe;color:#0369a1}
 .msg{font-size:15px;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere;margin:0 0 14px}
-.rating-box{border-top:1px dashed #cbd5e1;padding-top:10px}
-.stars{display:flex;gap:6px;align-items:center}
-.star-btn{border:0;background:transparent;font-size:30px;cursor:pointer;color:#cbd5e1;padding:2px;line-height:1}
-.star-btn.active{color:#f59e0b}
-.star-btn:disabled{cursor:default}
+.rating-box{border-top:1px dashed #cbd5e1;padding-top:10px;margin-top:8px}
+.stars{display:flex;gap:8px;align-items:center}
+.star-btn{
+  border:1px solid #e2e8f0;
+  background:#f8fafc;
+  border-radius:8px;
+  font-size:26px;
+  cursor:pointer;
+  color:#94a3b8;
+  padding:4px 8px;
+  line-height:1;
+}
+.star-btn.active{color:#f59e0b;background:#fffbeb;border-color:#fcd34d}
+.star-btn:disabled{cursor:default;opacity:.85}
 .rating-status{font-size:13px;font-weight:bold;color:#0f766e;margin-top:6px}
 .empty{text-align:center;color:#475569;padding:25px}
-.error{color:#b91c1c;font-size:13px}
+.error{color:#b91c1c;font-size:13px;margin-top:8px;white-space:pre-wrap}
 </style>
 </head>
 
@@ -66,7 +75,6 @@ const firebaseConfig = {
   appId: "1:385417987:web:d8e5196797b3868970bf56",
   measurementId: "G-8D1V76HH4M"
 };
-const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -127,20 +135,31 @@ async function loadAdminSms() {
   const byId = new Map();
   const errors = [];
 
-  for (const targetUid of ["all", currentUser.uid]) {
+  const queries = [
+    query(collection(db, "student_sms"), where("uid", "==", "all")),
+    query(collection(db, "student_sms"), where("uid", "==", currentUser.uid)),
+    query(collection(db, "student_sms"), where("studentUid", "==", currentUser.uid))
+  ];
+
+  for (const q of queries) {
     try {
-      const snap = await getDocs(query(collection(db, "student_sms"), where("uid", "==", targetUid)));
+      const snap = await getDocs(q);
       snap.forEach(d => byId.set(d.id, { id: d.id, ...(d.data() || {}) }));
     } catch (err) {
-      console.error("SMS query error:", targetUid, err);
-      errors.push(`${targetUid}: ${err.code || err.message || "त्रुटि"}`);
+      errors.push(err.code || err.message || "query error");
     }
   }
 
-  const items = Array.from(byId.values()).sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+  const items = Array.from(byId.values()).sort(
+    (a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)
+  );
 
   if (!items.length) {
-    listEl.innerHTML = `<div class="card empty">अभी कोई संदेश नहीं मिला।${errors.length ? `<div class="error" style="margin-top:8px">${escapeHtml(errors.join(" | "))}</div>` : ""}</div>`;
+    listEl.innerHTML = `
+      <div class="card empty">
+        अभी कोई संदेश नहीं मिला।
+        ${errors.length ? `<div class="error">${escapeHtml(errors.join(" | "))}</div>` : ""}
+      </div>`;
     return;
   }
 
@@ -160,7 +179,11 @@ async function loadAdminSms() {
       <p class="msg">${escapeHtml(item.message || item.text || "")}</p>
       <div class="rating-box">
         <div class="stars">
-          ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star-btn" data-star="${n}" aria-label="${n} स्टार">★</button>`).join("")}
+          <button type="button" class="star-btn" data-star="1" aria-label="1 स्टार">★</button>
+          <button type="button" class="star-btn" data-star="2" aria-label="2 स्टार">★</button>
+          <button type="button" class="star-btn" data-star="3" aria-label="3 स्टार">★</button>
+          <button type="button" class="star-btn" data-star="4" aria-label="4 स्टार">★</button>
+          <button type="button" class="star-btn" data-star="5" aria-label="5 स्टार">★</button>
         </div>
         <div class="rating-status">इस संदेश को 1 से 5 स्टार दें</div>
       </div>
@@ -170,7 +193,6 @@ async function loadAdminSms() {
     const statusEl = card.querySelector(".rating-status");
     let alreadyRated = false;
 
-    // पहले से दी गई रेटिंग पढ़ना (फेल हो तो भी स्टार चालू रहें)
     try {
       const rSnap = await getDoc(doc(db, "student_sms", item.id, "ratings", currentUser.uid));
       if (rSnap.exists()) {
@@ -179,9 +201,7 @@ async function loadAdminSms() {
         paintStars(card, prev, true);
         statusEl.textContent = `आपकी रेटिंग: ${prev} / 5 ★ (अंतिम)`;
       }
-    } catch (err) {
-      console.warn("Rating read skipped:", err.code || err.message);
-    }
+    } catch {}
 
     card.querySelectorAll(".star-btn").forEach(btn => {
       btn.addEventListener("click", async () => {
