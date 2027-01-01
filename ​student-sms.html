@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Student SMS Box | MP Board Online Class</title>
+<link rel="icon" type="image/png" href="./assets/logo.png">
 
 <style>
 *{box-sizing:border-box}
@@ -18,6 +19,19 @@ header{
  color:white;
  padding:18px;
  text-align:center;
+}
+.header-brand{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:12px;
+}
+.site-logo{
+ width:44px;
+ height:44px;
+ border-radius:50%;
+ object-fit:cover;
+ border:2px solid #fff;
 }
 header h1{margin:0;font-size:21px}
 header p{margin:6px 0 0;font-size:13px}
@@ -93,8 +107,13 @@ main{max-width:780px;margin:auto;padding:14px}
 <body>
 
 <header>
- <h1>📩 मेरा SMS बॉक्स</h1>
- <p>Admin द्वारा आपके लिए भेजे गए संदेश</p>
+ <div class="header-brand">
+  <img src="./assets/logo.png" alt="MP Board Online Class Logo" class="site-logo" onerror="this.style.display='none'">
+  <div>
+   <h1>📩 मेरा SMS बॉक्स</h1>
+   <p>Admin द्वारा आपके लिए भेजे गए संदेश</p>
+  </div>
+ </div>
 </header>
 
 <main>
@@ -158,10 +177,13 @@ function escapeHtml(str){
 }
 
 function isAdminSms(x){
- return x.fromAdmin===true ||
- String(x.senderRole||"").toLowerCase()==="admin" ||
- String(x.sentBy||"").toLowerCase()==="admin" ||
- x.sentBy===ADMIN_UID;
+ // पुराने SMS जिनमें senderRole/fromAdmin नहीं है, वे भी दिखें
+ const noSenderMeta = !x.senderRole && !x.sentBy && typeof x.fromAdmin === "undefined";
+ return noSenderMeta ||
+  x.fromAdmin===true ||
+  String(x.senderRole||"").toLowerCase()==="admin" ||
+  String(x.sentBy||"").toLowerCase()==="admin" ||
+  x.sentBy===ADMIN_UID;
 }
 
 function formatTime(ts){
