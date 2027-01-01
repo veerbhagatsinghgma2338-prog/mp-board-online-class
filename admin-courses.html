@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -18,7 +17,7 @@ header{
  flex-wrap:wrap;gap:10px
 }
 header h2{margin:0;font-size:20px}
-header small{opacity:.8}
+header small{opacity:.85}
 button{
  border:0;border-radius:7px;padding:10px 13px;
  cursor:pointer;font-weight:bold
@@ -69,13 +68,13 @@ th{background:#eff6ff;color:#123c83}
 .actions button{padding:7px 9px;font-size:12px}
 #message{
  display:none;padding:11px;border-radius:7px;
- margin-bottom:12px;background:#dbeafe;color:#123c83
+ margin-bottom:12px;background:#dbeafe;color:#123c83;font-weight:bold
 }
 .note{font-size:13px;color:#64748b;line-height:1.5}
 #loading{
  position:fixed;inset:0;background:#f1f5f9;
- display:flex;align-items:center;justify-content:center;
- z-index:1000;font-weight:bold;color:#123c83
+ display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;
+ z-index:1000;font-weight:bold;color:#123c83;padding:20px;text-align:center
 }
 @media(max-width:700px){
  .layout{display:block}
@@ -88,7 +87,10 @@ th{background:#eff6ff;color:#123c83}
 
 <body>
 
-<div id="loading">Admin Login जाँच हो रही है...</div>
+<div id="loading">
+ <div>Admin Login जाँच हो रही है...</div>
+ <small id="loadingSub" style="color:#475569;font-weight:normal"></small>
+</div>
 
 <header>
  <div>
@@ -96,19 +98,19 @@ th{background:#eff6ff;color:#123c83}
   <small>MP Board Online Class</small>
  </div>
  <div>
-  <span id="adminName">Admin</span>
-  <button class="logout" id="logoutBtn">Logout</button>
+  <span id="adminName" style="margin-right:8px">Admin</span>
+  <button class="logout" id="logoutBtn" type="button">Logout</button>
  </div>
 </header>
 
 <div class="layout">
 <nav>
- <button class="active" data-page="dashboard">Dashboard</button>
- <button data-page="courses">Courses Manager</button>
- <button data-page="chapters">Chapter Manager</button>
- <button data-page="content">Question Manager</button>
- <button data-page="sms">SMS / Notice</button>
- <button data-page="history">History Log</button>
+ <button class="active" data-page="dashboard" type="button">Dashboard</button>
+ <button data-page="courses" type="button">Courses Manager</button>
+ <button data-page="chapters" type="button">Chapter Manager</button>
+ <button data-page="content" type="button">Question Manager</button>
+ <button data-page="sms" type="button">SMS / Notice</button>
+ <button data-page="history" type="button">History Log</button>
 </nav>
 
 <main>
@@ -131,7 +133,7 @@ th{background:#eff6ff;color:#123c83}
 <section id="courses" class="page hidden">
  <div class="panel">
   <h3>Courses Manager</h3>
-  <button class="primary" id="newCourseBtn">+ नया Course</button>
+  <button class="primary" id="newCourseBtn" type="button">+ नया Course</button>
   <div class="table-wrap" style="margin-top:15px">
    <table>
     <thead>
@@ -180,8 +182,8 @@ th{background:#eff6ff;color:#123c83}
   <label>Description</label>
   <textarea id="courseDescription"></textarea>
 
-  <button class="success" id="saveCourseBtn">Save Course</button>
-  <button class="secondary" id="cancelCourseBtn">Cancel</button>
+  <button class="success" id="saveCourseBtn" type="button">Save Course</button>
+  <button class="secondary" id="cancelCourseBtn" type="button">Cancel</button>
  </div>
 </section>
 
@@ -201,7 +203,7 @@ th{background:#eff6ff;color:#123c83}
   <label>अध्याय विवरण</label>
   <textarea id="chapterDescription"></textarea>
 
-  <button class="success" id="saveChapterBtn">अध्याय Save करें</button>
+  <button class="success" id="saveChapterBtn" type="button">अध्याय Save करें</button>
  </div>
 
  <div class="panel">
@@ -253,13 +255,13 @@ th{background:#eff6ff;color:#123c83}
 
   <input type="hidden" id="editingContentId">
 
-  <button class="success" id="saveContentBtn">प्रश्न Save करें</button>
-  <button class="secondary" id="clearContentBtn">नया प्रश्न</button>
+  <button class="success" id="saveContentBtn" type="button">प्रश्न Save करें</button>
+  <button class="secondary" id="clearContentBtn" type="button">नया प्रश्न</button>
  </div>
 
  <div class="panel">
   <h3>मौजूदा प्रश्न</h3>
-  <button class="primary" id="loadContentBtn">प्रश्न लोड करें</button>
+  <button class="primary" id="loadContentBtn" type="button">प्रश्न लोड करें</button>
   <div class="table-wrap" style="margin-top:12px">
    <table>
     <thead><tr><th>प्रश्न</th><th>Type</th><th>Chapter</th><th>Action</th></tr></thead>
@@ -290,14 +292,14 @@ th{background:#eff6ff;color:#123c83}
   <label>संदेश</label>
   <textarea id="smsMessage"></textarea>
 
-  <button class="success" id="sendSmsBtn">संदेश भेजें</button>
+  <button class="success" id="sendSmsBtn" type="button">संदेश भेजें</button>
  </div>
 </section>
 
 <section id="history" class="page hidden">
  <div class="panel">
   <h3>Admin History Log</h3>
-  <button class="primary" id="loadHistoryBtn">History लोड करें</button>
+  <button class="primary" id="loadHistoryBtn" type="button">History लोड करें</button>
   <div class="table-wrap" style="margin-top:12px">
    <table>
     <thead><tr><th>कार्य</th><th>विवरण</th><th>समय</th></tr></thead>
@@ -320,467 +322,418 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
- getFirestore,collection,doc,getDoc,getDocs,
+ getFirestore,collection,doc,getDocs,
  addDoc,setDoc,updateDoc,deleteDoc,query,where,
  serverTimestamp,orderBy,limit
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
-/* अपनी वेबसाइट की वही Firebase Config डालें */
 const firebaseConfig = {
- apiKey: "अपनी_API_KEY",
+ apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
  authDomain: "mp-board-online-class.firebaseapp.com",
  projectId: "mp-board-online-class",
  storageBucket: "mp-board-online-class.firebasestorage.app",
- messagingSenderId: "अपना_MESSAGING_SENDER_ID",
- appId: "अपना_APP_ID"
+ messagingSenderId: "385417987427",
+ appId: "1:385417987:web:d8e5196797b3868970bf56",
+ measurementId: "G-8D1V76HH4M"
 };
 
-const ADMIN_UID="y5WCru0qSlRS4edT1OfnIdIRUJi1";
+const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
 
-const app=initializeApp(firebaseConfig);
-const auth=getAuth(app);
-const db=getFirestore(app);
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-let currentUser=null;
-let courses=[];
-let chapters=[];
+let currentUser = null;
+let courses = [];
+let chapters = [];
+let authRedirectTimer = null;
 
-const $=id=>document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 function notify(msg){
- $("message").textContent=msg;
- $("message").style.display="block";
- setTimeout(()=>$("message").style.display="none",4000);
+ $("message").textContent = msg;
+ $("message").style.display = "block";
+ clearTimeout(notify._t);
+ notify._t = setTimeout(() => { $("message").style.display = "none"; }, 4000);
 }
 
 function safe(v){
- return String(v??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",
- '"':"&quot;","'":"&#039;"
+ return String(v ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
  }[c]));
 }
 
-async function logAction(action,details){
+function isPublished(c){
+ const s = String(c.status || "").trim().toLowerCase();
+ return s === "published" || s === "publish" || s === "public" || s === "live" || c.isPublished === true;
+}
+
+async function logAction(action, details){
+ if(!currentUser) return;
  try{
   await addDoc(collection(db,"admin_logs"),{
-   action,details,
-   adminUid:currentUser.uid,
-   adminEmail:currentUser.email||"",
-   createdAt:serverTimestamp()
+   action, details,
+   adminUid: currentUser.uid,
+   adminEmail: currentUser.email || "",
+   createdAt: serverTimestamp()
   });
- }catch(e){console.error("Log error",e);}
+ }catch(e){ console.error("Log error", e); }
 }
 
 function showPage(page){
- document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+ document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
  $(page).classList.remove("hidden");
 
- document.querySelectorAll("nav button").forEach(b=>{
-  b.classList.toggle("active",b.dataset.page===page);
+ document.querySelectorAll("nav button").forEach(b => {
+  b.classList.toggle("active", b.dataset.page === page);
  });
 
- if(page==="courses")loadCourses();
- if(page==="chapters")loadCourses();
- if(page==="content")loadCourses();
- if(page==="history")loadHistory();
+ if(page === "courses") loadCourses();
+ if(page === "chapters"){ loadCourses(); loadChapters(); }
+ if(page === "content"){ loadCourses(); }
+ if(page === "history") loadHistory();
 }
 
-document.querySelectorAll("nav button").forEach(b=>{
- b.onclick=()=>showPage(b.dataset.page);
+document.querySelectorAll("nav button").forEach(b => {
+ b.onclick = () => showPage(b.dataset.page);
 });
 
-/* LOGIN PERSISTENCE + ADMIN CHECK */
-try{
- await setPersistence(auth,browserLocalPersistence);
-}catch(e){
- console.error("Persistence error",e);
-}
+setPersistence(auth, browserLocalPersistence).catch(e => console.error("Persistence error", e));
 
-onAuthStateChanged(auth,async user=>{
+onAuthStateChanged(auth, async user => {
  if(!user){
-  location.replace("./admin.html");
+  $("loadingSub").textContent = "Session restore हो रहा है...";
+  if(!authRedirectTimer){
+   authRedirectTimer = setTimeout(() => {
+    if(!auth.currentUser) location.replace("./admin.html");
+   }, 1800);
+  }
   return;
  }
 
- if(user.uid!==ADMIN_UID){
-  alert("आपको Admin अनुमति नहीं है।");
-  await signOut(auth);
-  location.replace("./admin.html");
+ clearTimeout(authRedirectTimer);
+ authRedirectTimer = null;
+
+ if(user.uid !== ADMIN_UID){
+  $("loading").innerHTML = `<div>Admin अनुमति नहीं है (UID: ${safe(user.uid)})</div><a href="./admin.html">Admin Login</a>`;
   return;
  }
 
- currentUser=user;
- $("adminName").textContent=user.email||"Admin";
- $("loading").style.display="none";
+ currentUser = user;
+ $("adminName").textContent = user.email || "Admin";
+ $("loading").style.display = "none";
 
  await loadCourses();
+ await loadDashboardCounts();
 });
 
-$("logoutBtn").onclick=async()=>{
+$("logoutBtn").onclick = async () => {
  await signOut(auth);
  location.replace("./admin.html");
 };
 
+async function loadDashboardCounts(){
+ try{
+  let chCount = 0;
+  for(const c of courses){
+   try{
+    const s = await getDocs(collection(db,"courses",c.id,"chapters"));
+    chCount += s.size;
+   }catch(_){}
+  }
+  $("totalChapters").textContent = chCount;
+  const contentSnap = await getDocs(collection(db,"course_content"));
+  $("totalContent").textContent = contentSnap.size;
+ }catch(_){}
+}
+
 /* COURSES */
 async function loadCourses(){
  try{
-  const snap=await getDocs(collection(db,"courses"));
-  courses=snap.docs.map(d=>({id:d.id,...d.data()}));
+  const snap = await getDocs(collection(db,"courses"));
+  courses = snap.docs.map(d => ({ id:d.id, ...d.data() }));
 
-  $("totalCourses").textContent=courses.length;
-  $("publishedCourses").textContent=
-   courses.filter(c=>c.status==="published").length;
+  $("totalCourses").textContent = courses.length;
+  $("publishedCourses").textContent = courses.filter(isPublished).length;
 
-  $("courseRows").innerHTML=courses.length?courses.map(c=>`
+  $("courseRows").innerHTML = courses.length ? courses.map(c => `
    <tr>
-    <td>${safe(c.title||c.name||"बिना नाम")}</td>
-    <td>${safe(c.class||c.courseClass||"")}</td>
-    <td>${safe(c.subject||"")}</td>
-    <td>₹${safe(c.price??0)}</td>
-    <td>${safe(c.status||"draft")}</td>
+    <td>${safe(c.title || c.name || "बिना नाम")}</td>
+    <td>${safe(c.class || c.courseClass || "")}</td>
+    <td>${safe(c.subject || "")}</td>
+    <td>₹${safe(c.price ?? 0)}</td>
+    <td>${safe(c.status || "draft")}</td>
     <td><div class="actions">
-     <button class="primary" data-edit="${c.id}">Edit</button>
-     <button class="danger" data-delete="${c.id}">Delete</button>
+     <button class="primary" type="button" data-edit="${safe(c.id)}">Edit</button>
+     <button class="danger" type="button" data-delete="${safe(c.id)}">Delete</button>
     </div></td>
    </tr>`).join("") :
    '<tr><td colspan="6">कोई Course नहीं मिला।</td></tr>';
 
-  ["chapterCourse","contentCourse"].forEach(id=>{
-   const old=$(id).value;
-   $(id).innerHTML='<option value="">Course चुनें</option>'+
-    courses.map(c=>`<option value="${safe(c.id)}">${safe(c.title||c.name||c.id)}</option>`).join("");
-   if(courses.some(c=>c.id===old))$(id).value=old;
+  ["chapterCourse","contentCourse"].forEach(id => {
+   const old = $(id).value;
+   $(id).innerHTML = '<option value="">Course चुनें</option>' +
+    courses.map(c => `<option value="${safe(c.id)}">${safe(c.title || c.name || c.id)}</option>`).join("");
+   if(courses.some(c => c.id === old)) $(id).value = old;
   });
 
-  document.querySelectorAll("[data-edit]").forEach(b=>{
-   b.onclick=()=>editCourse(b.dataset.edit);
-  });
-  document.querySelectorAll("[data-delete]").forEach(b=>{
-   b.onclick=()=>removeCourse(b.dataset.delete);
-  });
-
+  document.querySelectorAll("[data-edit]").forEach(b => { b.onclick = () => editCourse(b.dataset.edit); });
+  document.querySelectorAll("[data-delete]").forEach(b => { b.onclick = () => removeCourse(b.dataset.delete); });
  }catch(e){
   console.error(e);
-  notify("Course लोड नहीं हुए: "+e.message);
+  notify("Course लोड नहीं हुए: " + e.message);
  }
 }
 
-$("newCourseBtn").onclick=()=>{
+$("newCourseBtn").onclick = () => {
  $("courseForm").classList.remove("hidden");
- $("courseFormTitle").textContent="नया Course";
- $("courseId").value="";
- ["courseTitle","courseSubject","courseDescription"].forEach(id=>$(id).value="");
- $("courseClass").value="10वीं";
- $("coursePrice").value=0;
- $("courseValidity").value=365;
- $("courseSession").value="2026-27";
+ $("courseFormTitle").textContent = "नया Course";
+ $("courseId").value = "";
+ ["courseTitle","courseSubject","courseDescription"].forEach(id => $(id).value = "");
+ $("courseClass").value = "10वीं";
+ $("coursePrice").value = 0;
+ $("courseValidity").value = 365;
+ $("courseSession").value = "2026-27";
 };
 
-$("cancelCourseBtn").onclick=()=>$("courseForm").classList.add("hidden");
+$("cancelCourseBtn").onclick = () => $("courseForm").classList.add("hidden");
 
 function editCourse(id){
- const c=courses.find(x=>x.id===id);
- if(!c)return;
-
+ const c = courses.find(x => x.id === id);
+ if(!c) return;
  $("courseForm").classList.remove("hidden");
- $("courseFormTitle").textContent="Course बदलें";
- $("courseId").value=id;
- $("courseTitle").value=c.title||c.name||"";
- $("courseClass").value=c.class||c.courseClass||"";
- $("courseSubject").value=c.subject||"";
- $("courseMedium").value=c.medium||"हिंदी";
- $("courseSession").value=c.sessionYear||"2026-27";
- $("coursePrice").value=c.price??0;
- $("courseValidity").value=c.validityDays??365;
- $("courseStatus").value=c.status||"draft";
- $("courseDescription").value=c.description||"";
+ $("courseFormTitle").textContent = "Course बदलें";
+ $("courseId").value = id;
+ $("courseTitle").value = c.title || c.name || "";
+ $("courseClass").value = c.class || c.courseClass || "";
+ $("courseSubject").value = c.subject || "";
+ $("courseMedium").value = c.medium || "हिंदी";
+ $("courseSession").value = c.sessionYear || "2026-27";
+ $("coursePrice").value = c.price ?? 0;
+ $("courseValidity").value = c.validityDays ?? 365;
+ $("courseStatus").value = c.status || "draft";
+ $("courseDescription").value = c.description || "";
 }
 
-$("saveCourseBtn").onclick=async()=>{
- const title=$("courseTitle").value.trim();
- if(!title)return notify("Course का नाम लिखें।");
-
- const id=$("courseId").value;
- const data={
+$("saveCourseBtn").onclick = async () => {
+ const title = $("courseTitle").value.trim();
+ if(!title) return notify("Course का नाम लिखें।");
+ const id = $("courseId").value;
+ const statusVal = $("courseStatus").value;
+ const data = {
   title,
-  class:$("courseClass").value.trim(),
-  subject:$("courseSubject").value.trim(),
-  medium:$("courseMedium").value,
-  sessionYear:$("courseSession").value.trim(),
-  price:Number($("coursePrice").value)||0,
-  validityDays:Number($("courseValidity").value)||0,
-  status:$("courseStatus").value,
-  description:$("courseDescription").value.trim(),
-  updatedAt:serverTimestamp()
+  class: $("courseClass").value.trim(),
+  subject: $("courseSubject").value.trim(),
+  medium: $("courseMedium").value,
+  sessionYear: $("courseSession").value.trim(),
+  price: Number($("coursePrice").value) || 0,
+  validityDays: Number($("courseValidity").value) || 0,
+  status: statusVal,
+  isPublished: statusVal === "published",
+  description: $("courseDescription").value.trim(),
+  updatedAt: serverTimestamp()
  };
-
  try{
   if(id){
-   await updateDoc(doc(db,"courses",id),data);
-   await logAction("Course Updated",title);
+   await updateDoc(doc(db,"courses",id), data);
+   await logAction("Course Updated", title);
   }else{
-   data.createdAt=serverTimestamp();
-   await addDoc(collection(db,"courses"),data);
-   await logAction("Course Created",title);
+   data.createdAt = serverTimestamp();
+   await addDoc(collection(db,"courses"), data);
+   await logAction("Course Created", title);
   }
-
   $("courseForm").classList.add("hidden");
   notify("Course Save हो गया।");
   await loadCourses();
- }catch(e){notify("Save Error: "+e.message);}
+  await loadDashboardCounts();
+ }catch(e){ notify("Save Error: " + e.message); }
 };
 
 async function removeCourse(id){
- const c=courses.find(x=>x.id===id);
- if(!confirm("क्या इस Course को हटाना चाहते हैं?"))return;
-
+ const c = courses.find(x => x.id === id);
+ if(!confirm("क्या इस Course को हटाना चाहते हैं?")) return;
  try{
   await deleteDoc(doc(db,"courses",id));
-  await logAction("Course Deleted",c?.title||id);
+  await logAction("Course Deleted", c?.title || id);
   notify("Course हटाया गया।");
   await loadCourses();
- }catch(e){notify("Delete Error: "+e.message);}
+  await loadDashboardCounts();
+ }catch(e){ notify("Delete Error: " + e.message); }
 }
 
 /* CHAPTERS */
-$("chapterCourse").onchange=loadChapters;
+$("chapterCourse").onchange = loadChapters;
 
 async function loadChapters(){
- const courseId=$("chapterCourse").value;
- if(!courseId)return;
-
+ const courseId = $("chapterCourse").value;
+ if(!courseId){ $("chapterRows").innerHTML = '<tr><td colspan="3">Course चुनें।</td></tr>'; return; }
  try{
-  const snap=await getDocs(collection(db,"courses",courseId,"chapters"));
-  chapters=snap.docs.map(d=>({id:d.id,...d.data()}));
-
-  $("totalChapters").textContent=chapters.length;
-
-  $("chapterRows").innerHTML=chapters.map(c=>`
+  const snap = await getDocs(collection(db,"courses",courseId,"chapters"));
+  chapters = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+  $("chapterRows").innerHTML = chapters.map(c => `
    <tr>
-    <td>${safe(c.chapterNo??c.number??"")}</td>
-    <td>${safe(c.title||"")}</td>
-    <td><button class="danger" data-chdelete="${c.id}">Delete</button></td>
-   </tr>`).join("") ||
-   '<tr><td colspan="3">कोई अध्याय नहीं।</td></tr>';
-
-  document.querySelectorAll("[data-chdelete]").forEach(b=>{
-   b.onclick=()=>deleteChapter(b.dataset.chdelete);
-  });
- }catch(e){notify("Chapter Error: "+e.message);}
+    <td>${safe(c.chapterNo ?? c.number ?? "")}</td>
+    <td>${safe(c.title || "")}</td>
+    <td><button class="danger" type="button" data-chdelete="${safe(c.id)}">Delete</button></td>
+   </tr>`).join("") || '<tr><td colspan="3">कोई अध्याय नहीं।</td></tr>';
+  document.querySelectorAll("[data-chdelete]").forEach(b => { b.onclick = () => deleteChapter(b.dataset.chdelete); });
+ }catch(e){ notify("Chapter Error: " + e.message); }
 }
 
-$("saveChapterBtn").onclick=async()=>{
- const courseId=$("chapterCourse").value;
- const no=Number($("chapterNo").value);
- const title=$("chapterTitle").value.trim();
-
- if(!courseId||!no||!title)
-  return notify("Course, अध्याय संख्या और नाम भरें।");
-
+$("saveChapterBtn").onclick = async () => {
+ const courseId = $("chapterCourse").value;
+ const no = Number($("chapterNo").value);
+ const title = $("chapterTitle").value.trim();
+ if(!courseId || !no || !title) return notify("Course, अध्याय संख्या और नाम भरें।");
  try{
   await setDoc(doc(db,"courses",courseId,"chapters",String(no)),{
-   chapterNo:no,title,
-   description:$("chapterDescription").value.trim(),
-   updatedAt:serverTimestamp()
-  },{merge:true});
-
-  await logAction("Chapter Saved",title);
+   chapterNo: no, title, description: $("chapterDescription").value.trim(), updatedAt: serverTimestamp()
+  },{ merge:true });
+  await logAction("Chapter Saved", title);
   notify("अध्याय Save हो गया।");
   await loadChapters();
- }catch(e){notify("Error: "+e.message);}
+  await loadDashboardCounts();
+ }catch(e){ notify("Error: " + e.message); }
 };
 
 async function deleteChapter(id){
- if(!confirm("अध्याय हटाएँ?"))return;
-
+ if(!confirm("अध्याय हटाएँ?")) return;
  try{
   await deleteDoc(doc(db,"courses",$("chapterCourse").value,"chapters",id));
-  await logAction("Chapter Deleted",id);
+  await logAction("Chapter Deleted", id);
   await loadChapters();
- }catch(e){notify(e.message);}
+  await loadDashboardCounts();
+ }catch(e){ notify(e.message); }
 }
 
 /* QUESTION MANAGER */
-$("contentType").onchange=()=>{
- $("optionsArea").classList.toggle(
-  "hidden",$("contentType").value!=="mcq"
- );
+$("contentType").onchange = () => {
+ $("optionsArea").classList.toggle("hidden", $("contentType").value !== "mcq");
 };
 
-$("clearContentBtn").onclick=()=>{
- [
- "questionText","optionA","optionB","optionC","optionD",
- "correctAnswer","solutionText","editingContentId"
- ].forEach(id=>$(id).value="");
+$("clearContentBtn").onclick = () => {
+ ["questionText","optionA","optionB","optionC","optionD","correctAnswer","solutionText","editingContentId"].forEach(id => $(id).value = "");
 };
 
-$("saveContentBtn").onclick=async()=>{
- const courseId=$("contentCourse").value;
- const chapter=Number($("contentChapter").value);
- const type=$("contentType").value;
- const question=$("questionText").value.trim();
-
- if(!courseId||!chapter||!question)
-  return notify("Course, Chapter और प्रश्न भरें।");
-
- const options=type==="mcq"?[
-  $("optionA").value.trim(),
-  $("optionB").value.trim(),
-  $("optionC").value.trim(),
-  $("optionD").value.trim()
- ]:[];
-
- const data={
-  courseId,chapterNo:chapter,type,question,options,
-  correctAnswer:$("correctAnswer").value.trim(),
-  solution:$("solutionText").value.trim(),
-  updatedAt:serverTimestamp()
+$("saveContentBtn").onclick = async () => {
+ const courseId = $("contentCourse").value;
+ const chapter = Number($("contentChapter").value);
+ const type = $("contentType").value;
+ const question = $("questionText").value.trim();
+ if(!courseId || !chapter || !question) return notify("Course, Chapter और प्रश्न भरें।");
+ const options = type === "mcq" ? [$("optionA").value.trim(),$("optionB").value.trim(),$("optionC").value.trim(),$("optionD").value.trim()] : [];
+ const data = {
+  courseId, chapterNo: chapter, type, question, options,
+  correctAnswer: $("correctAnswer").value.trim(),
+  solution: $("solutionText").value.trim(),
+  updatedAt: serverTimestamp()
  };
-
- const editingId=$("editingContentId").value;
-
+ const editingId = $("editingContentId").value;
  try{
   if(editingId){
-   await updateDoc(doc(db,"course_content",editingId),data);
-   await logAction("Question Updated",question);
+   await updateDoc(doc(db,"course_content",editingId), data);
+   await logAction("Question Updated", question);
   }else{
-   data.createdAt=serverTimestamp();
-   await addDoc(collection(db,"course_content"),data);
-   await logAction("Question Added",question);
+   data.createdAt = serverTimestamp();
+   await addDoc(collection(db,"course_content"), data);
+   await logAction("Question Added", question);
   }
-
   notify("प्रश्न Save हो गया।");
   $("clearContentBtn").click();
   await loadContent();
- }catch(e){notify("Content Error: "+e.message);}
+  await loadDashboardCounts();
+ }catch(e){ notify("Content Error: " + e.message); }
 };
 
-$("loadContentBtn").onclick=loadContent;
+$("loadContentBtn").onclick = loadContent;
 
 async function loadContent(){
- const courseId=$("contentCourse").value;
- const chapter=Number($("contentChapter").value);
- if(!courseId||!chapter)return notify("Course और Chapter चुनें।");
-
+ const courseId = $("contentCourse").value;
+ const chapter = Number($("contentChapter").value);
+ if(!courseId || !chapter) return notify("Course और Chapter चुनें।");
  try{
-  const q=query(
-   collection(db,"course_content"),
-   where("courseId","==",courseId),
-   where("chapterNo","==",chapter)
-  );
-
-  const snap=await getDocs(q);
-  $("totalContent").textContent=snap.size;
-
-  $("contentRows").innerHTML=snap.docs.map(d=>{
-   const x=d.data();
+  const q = query(collection(db,"course_content"), where("courseId","==",courseId), where("chapterNo","==",chapter));
+  const snap = await getDocs(q);
+  $("contentRows").innerHTML = snap.docs.map(d => {
+   const x = d.data();
    return `<tr>
     <td>${safe(x.question)}</td>
     <td>${safe(x.type)}</td>
     <td>${safe(x.chapterNo)}</td>
     <td><div class="actions">
-     <button class="primary" data-content-edit="${d.id}">Edit</button>
-     <button class="danger" data-content-delete="${d.id}">Delete</button>
+     <button class="primary" type="button" data-content-edit="${safe(d.id)}">Edit</button>
+     <button class="danger" type="button" data-content-delete="${safe(d.id)}">Delete</button>
     </div></td>
    </tr>`;
-  }).join("") ||
-  '<tr><td colspan="4">प्रश्न नहीं मिले।</td></tr>';
+  }).join("") || '<tr><td colspan="4">प्रश्न नहीं मिले।</td></tr>';
 
-  snap.docs.forEach(d=>{
-   const x=d.data();
-
-   const edit=$(`[data-content-edit="${d.id}"]`);
-   const del=$(`[data-content-delete="${d.id}"]`);
-
-   if(edit)edit.onclick=()=>{
-    $("editingContentId").value=d.id;
-    $("contentCourse").value=x.courseId;
-    $("contentChapter").value=x.chapterNo;
-    $("contentType").value=x.type||"mcq";
+  snap.docs.forEach(d => {
+   const x = d.data();
+   const edit = document.querySelector(`[data-content-edit="${d.id}"]`);
+   const del = document.querySelector(`[data-content-delete="${d.id}"]`);
+   if(edit) edit.onclick = () => {
+    $("editingContentId").value = d.id;
+    $("contentCourse").value = x.courseId;
+    $("contentChapter").value = x.chapterNo;
+    $("contentType").value = x.type || "mcq";
     $("contentType").dispatchEvent(new Event("change"));
-    $("questionText").value=x.question||"";
-    $("optionA").value=x.options?.[0]||"";
-    $("optionB").value=x.options?.[1]||"";
-    $("optionC").value=x.options?.[2]||"";
-    $("optionD").value=x.options?.[3]||"";
-    $("correctAnswer").value=x.correctAnswer||"";
-    $("solutionText").value=x.solution||"";
-    window.scrollTo({top:0,behavior:"smooth"});
+    $("questionText").value = x.question || "";
+    $("optionA").value = x.options?.[0] || "";
+    $("optionB").value = x.options?.[1] || "";
+    $("optionC").value = x.options?.[2] || "";
+    $("optionD").value = x.options?.[3] || "";
+    $("correctAnswer").value = x.correctAnswer || "";
+    $("solutionText").value = x.solution || "";
+    window.scrollTo({ top:0, behavior:"smooth" });
    };
-
-   if(del)del.onclick=async()=>{
-    if(!confirm("यह प्रश्न हटाएँ?"))return;
+   if(del) del.onclick = async () => {
+    if(!confirm("यह प्रश्न हटाएँ?")) return;
     try{
      await deleteDoc(doc(db,"course_content",d.id));
-     await logAction("Question Deleted",x.question||d.id);
+     await logAction("Question Deleted", x.question || d.id);
      await loadContent();
-    }catch(e){notify(e.message);}
+     await loadDashboardCounts();
+    }catch(e){ notify(e.message); }
    };
   });
-
- }catch(e){notify("प्रश्न लोड नहीं हुए: "+e.message);}
+ }catch(e){ notify("प्रश्न लोड नहीं हुए: " + e.message); }
 }
 
 /* SMS */
-$("smsTarget").onchange=()=>{
- $("singleStudentBox").classList.toggle(
-  "hidden",$("smsTarget").value!=="single"
- );
+$("smsTarget").onchange = () => {
+ $("singleStudentBox").classList.toggle("hidden", $("smsTarget").value !== "single");
 };
 
-$("sendSmsBtn").onclick=async()=>{
- const title=$("smsTitle").value.trim();
- const message=$("smsMessage").value.trim();
- if(!title||!message)return notify("शीर्षक और संदेश लिखें।");
-
- const uid=$("smsTarget").value==="all"
-  ?"all":$("smsStudentUid").value.trim();
-
- if(!uid)return notify("विद्यार्थी UID लिखें।");
-
+$("sendSmsBtn").onclick = async () => {
+ const title = $("smsTitle").value.trim();
+ const message = $("smsMessage").value.trim();
+ if(!title || !message) return notify("शीर्षक और संदेश लिखें।");
+ const uid = $("smsTarget").value === "all" ? "all" : $("smsStudentUid").value.trim();
+ if(!uid) return notify("विद्यार्थी UID लिखें।");
  try{
   await addDoc(collection(db,"student_sms"),{
-   uid,title,message,
-   fromAdmin:true,
-   senderRole:"admin",
-   sentBy:currentUser.uid,
-   senderName:currentUser.email||"Admin",
-   createdAt:serverTimestamp()
+   uid, title, message, fromAdmin:true, senderRole:"admin",
+   sentBy:currentUser.uid, senderName:currentUser.email || "Admin", createdAt:serverTimestamp()
   });
-
-  await logAction("SMS Sent",title);
+  await logAction("SMS Sent", title);
   notify("संदेश भेज दिया गया।");
-  $("smsTitle").value="";
-  $("smsMessage").value="";
-  $("smsStudentUid").value="";
- }catch(e){notify("SMS Error: "+e.message);}
+  $("smsTitle").value = ""; $("smsMessage").value = ""; $("smsStudentUid").value = "";
+ }catch(e){ notify("SMS Error: " + e.message); }
 };
 
 /* HISTORY */
-$("loadHistoryBtn").onclick=loadHistory;
+$("loadHistoryBtn").onclick = loadHistory;
 
 async function loadHistory(){
  try{
-  const q=query(
-   collection(db,"admin_logs"),
-   orderBy("createdAt","desc"),
-   limit(100)
-  );
-
-  const snap=await getDocs(q);
-
-  $("historyRows").innerHTML=snap.docs.map(d=>{
-   const x=d.data();
-   const time=x.createdAt?.toDate?.().toLocaleString("hi-IN")||"";
-   return `<tr>
-    <td>${safe(x.action)}</td>
-    <td>${safe(x.details)}</td>
-    <td>${safe(time)}</td>
-   </tr>`;
-  }).join("") ||
-  '<tr><td colspan="3">History खाली है।</td></tr>';
-
- }catch(e){notify("History Error: "+e.message);}
+  const q = query(collection(db,"admin_logs"), orderBy("createdAt","desc"), limit(100));
+  const snap = await getDocs(q);
+  $("historyRows").innerHTML = snap.docs.map(d => {
+   const x = d.data();
+   const time = x.createdAt?.toDate?.().toLocaleString("hi-IN") || "";
+   return `<tr><td>${safe(x.action)}</td><td>${safe(x.details)}</td><td>${safe(time)}</td></tr>`;
+  }).join("") || '<tr><td colspan="3">History खाली है।</td></tr>';
+ }catch(e){ notify("History Error: " + e.message); }
 }
 </script>
 
