@@ -1,0 +1,560 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Question Management | MP Board Online Class</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#eef2f7;color:#172033}
+header{background:#123c83;color:white;padding:18px;text-align:center}
+header h2{margin:0}
+header p{margin:5px 0 0;font-size:13px}
+main{max-width:1050px;margin:auto;padding:14px}
+.card{background:white;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 2px 8px #0001}
+h3{margin:0 0 13px;color:#123c83}
+label{display:block;font-weight:bold;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px;background:white}
+textarea{min-height:85px;resize:vertical}
+button{border:0;border-radius:7px;padding:11px 15px;font-weight:bold;cursor:pointer}
+.primary{background:#1d4ed8;color:white}
+.green{background:#15803d;color:white}
+.red{background:#dc2626;color:white}
+.gray{background:#475569;color:white}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hidden{display:none!important}
+.note{font-size:13px;color:#64748b}
+.status{padding:10px;border-radius:7px;background:#eff6ff;margin:10px 0;white-space:pre-wrap}
+.item{border:1px solid #dbe3ee;border-radius:9px;padding:12px;margin:10px 0}
+.item strong{color:#1e40af}
+.item p{margin:7px 0;white-space:pre-wrap}
+.pricebox{display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center;margin:8px 0}
+.pricebox label{margin:0}
+.topnav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.topnav button{background:#dbeafe;color:#1e3a8a}
+.topnav button.active{background:#1e40af;color:white}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.pricebox{grid-template-columns:1fr 100px}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>प्रश्न प्रबंधन केंद्र</h2>
+<p>MP Board Online Class | Admin Panel</p>
+</header>
+
+<main>
+
+<div class="card" id="loginCard">
+<h3>Admin Login</h3>
+<label>ईमेल</label>
+<input id="email" type="email" placeholder="Admin Email">
+<label>पासवर्ड</label>
+<input id="password" type="password" placeholder="पासवर्ड">
+<div class="btnrow">
+<button class="primary" id="loginBtn">Login</button>
+</div>
+<div id="loginStatus" class="status">कृपया Admin Login करें।</div>
+</div>
+
+<div id="adminArea" class="hidden">
+
+<div class="card">
+<div class="btnrow">
+<button class="gray" id="logoutBtn">Logout</button>
+<button class="gray" onclick="location.href='admin.html'">मुख्य Admin पेज</button>
+</div>
+<div id="adminStatus" class="status">Admin सत्यापित।</div>
+</div>
+
+<div class="topnav">
+<button class="active" data-tab="editor">प्रश्न बनाएँ</button>
+<button data-tab="list">प्रश्न सूची</button>
+<button data-tab="prices">श्रेणी की कीमत</button>
+</div>
+
+<section id="editorTab" class="card">
+<h3 id="formTitle">नया प्रश्न बनाएँ</h3>
+
+<input type="hidden" id="editId">
+
+<div class="grid">
+<div>
+<label>विषय चुनें</label>
+<select id="subject">
+<option value="hindi">हिंदी</option>
+<option value="english">अंग्रेजी</option>
+<option value="math">गणित</option>
+<option value="science">विज्ञान</option>
+<option value="social_science">सामाजिक विज्ञान</option>
+<option value="sanskrit">संस्कृत</option>
+</select>
+</div>
+<div>
+<label>अध्याय संख्या</label>
+<input id="chapterNo" type="number" min="1" value="1">
+</div>
+</div>
+
+<label>प्रश्न श्रेणी</label>
+<select id="category">
+<option value="mcq">सही विकल्प (MCQ)</option>
+<option value="true_false">सत्य / असत्य</option>
+<option value="matching">सही जोड़ी</option>
+<option value="fill_blank">रिक्त स्थान</option>
+<option value="one_word">एक शब्द में उत्तर</option>
+<option value="important">महत्वपूर्ण प्रश्न (बिना हल)</option>
+<option value="important_solutions">महत्वपूर्ण प्रश्न (हल सहित)</option>
+</select>
+
+<label>प्रश्न लिखें</label>
+<textarea id="question" placeholder="यहाँ पूरा प्रश्न लिखें"></textarea>
+
+<div id="mcqFields">
+<label>विकल्प — हर विकल्प अलग लाइन में लिखें</label>
+<textarea id="options" placeholder="विकल्प 1&#10;विकल्प 2&#10;विकल्प 3&#10;विकल्प 4"></textarea>
+<label>सही विकल्प संख्या (1 से 4)</label>
+<select id="mcqAnswer">
+<option value="1">विकल्प 1</option>
+<option value="2">विकल्प 2</option>
+<option value="3">विकल्प 3</option>
+<option value="4">विकल्प 4</option>
+</select>
+</div>
+
+<div id="tfFields" class="hidden">
+<label>सही उत्तर</label>
+<select id="tfAnswer">
+<option value="true">सत्य</option>
+<option value="false">असत्य</option>
+</select>
+</div>
+
+<div id="matchFields" class="hidden">
+<label>सही जोड़ियाँ — हर लाइन में बायाँ और दायाँ भाग | से अलग करें</label>
+<textarea id="pairs" placeholder="12 | 2² × 3&#10;18 | 2 × 3²&#10;20 | 2² × 5"></textarea>
+<p class="note">उदाहरण: 12 | 2² × 3</p>
+</div>
+
+<div id="answerFields" class="hidden">
+<label>सही उत्तर</label>
+<textarea id="answer" placeholder="सही उत्तर लिखें"></textarea>
+</div>
+
+<div id="solutionFields" class="hidden">
+<label>प्रश्न का पूरा हल</label>
+<textarea id="solution" style="min-height:150px" placeholder="चरणबद्ध हल लिखें"></textarea>
+</div>
+
+<label>
+<input id="active" type="checkbox" checked style="width:auto">
+ विद्यार्थी को दिखाएँ (Active)
+</label>
+
+<div class="btnrow">
+<button class="primary" id="saveBtn">प्रश्न सेव करें</button>
+<button class="gray" id="clearBtn">नया प्रश्न</button>
+</div>
+<div id="saveStatus" class="status">प्रश्न भरकर सेव करें।</div>
+</section>
+
+<section id="listTab" class="card hidden">
+<h3>पहले से सेव प्रश्न</h3>
+<div class="grid">
+<div>
+<label>विषय</label>
+<select id="filterSubject">
+<option value="">सभी विषय</option>
+<option value="hindi">हिंदी</option>
+<option value="english">अंग्रेजी</option>
+<option value="math">गणित</option>
+<option value="science">विज्ञान</option>
+<option value="social_science">सामाजिक विज्ञान</option>
+<option value="sanskrit">संस्कृत</option>
+</select>
+</div>
+<div>
+<label>श्रेणी</label>
+<select id="filterCategory">
+<option value="">सभी श्रेणियाँ</option>
+<option value="mcq">सही विकल्प</option>
+<option value="true_false">सत्य / असत्य</option>
+<option value="matching">सही जोड़ी</option>
+<option value="fill_blank">रिक्त स्थान</option>
+<option value="one_word">एक शब्द</option>
+<option value="important">महत्वपूर्ण प्रश्न</option>
+<option value="important_solutions">महत्वपूर्ण प्रश्न हल सहित</option>
+</select>
+</div>
+</div>
+<div class="btnrow">
+<button class="primary" id="loadBtn">प्रश्न लोड करें</button>
+</div>
+<div id="questionList"></div>
+</section>
+
+<section id="pricesTab" class="card hidden">
+<h3>प्रश्न श्रेणी की कीमतें</h3>
+<p class="note">यह कीमतें सभी छह विषयों पर लागू होंगी। कीमत बदलने से पहले खरीदे गए प्रश्नों का एक्सेस नहीं बदलेगा।</p>
+<div id="priceFields"></div>
+<div class="btnrow">
+<button class="green" id="savePricesBtn">सभी कीमतें सेव करें</button>
+</div>
+<div id="priceStatus" class="status">कीमतें लोड हो रही हैं।</div>
+</section>
+
+</div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+ apiKey: "AIzaSyCs7hNvfzSeixBFkKOWktGhNA2Y9F1nPNs4",
+ authDomain: "mp-board-online-class.firebaseapp.com",
+ projectId: "mp-board-online-class",
+ storageBucket: "mp-board-online-class.firebasestorage.app",
+ messagingSenderId: "385417987427",
+ appId: "1:385417987:web:d8e5196797b3868970bf56",
+ measurementId: "G-8D1V76HH4M"
+};
+
+const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const categories = {
+ mcq:"सही विकल्प (MCQ)",
+ true_false:"सत्य / असत्य",
+ matching:"सही जोड़ी",
+ fill_blank:"रिक्त स्थान",
+ one_word:"एक शब्द में उत्तर",
+ important:"महत्वपूर्ण प्रश्न (बिना हल)",
+ important_solutions:"महत्वपूर्ण प्रश्न (हल सहित)"
+};
+
+const subjects = {
+ hindi:"हिंदी",
+ english:"अंग्रेजी",
+ math:"गणित",
+ science:"विज्ञान",
+ social_science:"सामाजिक विज्ञान",
+ sanskrit:"संस्कृत"
+};
+
+const defaultPrices = {
+ mcq:2,
+ true_false:2,
+ matching:2,
+ fill_blank:2,
+ one_word:2,
+ important:2,
+ important_solutions:5
+};
+
+const $ = id => document.getElementById(id);
+
+function status(id,message){
+ $(id).textContent = message;
+}
+
+function esc(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function showAdmin(user){
+ if(user && user.uid === ADMIN_UID){
+  $("loginCard").classList.add("hidden");
+  $("adminArea").classList.remove("hidden");
+  status("adminStatus","Admin सत्यापित: "+user.email);
+  loadPrices();
+ }else{
+  $("loginCard").classList.remove("hidden");
+  $("adminArea").classList.add("hidden");
+  if(user) status("loginStatus","यह अकाउंट Admin नहीं है।");
+ }
+}
+
+auth.onAuthStateChanged(user=>{
+ if(user) showAdmin(user);
+ else{
+  $("loginCard").classList.remove("hidden");
+  $("adminArea").classList.add("hidden");
+ }
+});
+
+$("loginBtn").onclick = async ()=>{
+ try{
+  status("loginStatus","Login हो रहा है...");
+  await auth.signInWithEmailAndPassword(
+   $("email").value.trim(),
+   $("password").value
+  );
+ }catch(e){
+  status("loginStatus","Login त्रुटि: "+e.message);
+ }
+};
+
+$("logoutBtn").onclick = ()=>auth.signOut();
+
+document.querySelectorAll(".topnav button").forEach(btn=>{
+ btn.onclick=()=>{
+  document.querySelectorAll(".topnav button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  ["editor","list","prices"].forEach(tab=>{
+   $(tab+"Tab").classList.toggle("hidden",tab!==btn.dataset.tab);
+  });
+  if(btn.dataset.tab==="prices") loadPrices();
+  if(btn.dataset.tab==="list") loadQuestions();
+ };
+});
+
+function updateFields(){
+ const type=$("category").value;
+ $("mcqFields").classList.toggle("hidden",type!=="mcq");
+ $("tfFields").classList.toggle("hidden",type!=="true_false");
+ $("matchFields").classList.toggle("hidden",type!=="matching");
+ $("answerFields").classList.toggle("hidden",!["fill_blank","one_word"].includes(type));
+ $("solutionFields").classList.toggle("hidden",type!=="important_solutions");
+}
+$("category").onchange=updateFields;
+
+function clearForm(){
+ $("editId").value="";
+ $("subject").value="math";
+ $("chapterNo").value=1;
+ $("category").value="mcq";
+ $("question").value="";
+ $("options").value="";
+ $("mcqAnswer").value="1";
+ $("tfAnswer").value="true";
+ $("pairs").value="";
+ $("answer").value="";
+ $("solution").value="";
+ $("active").checked=true;
+ $("formTitle").textContent="नया प्रश्न बनाएँ";
+ $("saveBtn").textContent="प्रश्न सेव करें";
+ updateFields();
+ status("saveStatus","नया प्रश्न भरकर सेव करें।");
+}
+$("clearBtn").onclick=clearForm;
+
+function getFormData(){
+ const type=$("category").value;
+ const question=$("question").value.trim();
+ const data={
+  subjectId:$("subject").value,
+  subjectName:subjects[$("subject").value],
+  chapterNo:Number($("chapterNo").value),
+  category:type,
+  categoryName:categories[type],
+  question,
+  active:$("active").checked,
+  updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+ };
+
+ if(!question) throw Error("प्रश्न लिखना जरूरी है।");
+ if(!data.chapterNo || data.chapterNo<1) throw Error("अध्याय संख्या सही भरें।");
+
+ if(type==="mcq"){
+  const options=$("options").value.split("\n").map(x=>x.trim()).filter(Boolean);
+  if(options.length<2) throw Error("कम से कम दो विकल्प लिखें।");
+  const answer=Number($("mcqAnswer").value);
+  if(answer>options.length) throw Error("सही विकल्प उपलब्ध विकल्पों में नहीं है।");
+  data.options=options;
+  data.answerIndex=answer-1;
+  data.answer=options[answer-1];
+ }
+
+ if(type==="true_false"){
+  data.answer=$("tfAnswer").value==="true";
+ }
+
+ if(type==="matching"){
+  const pairs=$("pairs").value.split("\n").map(line=>{
+   const parts=line.split("|");
+   return {left:(parts[0]||"").trim(),right:(parts[1]||"").trim()};
+  }).filter(p=>p.left && p.right);
+  if(pairs.length<2) throw Error("कम से कम दो सही जोड़ियाँ लिखें।");
+  data.pairs=pairs;
+ }
+
+ if(["fill_blank","one_word"].includes(type)){
+  data.answer=$("answer").value.trim();
+  if(!data.answer) throw Error("सही उत्तर लिखें।");
+ }
+
+ if(type==="important_solutions"){
+  data.solution=$("solution").value.trim();
+  if(!data.solution) throw Error("प्रश्न का हल लिखें।");
+ }
+
+ return data;
+}
+
+$("saveBtn").onclick=async ()=>{
+ try{
+  const user=auth.currentUser;
+  if(!user || user.uid!==ADMIN_UID) throw Error("Admin सत्यापन नहीं हुआ।");
+
+  const data=getFormData();
+  status("saveStatus","सेव हो रहा है...");
+  const id=$("editId").value;
+
+  if(id){
+   await db.collection("question_bank").doc(id).update(data);
+   status("saveStatus","प्रश्न सफलतापूर्वक अपडेट हो गया।");
+  }else{
+   data.createdAt=firebase.firestore.FieldValue.serverTimestamp();
+   data.createdBy=user.uid;
+   await db.collection("question_bank").add(data);
+   status("saveStatus","नया प्रश्न सफलतापूर्वक सेव हो गया।");
+  }
+  clearForm();
+ }catch(e){
+  status("saveStatus","त्रुटि: "+e.message);
+ }
+};
+
+function editQuestion(id,data){
+ $("editId").value=id;
+ $("subject").value=data.subjectId || "math";
+ $("chapterNo").value=data.chapterNo || 1;
+ $("category").value=data.category || "mcq";
+ $("question").value=data.question || "";
+ $("active").checked=data.active!==false;
+ $("options").value=(data.options||[]).join("\n");
+ $("mcqAnswer").value=String((data.answerIndex||0)+1);
+ $("tfAnswer").value=String(data.answer);
+ $("pairs").value=(data.pairs||[]).map(p=>p.left+" | "+p.right).join("\n");
+ $("answer").value=typeof data.answer==="string"?data.answer:"";
+ $("solution").value=data.solution||"";
+ $("formTitle").textContent="प्रश्न संपादित करें";
+ $("saveBtn").textContent="बदलाव सेव करें";
+ updateFields();
+
+ document.querySelector('[data-tab="editor"]').click();
+ window.scrollTo(0,0);
+}
+
+async function deleteQuestion(id){
+ if(!confirm("क्या आप यह प्रश्न स्थायी रूप से हटाना चाहते हैं?")) return;
+ try{
+  await db.collection("question_bank").doc(id).delete();
+  status("adminStatus","प्रश्न हटा दिया गया।");
+  loadQuestions();
+ }catch(e){
+  status("adminStatus","हटाने में त्रुटि: "+e.message);
+ }
+}
+
+async function loadQuestions(){
+ const box=$("questionList");
+ box.innerHTML="प्रश्न लोड हो रहे हैं...";
+ try{
+  let query=db.collection("question_bank").orderBy("createdAt","desc").limit(200);
+  const snap=await query.get();
+  let docs=snap.docs;
+
+  const subject=$("filterSubject").value;
+  const category=$("filterCategory").value;
+  if(subject) docs=docs.filter(d=>d.data().subjectId===subject);
+  if(category) docs=docs.filter(d=>d.data().category===category);
+
+  if(!docs.length){
+   box.innerHTML="<p>इस चयन में कोई प्रश्न नहीं मिला।</p>";
+   return;
+  }
+
+  box.innerHTML=docs.map(doc=>{
+   const d=doc.data();
+   let extra="";
+   if(d.category==="mcq"){
+    extra="<p>"+(d.options||[]).map((x,i)=>(i+1)+". "+esc(x)).join("<br>")+"</p><p><b>सही उत्तर:</b> "+esc(d.answer)+"</p>";
+   }else if(d.category==="matching"){
+    extra="<p>"+(d.pairs||[]).map(p=>esc(p.left)+" — "+esc(p.right)).join("<br>")+"</p>";
+   }else if(d.category==="important_solutions"){
+    extra="<p><b>हल:</b><br>"+esc(d.solution||"")+"</p>";
+   }else if(d.category==="true_false"){
+    extra="<p><b>उत्तर:</b> "+(d.answer===true?"सत्य":"असत्य")+"</p>";
+   }else if(d.answer){
+    extra="<p><b>उत्तर:</b> "+esc(d.answer)+"</p>";
+   }
+   return `
+   <div class="item">
+    <strong>${esc(d.subjectName||subjects[d.subjectId]||d.subjectId)} | अध्याय ${esc(d.chapterNo)} | ${esc(categories[d.category]||d.category)}</strong>
+    <p>${esc(d.question)}</p>
+    ${extra}
+    <p><b>स्थिति:</b> ${d.active===false?"छिपा हुआ":"विद्यार्थी को दिखेगा"}</p>
+    <div class="btnrow">
+     <button class="primary" onclick="editQuestion('${doc.id}',window.questionData['${doc.id}'])">Edit</button>
+     <button class="red" onclick="deleteQuestion('${doc.id}')">Delete</button>
+    </div>
+   </div>`;
+  }).join("");
+
+  window.questionData={};
+  docs.forEach(doc=>window.questionData[doc.id]=doc.data());
+ }catch(e){
+  box.textContent="प्रश्न लोड नहीं हुए: "+e.message;
+ }
+}
+
+$("loadBtn").onclick=loadQuestions;
+$("filterSubject").onchange=loadQuestions;
+$("filterCategory").onchange=loadQuestions;
+
+async function loadPrices(){
+ const box=$("priceFields");
+ box.innerHTML="";
+ try{
+  const snap=await db.collection("question_prices").get();
+  const saved={};
+  snap.forEach(doc=>saved[doc.id]=doc.data().price);
+
+  Object.keys(categories).forEach(key=>{
+   const value=saved[key]!==undefined?saved[key]:defaultPrices[key];
+   box.innerHTML+=`
+    <div class="pricebox">
+     <label>${esc(categories[key])}</label>
+     <input type="number" min="0" step="1" id="price_${key}" value="${value}">
+    </div>`;
+  });
+  status("priceStatus","कीमतें लोड हो गईं।");
+ }catch(e){
+  status("priceStatus","कीमतें लोड नहीं हुईं: "+e.message);
+ }
+}
+
+$("savePricesBtn").onclick=async ()=>{
+ try{
+  const batch=db.batch();
+  Object.keys(categories).forEach(key=>{
+   const price=Number($("price_"+key).value);
+   if(!Number.isFinite(price)||price<0) throw Error("कीमत सही भरें।");
+   batch.set(db.collection("question_prices").doc(key),{
+    category:key,
+    categoryName:categories[key],
+    price,
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+   },{merge:true});
+  });
+  await batch.commit();
+  status("priceStatus","सभी श्रेणियों की कीमतें सेव हो गईं।");
+ }catch(e){
+  status("priceStatus","कीमत सेव नहीं हुई: "+e.message);
+ }
+};
+
+updateFields();
+</script>
+</body>
+</html>
