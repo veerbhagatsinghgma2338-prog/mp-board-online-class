@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Course प्रबंधन</title>
+<link rel="icon" type="image/png" href="./assets/logo.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
+header{background:#123c83;color:#fff;padding:16px;text-align:center}
+header h2,header p{margin:3px 0}
+.header-brand{display:flex;align-items:center;justify-content:center;gap:10px}
+.site-logo{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #fff}
+main{max-width:980px;margin:auto;padding:14px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.back{text-decoration:none;background:#fff;color:#123c83;border:1px solid #cbd5e1;padding:8px 13px;border-radius:8px;font-weight:bold}
+.logout{background:#c62828;color:#fff;border:0;padding:8px 14px;border-radius:8px;font-weight:bold;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1.3fr;gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 8px #ccd5e5}
+label{display:block;font-size:13px;font-weight:bold;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit}
+textarea{min-height:80px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{background:#1455ad;color:#fff;border:0;padding:10px 14px;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:12px}
+.btn.secondary{background:#64748b}
+.btn.danger{background:#b91c1c}
+.btn.warn{background:#b45309}
+.btn-sm{padding:6px 10px;font-size:12px;margin-top:0}
+.course-item{border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:12px;margin-bottom:10px}
+.course-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.badge{padding:2px 8px;border-radius:999px;font-size:12px;font-weight:bold;background:#dcfce7;color:#166534}
+.badge.off{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.msg{font-size:13px;margin-top:8px;font-weight:bold;color:#15803d}
+.err{font-size:13px;margin-top:8px;font-weight:bold;color:#b91c1c}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-brand">
+    <img src="./assets/logo.png" alt="MP Board Online Class Logo" class="site-logo" onerror="this.style.display='none'">
+    <div>
+      <h2>📚 Admin — Course प्रबंधन</h2>
+      <p>MP Board Online Class</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="topbar">
+    <a class="back" href="admin.html">← Admin Dashboard</a>
+    <div>
+      <span id="adminEmail" style="font-size:13px;margin-right:8px"></span>
+      <button class="logout" id="logoutBtn" type="button">Logout</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h3 style="margin-top:0" id="formTitle">नया Course जोड़ें</h3>
+      <form id="courseForm">
+        <input type="hidden" id="editId">
+
+        <label for="title">Course का नाम *</label>
+        <input id="title" type="text" required placeholder="जैसे: कक्षा 10 गणित क्रैश कोर्स">
+
+        <div class="row">
+          <div>
+            <label for="className">कक्षा *</label>
+            <select id="className">
+              <option value="10th">कक्षा 10वीं</option>
+              <option value="12th">कक्षा 12वीं</option>
+              <option value="9th">कक्षा 9वीं</option>
+              <option value="11th">कक्षा 11वीं</option>
+            </select>
+          </div>
+          <div>
+            <label for="subject">विषय *</label>
+            <input id="subject" type="text" required placeholder="जैसे: विज्ञान / गणित">
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="price">शुल्क (₹)</label>
+            <input id="price" type="number" min="0" value="0" placeholder="0 = Free">
+          </div>
+          <div>
+            <label for="status">स्थिति</label>
+            <select id="status">
+              <option value="active">Active (दिखाएँ)</option>
+              <option value="inactive">Inactive (छुपाएँ)</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="thumbnailUrl">Thumbnail / Poster URL (वैकल्पिक)</label>
+        <input id="thumbnailUrl" type="url" placeholder="https://...">
+
+        <label for="description">विवरण</label>
+        <textarea id="description" placeholder="कोर्स में क्या-क्या मिलेगा..."></textarea>
+
+        <div class="actions">
+          <button class="btn" type="submit" id="saveBtn">💾 Course सेव करें</button>
+          <button class="btn secondary" type="button" id="cancelEditBtn" style="display:none">रद्द करें</button>
+        </div>
+        <div id="formMsg"></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <h3 style="margin:0">सभी Courses</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <select id="filterClass" style="width:auto">
+            <option value="all">सभी कक्षाएँ</option>
+            <option value="10th">10th</option>
+            <option value="12th">12th</option>
+            <option value="9th">9th</option>
+            <option value="11th">11th</option>
+          </select>
+          <button class="btn btn-sm secondary" id="refreshBtn" type="button">🔄 Refresh</button>
+        </div>
+      </div>
+      <div id="courseList">लोड हो रहा है...</div>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+import {
+  getFirestore, collection, doc, getDocs, addDoc, updateDoc, deleteDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCs7hNvfzSeixBFkOWktGhNA2Y9F1nPNs4",
+  authDomain: "mp-board-online-class.firebaseapp.com",
+  projectId: "mp-board-online-class",
+  storageBucket: "mp-board-online-class.firebasestorage.app",
+  messagingSenderId: "385417987427",
+  appId: "1:385417987:web:d8e5196797b3868970bf56",
+  measurementId: "G-8D1V76HH4M"
+};
+const ADMIN_UID = "y5WCru0qSlRS4edT1OfnIdIRUJi1";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let currentUser = null;
+let allCourses = [];
+
+function esc(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function resetForm() {
+  document.getElementById("editId").value = "";
+  document.getElementById("courseForm").reset();
+  document.getElementById("formTitle").textContent = "नया Course जोड़ें";
+  document.getElementById("cancelEditBtn").style.display = "none";
+  document.getElementById("formMsg").textContent = "";
+}
+
+function renderCourses() {
+  const filter = document.getElementById("filterClass").value;
+  const list = document.getElementById("courseList");
+  const rows = filter === "all"
+    ? allCourses
+    : allCourses.filter(c => (c.className || "10th") === filter);
+
+  if (!rows.length) {
+    list.innerHTML = "कोई Course नहीं मिला।";
+    return;
+  }
+
+  list.innerHTML = "";
+  rows.forEach(c => {
+    const isActive = (c.status || "active") === "active";
+    const div = document.createElement("div");
+    div.className = "course-item";
+    div.innerHTML = `
+      <div class="course-top">
+        <div>
+          <strong>${esc(c.title)}</strong>
+          <div style="font-size:12px;color:#475569;margin-top:3px">
+            कक्षा: <b>${esc(c.className || "-")}</b> • विषय: <b>${esc(c.subject || "-")}</b> • शुल्क: <b>${Number(c.price || 0) === 0 ? "Free" : "₹" + Number(c.price)}</b>
+          </div>
+        </div>
+        <span class="badge ${isActive ? "" : "off"}">${isActive ? "Active" : "Inactive"}</span>
+      </div>
+      ${c.description ? `<p style="margin:8px 0 0;font-size:13px;color:#334155">${esc(c.description)}</p>` : ""}
+      <div class="actions">
+        <button class="btn btn-sm" type="button" data-edit="${c.id}">✏️ Edit</button>
+        <button class="btn btn-sm warn" type="button" data-toggle="${c.id}">${isActive ? "Inactive करें" : "Active करें"}</button>
+        <button class="btn btn-sm danger" type="button" data-del="${c.id}">🗑️ Delete</button>
+      </div>
+    `;
+    list.appendChild(div);
+
+    div.querySelector(`[data-edit="${c.id}"]`).addEventListener("click", () => {
+      document.getElementById("editId").value = c.id;
+      document.getElementById("title").value = c.title || "";
+      document.getElementById("className").value = c.className || "10th";
+      document.getElementById("subject").value = c.subject || "";
+      document.getElementById("price").value = Number(c.price || 0);
+      document.getElementById("status").value = c.status || "active";
+      document.getElementById("thumbnailUrl").value = c.thumbnailUrl || "";
+      document.getElementById("description").value = c.description || "";
+      document.getElementById("formTitle").textContent = "Course संपादित करें";
+      document.getElementById("cancelEditBtn").style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    div.querySelector(`[data-toggle="${c.id}"]`).addEventListener("click", async () => {
+      const nextStatus = isActive ? "inactive" : "active";
+      await updateDoc(doc(db, "courses", c.id), {
+        status: nextStatus,
+        updatedAt: serverTimestamp(),
+        updatedBy: currentUser.uid
+      });
+      await loadCourses();
+    });
+
+    div.querySelector(`[data-del="${c.id}"]`).addEventListener("click", async () => {
+      if (!confirm(`क्या आप "${c.title}" को हटाना चाहते हैं?`)) return;
+      await deleteDoc(doc(db, "courses", c.id));
+      if (document.getElementById("editId").value === c.id) resetForm();
+      await loadCourses();
+    });
+  });
+}
+
+async function loadCourses() {
+  const list = document.getElementById("courseList");
+  list.textContent = "लोड हो रहा है...";
+  const snap = await getDocs(collection(db, "courses"));
+  allCourses = [];
+  snap.forEach(d => allCourses.push({ id: d.id, ...d.data() }));
+  allCourses.sort((a, b) => (b.updatedAt?.toMillis?.() || b.createdAt?.toMillis?.() || 0) - (a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0));
+  renderCourses();
+}
+
+document.getElementById("courseForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("formMsg");
+  const editId = document.getElementById("editId").value.trim();
+
+  const payload = {
+    title: document.getElementById("title").value.trim(),
+    className: document.getElementById("className").value,
+    subject: document.getElementById("subject").value.trim(),
+    price: Number(document.getElementById("price").value || 0),
+    status: document.getElementById("status").value,
+    thumbnailUrl: document.getElementById("thumbnailUrl").value.trim(),
+    description: document.getElementById("description").value.trim(),
+    updatedBy: currentUser.uid,
+    updatedAt: serverTimestamp()
+  };
+
+  try {
+    if (editId) {
+      await updateDoc(doc(db, "courses", editId), payload);
+      msg.className = "msg";
+      msg.textContent = "Course अपडेट हो गया।";
+    } else {
+      await addDoc(collection(db, "courses"), {
+        ...payload,
+        createdBy: currentUser.uid,
+        createdAt: serverTimestamp()
+      });
+      msg.className = "msg";
+      msg.textContent = "नया Course जुड़ गया।";
+    }
+    resetForm();
+    await loadCourses();
+  } catch (err) {
+    msg.className = "err";
+    msg.textContent = "सेव विफल: " + (err.message || err);
+  }
+});
+
+document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
+document.getElementById("filterClass").addEventListener("change", renderCourses);
+document.getElementById("refreshBtn").addEventListener("click", loadCourses);
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  await signOut(auth);
+  location.replace("admin.html");
+});
+
+onAuthStateChanged(auth, async (u) => {
+  if (!u || u.uid !== ADMIN_UID) {
+    location.replace("admin.html");
+    return;
+  }
+  currentUser = u;
+  document.getElementById("adminEmail").textContent = u.email || "";
+  await loadCourses();
+});
+</script>
+</body>
+</html>
