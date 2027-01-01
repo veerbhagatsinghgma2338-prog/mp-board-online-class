@@ -7,18 +7,22 @@
 <link rel="icon" type="image/png" href="./assets/logo.png">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f1f5ff;color:#172554}
+body{margin:0;font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#f1f5ff;color:#172554}
 header{background:#123c83;color:#fff;padding:16px;text-align:center}
 header h2,header p{margin:3px 0}
 .header-brand{display:flex;align-items:center;justify-content:center;gap:10px}
 .site-logo{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #fff}
-main{max-width:920px;margin:auto;padding:14px}
+main{max-width:960px;margin:auto;padding:14px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .back{text-decoration:none;background:#fff;color:#123c83;border:1px solid #cbd5e1;padding:8px 13px;border-radius:8px;font-weight:bold}
 .logout{background:#c62828;color:#fff;border:0;padding:8px 14px;border-radius:8px;font-weight:bold;cursor:pointer}
 .card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 2px 8px #ccd5e5}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar input,.toolbar select{padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit}
+.toolbar input{flex:1;min-width:220px}
 .item{border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:14px;margin-bottom:14px}
 .meta{font-size:12px;color:#475569;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.student-strip{background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px}
 .q-box{background:#fff;border:1px solid #dbeafe;border-radius:8px;padding:10px;margin-bottom:10px}
 .q-text{white-space:pre-wrap;word-break:break-word;margin:4px 0 8px}
 .q-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -58,8 +62,13 @@ textarea{width:100%;min-height:85px;padding:10px;border:1px solid #cbd5e1;border
     </div>
   </div>
   <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-      <h3 style="margin:0">छात्रों के Doubts</h3>
+    <div class="toolbar">
+      <input id="searchInput" type="search" placeholder="छात्र का नाम, ईमेल, फ़ोन, UID, अध्याय या प्रश्न खोजें...">
+      <select id="statusFilter">
+        <option value="all">सभी (All)</option>
+        <option value="pending">Pending</option>
+        <option value="answered">Answered</option>
+      </select>
       <button class="btn-sm" id="refreshBtn" type="button">🔄 Refresh</button>
     </div>
     <div id="doubtList">लोड हो रहा है...</div>
@@ -89,7 +98,8 @@ const db = getFirestore(app);
 const storage = getStorage(app);
 
 let currentUser = null;
-const selectedAnswerFiles = new Map(); // doubtId -> File
+let allDoubts = [];
+const selectedAnswerFiles = new Map();
 
 function escapeHtml(str) {
   return String(str || "")
@@ -101,15 +111,19 @@ function escapeHtml(str) {
 }
 
 function getQuestionText(d) {
-  return d.question || d.text || d.doubt || d.message || d.prompt || "";
+  return d.message || d.question || d.text || d.doubt || d.prompt || "";
 }
 
 function getQuestionFileUrl(d) {
-  return d.questionFileUrl || d.questionImageUrl || d.imageUrl || d.fileUrl || d.attachmentUrl || d.photoUrl || "";
+  return d.attachmentUrl || d.questionFileUrl || d.questionImageUrl || d.imageUrl || d.fileUrl || "";
+}
+
+function getAnswerText(d) {
+  return d.reply || d.answer || "";
 }
 
 function getAnswerFileUrl(d) {
-  return d.answerFileUrl || d.answerImageUrl || d.replyFileUrl || "";
+  return d.replyAttachmentUrl || d.answerFileUrl || d.answerImageUrl || "";
 }
 
 function isImageUrl(url, fileName = "") {
@@ -130,20 +144,17 @@ function safeDownloadName(name, url) {
 async function copyText(text, btn) {
   try {
     await navigator.clipboard.writeText(text);
-    const old = btn.textContent;
-    btn.textContent = "✅ कॉपी हो गया";
-    setTimeout(() => (btn.textContent = old), 1500);
   } catch {
     const ta = document.createElement("textarea");
     ta.value = text;
     document.body.appendChild(ta);
     ta.select();
     document.execCommand("copy");
-    document.body.removeChild(ta);
-    const old = btn.textContent;
-    btn.textContent = "✅ कॉपी हो गया";
-    setTimeout(() => (btn.textContent = old), 1500);
+    ta.remove();
   }
+  const old = btn.textContent;
+  btn.textContent = "✅ कॉपी हो गया";
+  setTimeout(() => (btn.textContent = old), 1500);
 }
 
 function downloadTextAsFile(text, filename) {
@@ -158,180 +169,210 @@ function downloadTextAsFile(text, filename) {
   URL.revokeObjectURL(url);
 }
 
+function renderDoubts() {
+  const box = document.getElementById("doubtList");
+  const qTextFilter = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  const statusFilter = document.getElementById("statusFilter").value;
+
+  const rows = allDoubts.filter(d => {
+    const ansText = getAnswerText(d).trim();
+    const ansFile = getAnswerFileUrl(d).trim();
+    const isDone = d.status === "answered" || d.status === "resolved" || Boolean(ansText) || Boolean(ansFile);
+    if (statusFilter === "pending" && isDone) return false;
+    if (statusFilter === "answered" && !isDone) return false;
+
+    if (!qTextFilter) return true;
+    const hay = [
+      d.studentName, d.studentEmail, d.studentPhone, d.studentClass,
+      d.uid, d.chapter, d.chapterNo, d.subject, getQuestionText(d)
+    ].join(" ").toLowerCase();
+    return hay.includes(qTextFilter);
+  });
+
+  if (!rows.length) {
+    box.innerHTML = "कोई Doubt नहीं मिला।";
+    return;
+  }
+
+  box.innerHTML = "";
+  rows.forEach(d => {
+    const existingAns = getAnswerText(d);
+    const ansFileUrl = getAnswerFileUrl(d);
+    const done = d.status === "answered" || d.status === "resolved" || Boolean(existingAns.trim()) || Boolean(ansFileUrl);
+    const qText = getQuestionText(d);
+    const qFileUrl = getQuestionFileUrl(d);
+    const qFileName = safeDownloadName(d.attachmentName || d.questionFileName || d.fileName, qFileUrl);
+
+    const div = document.createElement("div");
+    div.className = "item";
+
+    let qFileHtml = "";
+    if (qFileUrl) {
+      const showImg = isImageUrl(qFileUrl, qFileName);
+      qFileHtml = `
+        ${showImg ? `<img src="${escapeHtml(qFileUrl)}" alt="Question Attachment" class="preview-img">` : ""}
+        <div class="q-actions">
+          <a class="btn-sm" href="${escapeHtml(qFileUrl)}" target="_blank" rel="noopener">🔍 फ़ाइल खोलें</a>
+          <a class="btn-sm" href="${escapeHtml(qFileUrl)}" download="${escapeHtml(qFileName)}" target="_blank" rel="noopener">⬇️ फ़ाइल डाउनलोड</a>
+        </div>
+      `;
+    }
+
+    let existingAnsFileHtml = "";
+    if (ansFileUrl) {
+      existingAnsFileHtml = `
+        <div class="existing-ans">
+          <strong>सेव की गई उत्तर फ़ाइल:</strong>
+          <a class="btn-sm" href="${escapeHtml(ansFileUrl)}" target="_blank" rel="noopener" style="margin-left:6px">देखें</a>
+        </div>
+      `;
+    }
+
+    div.innerHTML = `
+      <div class="meta">
+        <span>Chapter: <strong>${escapeHtml(d.chapter || d.chapterNo || "-")}</strong></span>
+        ${d.subject ? `<span>• ${escapeHtml(d.subject)}</span>` : ""}
+        <span>• <span class="badge ${done ? "done" : ""}">${done ? "Answered" : "Pending"}</span></span>
+      </div>
+
+      <div class="student-strip">
+        <span><strong>छात्र:</strong> ${escapeHtml(d.studentName || "-")}</span>
+        <span><strong>Email:</strong> ${escapeHtml(d.studentEmail || "-")}</span>
+        <span><strong>Phone:</strong> ${escapeHtml(d.studentPhone || "-")}</span>
+        <span><strong>Class:</strong> ${escapeHtml(d.studentClass || "-")}</span>
+        <span><strong>UID:</strong> <code>${escapeHtml(d.uid || "-")}</code></span>
+      </div>
+
+      <div class="q-box">
+        <strong>छात्र का प्रश्न:</strong>
+        <div class="q-text">${qText ? escapeHtml(qText) : "<em>(टेक्स्ट प्रश्न नहीं है — नीचे फ़ाइल/फ़ोटो देखें)</em>"}</div>
+        <div class="q-actions">
+          ${qText ? `<button class="btn-sm" type="button" data-copy="${d.id}">📋 कॉपी</button>` : ""}
+          ${qText ? `<button class="btn-sm" type="button" data-dl-txt="${d.id}">⬇️ प्रश्न (.txt) डाउनलोड</button>` : ""}
+        </div>
+        ${qFileHtml}
+      </div>
+
+      <label style="font-weight:bold;font-size:13px;display:block;margin-bottom:4px">उत्तर लिखें (Type):</label>
+      <textarea data-ans="${d.id}" placeholder="यहाँ उत्तर टाइप करें...">${escapeHtml(existingAns)}</textarea>
+
+      <div class="ans-tools">
+        <input type="file" accept="image/*" capture="environment" id="cam-${d.id}" data-file-input="${d.id}" style="display:none">
+        <input type="file" accept="image/*,.pdf,.doc,.docx" id="file-${d.id}" data-file-input="${d.id}" style="display:none">
+
+        <button class="btn-sm cam" type="button" data-pick="cam-${d.id}">📷 Camera से फ़ोटो लें</button>
+        <button class="btn-sm file" type="button" data-pick="file-${d.id}">📎 File / Image चुनें</button>
+        <button class="btn-sm" type="button" data-clear-file="${d.id}" style="display:none">❌ हटाएँ</button>
+      </div>
+      <div class="file-status" id="fstat-${d.id}"></div>
+      ${existingAnsFileHtml}
+
+      <button class="btn" type="button" data-save="${d.id}">✅ उत्तर सेव करें</button>
+      <div id="msg-${d.id}"></div>
+    `;
+
+    box.appendChild(div);
+
+    const copyBtn = div.querySelector(`[data-copy="${d.id}"]`);
+    if (copyBtn) copyBtn.addEventListener("click", () => copyText(qText, copyBtn));
+
+    const dlTxtBtn = div.querySelector(`[data-dl-txt="${d.id}"]`);
+    if (dlTxtBtn) dlTxtBtn.addEventListener("click", () => downloadTextAsFile(qText, `doubt-${d.id}.txt`));
+
+    div.querySelectorAll("[data-pick]").forEach(b => {
+      b.addEventListener("click", () => document.getElementById(b.dataset.pick).click());
+    });
+
+    const fstat = div.querySelector(`#fstat-${d.id}`);
+    const clearBtn = div.querySelector(`[data-clear-file="${d.id}"]`);
+
+    div.querySelectorAll(`[data-file-input="${d.id}"]`).forEach(inp => {
+      inp.addEventListener("change", () => {
+        const f = inp.files?.[0];
+        if (!f) return;
+        selectedAnswerFiles.set(d.id, f);
+        fstat.textContent = `चुनी गई फ़ाइल: ${f.name} (${Math.ceil(f.size / 1024)} KB)`;
+        clearBtn.style.display = "inline-flex";
+      });
+    });
+
+    clearBtn.addEventListener("click", () => {
+      selectedAnswerFiles.delete(d.id);
+      fstat.textContent = "";
+      clearBtn.style.display = "none";
+      document.getElementById(`cam-${d.id}`).value = "";
+      document.getElementById(`file-${d.id}`).value = "";
+    });
+
+    const saveBtn = div.querySelector(`[data-save="${d.id}"]`);
+    const msgBox = div.querySelector(`#msg-${d.id}`);
+
+    saveBtn.addEventListener("click", async () => {
+      const answer = div.querySelector(`textarea[data-ans="${d.id}"]`).value.trim();
+      const file = selectedAnswerFiles.get(d.id);
+
+      if (!answer && !file && !ansFileUrl) {
+        msgBox.className = "err";
+        msgBox.textContent = "कृपया टेक्स्ट उत्तर लिखें या Camera / File से फ़ोटो अपलोड करें।";
+        return;
+      }
+
+      saveBtn.disabled = true;
+      msgBox.className = "msg";
+      msgBox.textContent = file ? "फ़ाइल अपलोड हो रही है..." : "सेव हो रहा है...";
+
+      try {
+        const payload = {
+          reply: answer,
+          answer,
+          status: "answered",
+          answeredBy: currentUser.uid,
+          answeredAt: serverTimestamp(),
+          repliedAt: serverTimestamp()
+        };
+
+        if (file) {
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const fileRef = storageRef(storage, `doubt_answers/${d.id}/${Date.now()}_${safeName}`);
+          await uploadBytes(fileRef, file);
+          const downloadUrl = await getDownloadURL(fileRef);
+          payload.replyAttachmentUrl = downloadUrl;
+          payload.answerFileUrl = downloadUrl;
+          payload.answerFileName = file.name;
+          payload.answerFileType = file.type || "";
+        }
+
+        await updateDoc(doc(db, "doubts", d.id), payload);
+        selectedAnswerFiles.delete(d.id);
+        await loadDoubts();
+      } catch (err) {
+        console.error(err);
+        msgBox.className = "err";
+        msgBox.textContent = "सेव विफल: " + (err.message || err);
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+  });
+}
+
 async function loadDoubts() {
   const box = document.getElementById("doubtList");
   box.textContent = "लोड हो रहा है...";
   try {
     const snap = await getDocs(collection(db, "doubts"));
-    const rows = [];
-    snap.forEach(d => rows.push({ id: d.id, ...d.data() }));
-    rows.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-
-    if (!rows.length) {
-      box.innerHTML = "कोई Doubt नहीं मिला।";
-      return;
-    }
-
-    box.innerHTML = "";
-    rows.forEach(d => {
-      const done = d.status === "answered";
-      const qText = getQuestionText(d);
-      const qFileUrl = getQuestionFileUrl(d);
-      const qFileName = safeDownloadName(d.questionFileName || d.fileName, qFileUrl);
-      const ansFileUrl = getAnswerFileUrl(d);
-      const ansFileName = safeDownloadName(d.answerFileName, ansFileUrl);
-
-      const div = document.createElement("div");
-      div.className = "item";
-
-      let qFileHtml = "";
-      if (qFileUrl) {
-        const showImg = isImageUrl(qFileUrl, qFileName);
-        qFileHtml = `
-          ${showImg ? `<img src="${escapeHtml(qFileUrl)}" alt="Question Attachment" class="preview-img">` : ""}
-          <div class="q-actions">
-            <a class="btn-sm" href="${escapeHtml(qFileUrl)}" target="_blank" rel="noopener">🔍 फ़ाइल खोलें</a>
-            <a class="btn-sm" href="${escapeHtml(qFileUrl)}" download="${escapeHtml(qFileName)}" target="_blank" rel="noopener">⬇️ फ़ाइल डाउनलोड</a>
-          </div>
-        `;
-      }
-
-      let existingAnsFileHtml = "";
-      if (ansFileUrl) {
-        existingAnsFileHtml = `
-          <div class="existing-ans">
-            <strong>सेव की गई उत्तर फ़ाइल:</strong>
-            <a class="btn-sm" href="${escapeHtml(ansFileUrl)}" target="_blank" rel="noopener" style="margin-left:6px">देखें / डाउनलोड</a>
-          </div>
-        `;
-      }
-
-      div.innerHTML = `
-        <div class="meta">
-          <span>UID: <code>${escapeHtml(d.uid || "-")}</code></span>
-          <span>• Ch: <strong>${escapeHtml(d.chapterNo || "-")}</strong></span>
-          ${d.subject ? `<span>• ${escapeHtml(d.subject)}</span>` : ""}
-          <span>• <span class="badge ${done ? "done" : ""}">${done ? "Answered" : "Pending"}</span></span>
-        </div>
-
-        <div class="q-box">
-          <strong>छात्र का प्रश्न:</strong>
-          <div class="q-text">${qText ? escapeHtml(qText) : "<em>(टेक्स्ट प्रश्न नहीं है — नीचे फ़ाइल/फ़ोटो देखें)</em>"}</div>
-          <div class="q-actions">
-            ${qText ? `<button class="btn-sm" type="button" data-copy="${d.id}">📋 कॉपी</button>` : ""}
-            ${qText ? `<button class="btn-sm" type="button" data-dl-txt="${d.id}">⬇️ प्रश्न (.txt) डाउनलोड</button>` : ""}
-          </div>
-          ${qFileHtml}
-        </div>
-
-        <label style="font-weight:bold;font-size:13px;display:block;margin-bottom:4px">उत्तर लिखें (Type):</label>
-        <textarea data-ans="${d.id}" placeholder="यहाँ उत्तर टाइप करें...">${escapeHtml(d.answer || "")}</textarea>
-
-        <div class="ans-tools">
-          <input type="file" accept="image/*" capture="environment" id="cam-${d.id}" data-file-input="${d.id}" style="display:none">
-          <input type="file" accept="image/*,.pdf,.doc,.docx" id="file-${d.id}" data-file-input="${d.id}" style="display:none">
-
-          <button class="btn-sm cam" type="button" data-pick="cam-${d.id}">📷 Camera से फ़ोटो लें</button>
-          <button class="btn-sm file" type="button" data-pick="file-${d.id}">📎 File / Image चुनें</button>
-          <button class="btn-sm" type="button" data-clear-file="${d.id}" style="display:none">❌ हटाएँ</button>
-        </div>
-        <div class="file-status" id="fstat-${d.id}"></div>
-        ${existingAnsFileHtml}
-
-        <button class="btn" type="button" data-save="${d.id}">✅ उत्तर सेव करें</button>
-        <div id="msg-${d.id}"></div>
-      `;
-
-      box.appendChild(div);
-
-      // Copy button
-      const copyBtn = div.querySelector(`[data-copy="${d.id}"]`);
-      if (copyBtn) copyBtn.addEventListener("click", () => copyText(qText, copyBtn));
-
-      // Download question text
-      const dlTxtBtn = div.querySelector(`[data-dl-txt="${d.id}"]`);
-      if (dlTxtBtn) dlTxtBtn.addEventListener("click", () => downloadTextAsFile(qText, `doubt-${d.id}.txt`));
-
-      // Camera / File pick triggers
-      div.querySelectorAll("[data-pick]").forEach(b => {
-        b.addEventListener("click", () => document.getElementById(b.dataset.pick).click());
-      });
-
-      const fstat = div.querySelector(`#fstat-${d.id}`);
-      const clearBtn = div.querySelector(`[data-clear-file="${d.id}"]`);
-
-      div.querySelectorAll(`[data-file-input="${d.id}"]`).forEach(inp => {
-        inp.addEventListener("change", () => {
-          const f = inp.files?.[0];
-          if (!f) return;
-          selectedAnswerFiles.set(d.id, f);
-          fstat.textContent = `चुनी गई फ़ाइल: ${f.name} (${Math.ceil(f.size / 1024)} KB)`;
-          clearBtn.style.display = "inline-flex";
-        });
-      });
-
-      clearBtn.addEventListener("click", () => {
-        selectedAnswerFiles.delete(d.id);
-        fstat.textContent = "";
-        clearBtn.style.display = "none";
-        document.getElementById(`cam-${d.id}`).value = "";
-        document.getElementById(`file-${d.id}`).value = "";
-      });
-
-      // Save Answer + Upload File
-      const saveBtn = div.querySelector(`[data-save="${d.id}"]`);
-      const msgBox = div.querySelector(`#msg-${d.id}`);
-
-      saveBtn.addEventListener("click", async () => {
-        const answer = div.querySelector(`textarea[data-ans="${d.id}"]`).value.trim();
-        const file = selectedAnswerFiles.get(d.id);
-
-        if (!answer && !file && !ansFileUrl) {
-          msgBox.className = "err";
-          msgBox.textContent = "कृपया टेक्स्ट उत्तर लिखें या Camera / File से फ़ोटो अपलोड करें।";
-          return;
-        }
-
-        saveBtn.disabled = true;
-        msgBox.className = "msg";
-        msgBox.textContent = file ? "फ़ाइल अपलोड हो रही है..." : "सेव हो रहा है...";
-
-        try {
-          const payload = {
-            answer,
-            status: "answered",
-            answeredBy: currentUser.uid,
-            answeredAt: serverTimestamp()
-          };
-
-          if (file) {
-            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-            const fileRef = storageRef(storage, `doubt_answers/${d.id}/${Date.now()}_${safeName}`);
-            await uploadBytes(fileRef, file);
-            const downloadUrl = await getDownloadURL(fileRef);
-            payload.answerFileUrl = downloadUrl;
-            payload.answerFileName = file.name;
-            payload.answerFileType = file.type || "";
-          }
-
-          await updateDoc(doc(db, "doubts", d.id), payload);
-          selectedAnswerFiles.delete(d.id);
-          await loadDoubts();
-        } catch (err) {
-          console.error(err);
-          msgBox.className = "err";
-          msgBox.textContent = "सेव विफल: " + (err.message || err);
-        } finally {
-          saveBtn.disabled = false;
-        }
-      });
-    });
+    allDoubts = [];
+    snap.forEach(d => allDoubts.push({ id: d.id, ...d.data() }));
+    allDoubts.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    renderDoubts();
   } catch (err) {
     console.error(err);
     box.innerHTML = `<div class="err">Doubts लोड करने में समस्या: ${escapeHtml(err.message || err)}</div>`;
   }
 }
 
+document.getElementById("searchInput").addEventListener("input", renderDoubts);
+document.getElementById("statusFilter").addEventListener("change", renderDoubts);
 document.getElementById("refreshBtn").addEventListener("click", loadDoubts);
 document.getElementById("logoutBtn").addEventListener("click", async () => {
   await signOut(auth);
